@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1
+- New logo and app icon: a pixel invader. Includes a themed (monochrome) icon for Android 13+, and a favicon and logo on the website.
+
 ## 0.2.0
 - Fixed games showing as a thin strip: each game now opens full screen in its own screen.
 - In-app downloader: check for updates, download the APK with a progress bar and install it without leaving the app.

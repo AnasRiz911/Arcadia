@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/logo.svg" alt="Arcadia logo" width="120"></p>
+
 # Arcadia
 
 **Free mini-games for the web and Android.** Eleven games, no ads, no tracking.
