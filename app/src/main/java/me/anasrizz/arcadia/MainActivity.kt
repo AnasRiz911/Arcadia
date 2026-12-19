@@ -81,8 +81,8 @@ fun App() {
     Box(Modifier.fillMaxSize()) {
         AnimatedContent(tab, transitionSpec = { (fadeIn(spring()) + scaleIn(initialScale = 0.94f, animationSpec = spring())) togetherWith fadeOut(spring()) }, label = "tab") { t ->
             when (t) {
-                Tab.Games -> GamesGrid("Arcadia", "Pick a game", GAMES) play
-                Tab.Favourites -> GamesGrid("Favourites", "Tap the heart on a game to add it here", GAMES.filter { it.id in Prefs.favourites }) play
+                Tab.Games -> GamesGrid("Arcadia", "Pick a game", GAMES, play)
+                Tab.Favourites -> GamesGrid("Favourites", "Tap the heart on a game to add it here", GAMES.filter { it.id in Prefs.favourites }, play)
                 Tab.Settings -> SettingsScreen()
             }
         }
