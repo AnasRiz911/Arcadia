@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+- Fixed games showing as a thin strip: each game now opens full screen in its own screen.
+- In-app downloader: check for updates, download the APK with a progress bar and install it without leaving the app.
+- Six new games: Flap, Minesweeper, Connect Four, Breakout, Simon and Blocks (11 in total).
+
 ## 0.1.1
 - Signed with the project's own release key.
 

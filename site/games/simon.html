@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Simon</title><link rel="stylesheet" href="common.css">
+<style>#b{--s:min(86vw,54vh,360px);width:var(--s);height:var(--s);display:grid;grid-template:1fr 1fr/1fr 1fr;gap:12px}
+.p{border:0;border-radius:32px;opacity:.45;transition:opacity .12s,transform .12s}.p.on{opacity:1;transform:scale(1.04)}.p:active{opacity:.8}</style></head><body>
+<h1>Simon</h1><div class="bar"><div class="pill"><small>ROUND</small><span id="r">0</span></div><div class="pill"><small>BEST</small><span id="h">0</span></div></div>
+<div id="b"></div><div id="m" class="bar" style="color:var(--muted)">Press start</div><button class="btn" onclick="start()">Start</button>
+<script src="common.js"></script><script>
+const COL=['#FFB4AB','#7BD88F','#9ECAFF','#FFD966'],F=[330,415,495,590];let seq=[],i=0,busy=true,best=store.get('simon',0);const PADS=[];
+const B=document.getElementById('b');COL.forEach((c,k)=>{const b=document.createElement('button');b.className='p';b.style.background=c;b.onpointerdown=()=>press(k);B.appendChild(b);PADS.push(b)});
+function lit(k,ms){PADS[k].classList.add('on');beep(F[k],ms/1000);buzz(8);setTimeout(()=>PADS[k].classList.remove('on'),ms)}
+function hud(){r.textContent=Math.max(0,seq.length-(busy?1:0));h.textContent=best}
+function start(){seq=[];next()}
+function next(){seq.push(Math.random()*4|0);i=0;busy=true;m.textContent='Watch…';hud();seq.forEach((k,j)=>setTimeout(()=>lit(k,350),600+j*600));setTimeout(()=>{busy=false;m.textContent='Your turn';hud()},600+seq.length*600)}
+function press(k){if(busy||!seq.length)return;lit(k,200);if(seq[i]!==k){busy=true;buzz(80);beep(110,.4);m.textContent='Wrong! You reached round '+(seq.length-1);return}
+i++;if(i==seq.length){const sc=seq.length;if(sc>best){best=sc;store.set('simon',best)}busy=true;hud();setTimeout(next,700)}}
+const r=document.getElementById('r'),h=document.getElementById('h'),m=document.getElementById('m');hud();
+</script></body></html>

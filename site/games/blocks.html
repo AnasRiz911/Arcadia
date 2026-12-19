@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Blocks</title><link rel="stylesheet" href="common.css">
+<style>canvas{border-radius:20px;background:var(--card);height:min(58vh,480px);aspect-ratio:1/2;width:auto}.ct{display:flex;gap:10px}.ct button{width:64px;height:48px;border:0;border-radius:999px;background:var(--tonal);color:#fff;font-size:1.3rem}.ct button:active{background:var(--accent);color:#1f1f1f}</style></head><body>
+<h1>Blocks</h1><div class="bar"><div class="pill"><small>SCORE</small><span id="s">0</span></div><div class="pill"><small>BEST</small><span id="h">0</span></div></div>
+<canvas id="c" width="200" height="400"></canvas>
+<div class="ct"><button onclick="mv(-1)">◀</button><button onclick="rot()">⟳</button><button onclick="mv(1)">▶</button><button onclick="drop()">⏬</button></div>
+<div class="toast" id="t"><span id="tm"></span><button class="btn" onclick="init()">Play again</button></div>
+<script src="common.js"></script><script>
+const c=document.getElementById('c'),x=c.getContext('2d'),W=10,H=20,S=20;const SH=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[0,1,1],[1,1,0]],[[1,1,0],[0,1,1]]];const CL=['#9ECAFF','#FFD966','#D0BCFF','#FFB4AB','#FFA94D','#7BD88F','#ff7b9c'];
+let g,p,score,best=store.get('blocks',0),tm,over;
+function init(){g=Array.from({length:H},()=>Array(W).fill(0));score=0;over=false;spawn();clearInterval(tm);tm=setInterval(()=>step(),500);document.getElementById('t').classList.remove('show');hud();draw()}
+function spawn(){const k=Math.random()*7|0;p={m:SH[k].map(r=>[...r]),c:k+1,x:3,y:0};if(hit(p.m,p.x,p.y)){over=true;clearInterval(tm);document.getElementById('tm').textContent='Game over · '+score;document.getElementById('t').classList.add('show')}}
+function hit(m,px,py){return m.some((r,i)=>r.some((v,j)=>v&&(px+j<0||px+j>=W||py+i>=H||(py+i>=0&&g[py+i][px+j]))))}
+function lock(){p.m.forEach((r,i)=>r.forEach((v,j)=>{if(v&&p.y+i>=0)g[p.y+i][p.x+j]=p.c}));let n=0;for(let r=H-1;r>=0;r--)if(g[r].every(Boolean)){g.splice(r,1);g.unshift(Array(W).fill(0));n++;r++}
+if(n){score+=[0,100,300,500,800][n];beep(600,.12);buzz(25)}if(score>best){best=score;store.set('blocks',best)}hud();spawn()}
+function step(){if(over)return;if(!hit(p.m,p.x,p.y+1))p.y++;else lock();draw()}
+function mv(d){if(over)return;if(!hit(p.m,p.x+d,p.y)){p.x+=d;buzz(5);draw()}}
+function rot(){if(over)return;const m=p.m[0].map((_,i)=>p.m.map(r=>r[i]).reverse());for(const k of[0,-1,1,-2,2])if(!hit(m,p.x+k,p.y)){p.m=m;p.x+=k;buzz(5);beep(420,.03);draw();return}}
+function drop(){if(over)return;while(!hit(p.m,p.x,p.y+1))p.y++;lock();draw()}
+function hud(){document.getElementById('s').textContent=score;document.getElementById('h').textContent=best}
+function draw(){x.clearRect(0,0,200,400);g.forEach((r,i)=>r.forEach((v,j)=>{if(v){x.fillStyle=CL[v-1];x.beginPath();x.roundRect(j*S+1,i*S+1,S-2,S-2,5);x.fill()}}));if(!over){x.fillStyle=CL[p.c-1];p.m.forEach((r,i)=>r.forEach((v,j)=>{if(v){x.beginPath();x.roundRect((p.x+j)*S+1,(p.y+i)*S+1,S-2,S-2,5);x.fill()}}))}}
+swipe(c,d=>{if(d=='left')mv(-1);if(d=='right')mv(1);if(d=='down')drop();if(d=='up')rot()});c.addEventListener('pointerup',e=>{});keys(d=>{if(d=='left')mv(-1);if(d=='right')mv(1);if(d=='up')rot();if(d=='down')step()});init();
+</script></body></html>

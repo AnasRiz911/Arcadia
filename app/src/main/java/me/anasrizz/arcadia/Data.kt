@@ -1,7 +1,11 @@
 package me.anasrizz.arcadia
 
 import android.content.Context
+import android.content.Intent
 import android.os.Build
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.core.content.FileProvider
+import java.io.File
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +28,12 @@ val GAMES = listOf(
     Game("memory", "🧠", "Memory Match", "Find all the pairs", Color(0xFFD0BCFF)),
     Game("tictactoe", "⭕", "Tic Tac Toe", "Try to beat the AI", Color(0xFF9ECAFF)),
     Game("whack", "🐹", "Whack-a-Mole", "30 seconds, go fast", Color(0xFFFFD966)),
+    Game("flap", "🐦", "Flap", "Tap to dodge the pipes", Color(0xFF9ECAFF)),
+    Game("mines", "💣", "Minesweeper", "Clear the field", Color(0xFFFFB4AB)),
+    Game("connect4", "🔴", "Connect Four", "Four in a row vs AI", Color(0xFFFFD966)),
+    Game("breakout", "🧱", "Breakout", "Smash all the bricks", Color(0xFF7BD88F)),
+    Game("simon", "🎵", "Simon", "Repeat the pattern", Color(0xFFD0BCFF)),
+    Game("blocks", "🧩", "Blocks", "Stack and clear lines", Color(0xFF9ECAFF)),
 )
 
 class Accent(val name: String, val primary: Color, val container: Color) {
@@ -72,3 +82,38 @@ suspend fun latestRelease(): Latest = withContext(Dispatchers.IO) {
 }
 
 fun deviceInfo(c: Context) = "App: Arcadia ${currentVersion(c)}\nAndroid: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\nDevice: ${Build.MANUFACTURER} ${Build.MODEL}"
+
+/** Downloads the new APK inside the app and hands it to Android's installer. */
+object Updater {
+    var progress by mutableFloatStateOf(-1f)
+    var status by mutableStateOf<String?>(null)
+    var file by mutableStateOf<File?>(null)
+
+    suspend fun download(ctx: Context, url: String, tag: String) = withContext(Dispatchers.IO) {
+        progress = 0f; status = "Downloading $tag…"; file = null
+        try {
+            val dir = File(ctx.cacheDir, "updates").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+            val out = File(dir, "update-$tag.apk")
+            val c = URL(url).openConnection() as HttpURLConnection
+            c.connectTimeout = 15000; c.readTimeout = 30000
+            val total = c.contentLengthLong
+            c.inputStream.use { i -> out.outputStream().use { o ->
+                val buf = ByteArray(16384); var done = 0L
+                while (true) { val n = i.read(buf); if (n < 0) break; o.write(buf, 0, n); done += n; if (total > 0) progress = done.toFloat() / total }
+            } }
+            file = out; progress = 1f; status = "Downloaded. Tap Install."
+        } catch (e: Exception) { progress = -1f; status = "Download failed: ${e.message}" }
+    }
+
+    fun install(ctx: Context) {
+        val f = file ?: return
+        if (!ctx.packageManager.canRequestPackageInstalls()) {
+            status = "Allow installs from this app, then tap Install again."
+            ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
+        val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
+        ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}

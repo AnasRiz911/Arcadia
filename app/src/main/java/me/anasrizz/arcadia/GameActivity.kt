@@ -1,0 +1,65 @@
+package me.anasrizz.arcadia
+
+import android.annotation.SuppressLint
+import android.graphics.Color
+import android.os.Bundle
+import android.view.Gravity
+import android.view.ViewGroup
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+
+/** Plays one game full screen. A plain WebView in a plain layout, so it always gets the whole screen. */
+class GameActivity : ComponentActivity() {
+    private var web: WebView? = null
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Prefs.load(this)
+        val id = intent.getStringExtra("id") ?: return finish()
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false }
+
+        val root = FrameLayout(this).apply { setBackgroundColor(0xFF141318.toInt()) }
+        val accent = ACCENTS[Prefs.accent.coerceIn(0, ACCENTS.lastIndex)].hex
+        val w = WebView(this).apply {
+            setBackgroundColor(0xFF141318.toInt())
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.useWideViewPort = true
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = !r.url.toString().startsWith("file:///android_asset/")
+            }
+            loadUrl("file:///android_asset/games/$id.html?accent=$accent&sound=${if (Prefs.sound) 1 else 0}&haptic=${if (Prefs.haptic) 1 else 0}")
+        }
+        web = w
+        root.addView(w, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val d = resources.displayMetrics.density
+        val back = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_back); setBackgroundResource(R.drawable.bg_round); contentDescription = "Back to games"
+            setOnClickListener { finish() }
+        }
+        root.addView(back, FrameLayout.LayoutParams((44 * d).toInt(), (44 * d).toInt(), Gravity.TOP or Gravity.START).apply { setMargins((12 * d).toInt(), (12 * d).toInt(), 0, 0) })
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, i ->
+            val b = i.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(b.left, b.top, b.right, b.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        setContentView(root)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { finish() } })
+    }
+
+    override fun onPause() { super.onPause(); web?.onPause() }
+    override fun onResume() { super.onResume(); web?.onResume() }
+    override fun onDestroy() { web?.destroy(); web = null; super.onDestroy() }
+}

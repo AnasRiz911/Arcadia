@@ -76,14 +76,13 @@ enum class Tab(val label: String, val icon: ImageVector) { Games("Games", Icons.
 @Composable
 fun App() {
     var tab by remember { mutableStateOf(Tab.Games) }
-    var playing by remember { mutableStateOf<Game?>(null) }
-    val p = playing
-    if (p != null) { BackHandler { playing = null }; GameScreen(p) { playing = null }; return }
+    val ctx = LocalContext.current
+    val play: (Game) -> Unit = { ctx.startActivity(Intent(ctx, GameActivity::class.java).putExtra("id", it.id)) }
     Box(Modifier.fillMaxSize()) {
         AnimatedContent(tab, transitionSpec = { (fadeIn(spring()) + scaleIn(initialScale = 0.94f, animationSpec = spring())) togetherWith fadeOut(spring()) }, label = "tab") { t ->
             when (t) {
-                Tab.Games -> GamesGrid("Arcadia", "Pick a game", GAMES) { playing = it }
-                Tab.Favourites -> GamesGrid("Favourites", "Tap the heart on a game to add it here", GAMES.filter { it.id in Prefs.favourites }) { playing = it }
+                Tab.Games -> GamesGrid("Arcadia", "Pick a game", GAMES) play
+                Tab.Favourites -> GamesGrid("Favourites", "Tap the heart on a game to add it here", GAMES.filter { it.id in Prefs.favourites }) play
                 Tab.Settings -> SettingsScreen()
             }
         }
@@ -152,27 +151,6 @@ fun GameCard(g: Game, index: Int, onPlay: (Game) -> Unit) {
     }
 }
 
-@SuppressLint("SetJavaScriptEnabled")
-@Composable
-fun GameScreen(g: Game, onBack: () -> Unit) {
-    val url = "file:///android_asset/games/${g.id}.html?accent=${ACCENTS[Prefs.accent.coerceIn(0, ACCENTS.lastIndex)].hex}&sound=${if (Prefs.sound) 1 else 0}&haptic=${if (Prefs.haptic) 1 else 0}"
-    Box(Modifier.fillMaxSize().background(Color(0xFF141318))) {
-        AndroidView(factory = { c ->
-            WebView(c).apply {
-                setBackgroundColor(0xFF141318.toInt())
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.allowFileAccess = true
-                webViewClient = object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = !r.url.toString().startsWith("file:///android_asset/")
-                }
-                loadUrl(url)
-            }
-        }, modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), onRelease = { it.destroy() })
-        FilledTonalIconButton(onClick = onBack, modifier = Modifier.statusBarsPadding().padding(12.dp).size(44.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to games") }
-    }
-}
-
 @Composable
 fun SectionTitle(t: String) { Text(t, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)) }
 
@@ -190,11 +168,12 @@ fun SettingsScreen() {
     val scope = rememberCoroutineScope()
     var msg by remember { mutableStateOf<String?>(null) }
     var url by remember { mutableStateOf<String?>(null) }
+    var tagName by remember { mutableStateOf("") }
     var checking by remember { mutableStateOf(false) }
     var bug by remember { mutableStateOf(false) }
     fun check() { checking = true; msg = null; url = null
         scope.launch { runCatching { latestRelease() }
-            .onSuccess { if (isNewer(it.tag, ctx)) { msg = "Version ${it.tag} is available"; url = it.apkUrl } else msg = "You are up to date" }
+            .onSuccess { if (isNewer(it.tag, ctx)) { msg = "Version ${it.tag} is available"; url = it.apkUrl; tagName = it.tag } else msg = "You are up to date" }
             .onFailure { msg = "Could not check: ${it.message}" }
             checking = false } }
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
@@ -216,8 +195,11 @@ fun SettingsScreen() {
         msg?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp)) }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
             Button(enabled = !checking, onClick = { check() }) { Text(if (checking) "Checking…" else "Check for updates") }
-            url?.let { u -> FilledTonalButton(onClick = { open(ctx, u) }) { Text("Download") } }
+            url?.let { u -> FilledTonalButton(enabled = Updater.progress < 0f || Updater.progress >= 1f && Updater.file == null, onClick = { scope.launch { Updater.download(ctx, u, tagName) } }) { Text("Download") } }
+            if (Updater.file != null) FilledTonalButton(onClick = { Updater.install(ctx) }) { Text("Install") }
         }
+        if (Updater.progress in 0f..0.999f) LinearProgressIndicator(progress = { Updater.progress }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+        Updater.status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
         SectionTitle("Help")
         Button(onClick = { bug = true }, colors = ButtonDefaults.filledTonalButtonColors()) { Icon(Icons.Default.BugReport, null); Spacer(Modifier.width(8.dp)); Text("Report a bug") }
         SectionTitle("About")
