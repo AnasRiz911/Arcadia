@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Whack</title><link rel="stylesheet" href="common.css">
+<style>#b{--s:min(86vw,54vh,380px);width:var(--s);height:var(--s);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:12px}
+.h{background:var(--card);border-radius:50%;position:relative;overflow:hidden}.m{position:absolute;inset:12%;border-radius:50%;background:var(--accent);transform:translateY(120%);transition:transform .12s;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)/7)}
+.h.up .m{transform:none}</style></head><body>
+<h1>Whack-a-Mole</h1><div class="bar"><div class="pill"><small>SCORE</small><span id="s">0</span></div><div class="pill"><small>TIME</small><span id="t">30</span></div><div class="pill"><small>BEST</small><span id="h">0</span></div></div>
+<div id="b"></div><button class="btn" onclick="start()">Start</button>
+<div class="toast" id="o"><span id="om"></span><button class="btn" onclick="start()">Play again</button></div>
+<script src="common.js"></script><script>
+const B=document.getElementById('b'),H=[];let sc=0,tl=30,run=false,best=store.get('whack',0),cur=-1,a,b;
+for(let i=0;i<9;i++){const d=document.createElement('div');d.className='h';d.innerHTML='<div class="m">🐹</div>';d.onpointerdown=()=>hit(i);B.appendChild(d);H.push(d)}
+function hud(){document.getElementById('s').textContent=sc;document.getElementById('t').textContent=tl;document.getElementById('h').textContent=best}
+function pop(){if(!run)return;if(cur>=0)H[cur].classList.remove('up');let n;do{n=Math.random()*9|0}while(n==cur);cur=n;H[n].classList.add('up');setTimeout(pop,Math.max(350,800-sc*12))}
+function hit(i){if(!run||i!=cur)return;sc++;H[i].classList.remove('up');cur=-1;buzz(15);beep(700,.05);hud()}
+function start(){clearInterval(a);sc=0;tl=30;run=true;cur=-1;document.getElementById('o').classList.remove('show');hud();pop();a=setInterval(()=>{tl--;hud();if(tl<=0){run=false;clearInterval(a);if(cur>=0)H[cur].classList.remove('up');if(sc>best){best=sc;store.set('whack',best)}hud();document.getElementById('om').textContent='Time! Score '+sc;document.getElementById('o').classList.add('show')}},1000)}
+hud();
+</script></body></html>

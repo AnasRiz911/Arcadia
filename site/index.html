@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arcadia · free mini-games</title>
+<meta name="description" content="Arcadia: free mini-games you can play in your browser or in the Material Expressive Android app.">
+<style>:root{--accent:#FFB4AB;--bg:#141318;--card:#1F1D24;--tonal:#2B2830;--muted:#CAC4D0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:48px 20px 96px}h1{font-size:clamp(2.4rem,8vw,4rem);margin:0;color:var(--accent);letter-spacing:-.03em}
+p.lead{color:var(--muted);font-size:1.1rem;max-width:36em}.btn{display:inline-block;background:var(--accent);color:#1f1f1f;font-weight:700;border-radius:999px;padding:13px 26px;text-decoration:none;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}.btn:hover{transform:scale(1.06)}.btn.t{background:var(--tonal);color:#fff;margin-left:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-top:36px}
+.g{background:var(--card);border-radius:28px;padding:22px;text-decoration:none;color:#fff;transition:transform .25s cubic-bezier(.34,1.56,.64,1),background .2s;animation:in .5s both}
+.g:hover{transform:translateY(-6px) scale(1.03);background:var(--tonal)}.g b{display:block;font-size:2.4rem}.g span{display:block;margin-top:10px;font-weight:700}.g small{color:var(--muted)}
+@keyframes in{from{opacity:0;transform:translateY(20px) scale(.95)}}
+footer{margin-top:64px;color:var(--muted);font-size:.85rem;line-height:1.6}footer a{color:var(--accent)}</style></head><body><main>
+<h1>Arcadia</h1><p class="lead">Free mini-games. Play right here in your browser, or get the Android app with a floating dock, favourites and offline play.</p>
+<a class="btn" href="https://github.com/AnasRiz911/Arcadia/releases/latest">Get the Android app</a><a class="btn t" href="https://github.com/AnasRiz911/Arcadia">Source on GitHub</a>
+<div class="grid" id="g"></div>
+<footer><b>Developer:</b> Anas Rizwan · <a href="mailto:anasrizz@proton.me">anasrizz@proton.me</a> · <a href="https://github.com/AnasRiz911">@AnasRiz911</a><br>
+<a href="https://github.com/AnasRiz911/Arcadia/issues/new">Report a bug</a> · <a href="https://github.com/AnasRiz911/Arcadia/blob/main/PRIVACY.md">Privacy</a> · MIT licence · © 2026 Anas Rizwan. No ads, no tracking: scores are saved only in your browser.</footer></main>
+<script>[['2048','🔢','2048','Slide and merge'],['snake','🐍','Snake','Eat, grow, survive'],['memory','🧠','Memory Match','Find the pairs'],['tictactoe','⭕','Tic Tac Toe','Beat the AI'],['whack','🐹','Whack-a-Mole','30 seconds, go']].forEach(([id,e,n,d],i)=>{const a=document.createElement('a');a.className='g';a.href='games/'+id+'.html';a.style.animationDelay=i*70+'ms';a.innerHTML=`<b>${e}</b><span>${n}</span><small>${d}</small>`;document.getElementById('g').appendChild(a)})</script></body></html>

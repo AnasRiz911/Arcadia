@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>2048</title><link rel="stylesheet" href="common.css">
+<style>#b{--s:min(82vw,52vh,380px);width:var(--s);height:var(--s);background:var(--card);border-radius:24px;padding:8px;display:grid;grid-template:repeat(4,1fr)/repeat(4,1fr);gap:8px;position:relative}
+.c{border-radius:14px;background:var(--tonal);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(var(--s)/9);transition:background .15s}
+.c.n{animation:pop .2s}.c.m{animation:pop .15s}</style></head><body>
+<h1>2048</h1><div class="bar"><div class="pill"><small>SCORE</small><span id="s">0</span></div><div class="pill"><small>BEST</small><span id="h">0</span></div></div>
+<div id="b"></div><button class="btn" onclick="init()">New game</button><div class="toast" id="t"><span id="tm"></span><button class="btn" onclick="init()">Try again</button></div>
+<script src="common.js"></script><script>
+let g,score,best=store.get('2048',0),over=false;const B=document.getElementById('b');
+const col=v=>v?`hsl(${(Math.log2(v)*38+350)%360} 60% ${Math.max(28,70-Math.log2(v)*3)}%)`:'';
+function add(){const e=[];g.forEach((r,i)=>r.forEach((v,j)=>v||e.push([i,j])));if(!e.length)return;const[a,b]=e[Math.random()*e.length|0];g[a][b]=Math.random()<.9?2:4;return[a,b]}
+function draw(n){B.innerHTML='';g.forEach((r,i)=>r.forEach((v,j)=>{const d=document.createElement('div');d.className='c'+(n&&n[0]==i&&n[1]==j?' n':'');d.textContent=v||'';d.style.background=col(v);d.style.color=v>4?'#fff':'#ddd';B.appendChild(d)}));
+document.getElementById('s').textContent=score;document.getElementById('h').textContent=best}
+function init(){g=Array.from({length:4},()=>[0,0,0,0]);score=0;over=false;document.getElementById('t').classList.remove('show');add();draw(add())}
+function line(a){const f=a.filter(Boolean),o=[];for(let i=0;i<f.length;i++){if(f[i]===f[i+1]){o.push(f[i]*2);score+=f[i]*2;i++}else o.push(f[i])}while(o.length<4)o.push(0);return o}
+function move(d){if(over)return;const old=JSON.stringify(g);
+if(d=='left')g=g.map(line);if(d=='right')g=g.map(r=>line([...r].reverse()).reverse());
+if(d=='up'||d=='down'){for(let j=0;j<4;j++){let c=g.map(r=>r[j]);c=d=='up'?line(c):line(c.reverse()).reverse();c.forEach((v,i)=>g[i][j]=v)}}
+if(JSON.stringify(g)===old)return;buzz(8);beep(300+Math.min(score,2000)/10,.05);const n=add();if(score>best){best=score;store.set('2048',best)}draw(n);
+const can=g.some((r,i)=>r.some((v,j)=>!v||(g[i][j+1]===v)||(g[i+1]&&g[i+1][j]===v)));if(!can){over=true;document.getElementById('tm').textContent='Game over · '+score;document.getElementById('t').classList.add('show')}}
+swipe(document.body,move);keys(move);init();
+</script></body></html>
