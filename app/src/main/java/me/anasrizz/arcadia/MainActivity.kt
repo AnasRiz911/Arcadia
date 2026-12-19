@@ -234,15 +234,15 @@ fun SettingsScreen() {
 fun BugDialog(onClose: () -> Unit) {
     val ctx = LocalContext.current
     var text by remember { mutableStateOf("") }
-    val body get() = "What happened:\n$text\n\n---\n${deviceInfo(ctx)}"
+    fun body() = "What happened:\n$text\n\n---\n${deviceInfo(ctx)}"
     AlertDialog(onDismissRequest = onClose, title = { Text("Report a bug") },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Describe what went wrong. Your device model and Android version are added so it is easier to fix.", style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(text, { text = it }, label = { Text("What happened?") }, minLines = 3, modifier = Modifier.fillMaxWidth())
         } },
         confirmButton = { Row {
-            TextButton(onClick = { open(ctx, "mailto:$EMAIL?subject=" + Uri.encode("Arcadia bug report") + "&body=" + Uri.encode(body)); onClose() }) { Text("Email") }
-            TextButton(onClick = { open(ctx, "https://github.com/$REPO/issues/new?title=" + Uri.encode("Bug: ") + "&body=" + Uri.encode(body)); onClose() }) { Text("GitHub issue") }
+            TextButton(onClick = { open(ctx, "mailto:$EMAIL?subject=" + Uri.encode("Arcadia bug report") + "&body=" + Uri.encode(body())); onClose() }) { Text("Email") }
+            TextButton(onClick = { open(ctx, "https://github.com/$REPO/issues/new?title=" + Uri.encode("Bug: ") + "&body=" + Uri.encode(body())); onClose() }) { Text("GitHub issue") }
         } },
         dismissButton = { TextButton(onClose) { Text("Cancel") } })
 }
