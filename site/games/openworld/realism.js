@@ -105,3 +105,15 @@ G.makeCraft = function (type, color, envMap) {
   }
   return { g, spin, turret };
 };
+
+/* slim street palm: ringed trunk and drooping fronds */
+G.palm = function () {
+  const T = THREE, trunk = [], leaves = [];
+  for (let i = 0; i < 12; i++) trunk.push(new T.CylinderGeometry(0.15, 0.19 - i * 0.003, 0.72, 10).translate(Math.pow(i / 11, 2) * 0.5, 0.36 + i * 0.7, 0));
+  for (let f = 0; f < 11; f++) {
+    const g = new T.PlaneGeometry(3.6, 0.9, 10, 2).translate(1.8, 0, 0).rotateX(-Math.PI / 2), p = g.attributes.position;
+    for (let k = 0; k < p.count; k++) { const u = p.getX(k) / 3.6, side = Math.abs(p.getZ(k)); p.setZ(k, p.getZ(k) * (1 - u * 0.85) * (k % 2 ? 1 : 0.6)); p.setY(k, u * 1.6 - u * u * (2.6 + f % 3 * 0.4) - side * 0.5); }
+    g.computeVertexNormals(); leaves.push(g.rotateY(f * 0.571).translate(0.5, 8.3, 0));
+  }
+  return { geo: T.mergeGeometries([T.mergeGeometries(trunk), T.mergeGeometries(leaves)], true), mats: [new T.MeshStandardMaterial({ color: 0x8a7258, roughness: 1 }), new T.MeshLambertMaterial({ color: 0x4f8a32, side: T.DoubleSide, emissive: 0x14220a })] };
+};

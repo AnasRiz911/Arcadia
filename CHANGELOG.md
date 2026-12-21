@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0
+- **Arcadia Wilds:** people can no longer walk through vehicles, and street objects are solid.
+- Palm-lined streets, shop signs, power lines, cacti, bigger crowds, warmer light and an over-the-shoulder camera.
+
 ## 0.13.0
 - **Arcadia Wilds:** Resume button at the top of the menu that keeps your position, and an invincible mode.
 - Redesigned tank, helicopter and plane, more car shapes, roundabouts, kerbs and stop lines.

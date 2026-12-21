@@ -205,7 +205,7 @@
     if (P.swim) hero.g.position.y -= 0.5;
   }
   function updCamera(dt) {
-    const tgt = new V3(P.pos.x, P.pos.y + 1.7, P.pos.z), cp = Math.cos(cam.pitch), d = (G.city.camDist() || cam.dist) * (P.swim ? 1.15 : 1);
+    const tgt = new V3(P.pos.x, P.pos.y + 1.7, P.pos.z), cp = Math.cos(cam.pitch); if (!G.city.camDist()) { tgt.x += Math.cos(cam.yaw) * 0.75; tgt.z -= Math.sin(cam.yaw) * 0.75; } const d = (G.city.camDist() || cam.dist * 0.72) * (P.swim ? 1.15 : 1);
     const want = new V3(tgt.x + Math.sin(cam.yaw) * cp * d, tgt.y + Math.sin(cam.pitch) * d, tgt.z + Math.cos(cam.yaw) * cp * d);
     want.y = Math.max(want.y, terrainH(want.x, want.z) + 1.0, 0.8); cam.pos.x = damp(cam.pos.x, want.x, 18, dt); cam.pos.y = damp(cam.pos.y, want.y, 18, dt); cam.pos.z = damp(cam.pos.z, want.z, 18, dt);
     const c = G.camera; c.position.copy(cam.pos); for (let k = 0; k < 12 && G.city.blocked(c.position); k++) c.position.lerp(tgt, 0.2); if (shake > 0) { shake -= dt; c.position.x += (Math.random() - 0.5) * shake; c.position.y += (Math.random() - 0.5) * shake; } c.lookAt(tgt); G.focus = P.pos; const L = G.plights[0]; L.position.set(P.pos.x, P.pos.y + 2.4, P.pos.z); L.intensity = 70 * G.night;

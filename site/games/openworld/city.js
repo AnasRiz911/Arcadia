@@ -97,8 +97,33 @@
     for (let i = -3; i <= 4; i++) for (let v = -130; v <= 130; v += 20) spots.push([CITY.x + i * 40 - 33, CITY.z + v + 7]);
     for (let a = 0; a < 6.28; a += 0.045) for (const r of [462, 499]) { const x = Math.cos(a) * r, z = 150 + Math.sin(a) * r; if (G.roadD(x, z) > 4 && terrainH(x, z) > 2 && !G.inZone(x, z, 8)) spots.push([x, z]); }
     const tm = new THREE.InstancedMesh(tr.geo, tr.mats, spots.length), mx = new THREE.Matrix4();
-    spots.forEach(([x, z], i) => { const s = 0.75 + (i * 37 % 10) / 25; tm.setMatrixAt(i, mx.makeRotationY(i * 2.4).scale(new V3(s, s, s)).setPosition(x, ground(x, z), z)); }); S.add(tm);
+    spots.forEach(([x, z], i) => { posts.push([x, z, 0.4]); const s = 0.75 + (i * 37 % 10) / 25; tm.setMatrixAt(i, mx.makeRotationY(i * 2.4).scale(new V3(s, s, s)).setPosition(x, ground(x, z), z)); }); S.add(tm);
     const tall = { lamp: 5, palm: 7, tree1: 5.5, plant: 1.3, barrel: 1.1, sign: 2.6, bench: 1, bin: 1.1 }; for (const n in props) G.scatter(S, n, tall[n], props[n], ground);
+  }
+  function dressing() {
+    const palms = [];
+    for (let v = -160; v <= 160; v += 40) for (let o = -144; o <= 144; o += 16) palms.push([CITY.x + v + 5.6, CITY.z + o, o]);
+    for (let z = 14; z < 100; z += 11) for (const x of [-7, 7]) palms.push([x, z, z + x]);
+    const clear = palms.filter(([x, z]) => G.roadD(x, z) > 0.4); const pm = G.palm(), pi = new THREE.InstancedMesh(pm.geo, pm.mats, clear.length), at4 = new THREE.Matrix4(); clear.forEach(([x, z], i) => { const k = 0.85 + (i % 5) * 0.08; pi.setMatrixAt(i, at4.makeRotationY(i * 1.7).scale(new V3(k, k, k)).setPosition(x, ground(x, z), z)); posts.push([x, z, 0.3]); }); pi.castShadow = true; pi.frustumCulled = false; S.add(pi);
+    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) posts.push([CITY.x + i * 40 + 5.2, CITY.z + j * 40 + 5.2, 0.25], [CITY.x + i * 40 + 7, CITY.z + j * 40 + 20, 0.25]);
+    const names = [['LUNA DINER', '#ff4f8b'], ['PALMWAY MOTORS', '#38d6ff'], ['NOVA CINEMA', '#ffc93c'], ['SUNSET GRILL', '#ff7a3c'], ['BLUE TIDE HOTEL', '#7ea8ff'], ['ARCADIA BANK', '#6fe39a']];
+    const q = new THREE.Quaternion(), up = new V3(0, 1, 0), one = new V3(1, 1, 1), mx = new THREE.Matrix4();
+    names.forEach(([t, col], n) => {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#14161c'; x.fillRect(0, 0, 512, 96); x.fillStyle = col; x.font = '900 50px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 256, 50, 480);
+      const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+      const list = boxes.filter((b, i) => i % 6 === n && b.d > 3 && b.w > 3), m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.55 }), list.length * 2);
+      list.forEach((b, i) => [1, -1].forEach((s, k) => { const z = b.z + s * (b.d + 0.35), w = Math.min(10, b.w * 1.6); m.setMatrixAt(i * 2 + k, mx.compose(new V3(b.x, ground(b.x, b.z) + 4.6, z), q.setFromAxisAngle(up, s > 0 ? 0 : Math.PI), one.clone().set(w, w * 0.19, 1))); })); m.frustumCulled = false; S.add(m);
+    });
+    const parts = []; for (const a of [-1, 1]) for (const b of [-1, 1]) parts.push(new THREE.CylinderGeometry(0.12, 0.12, 30, 5).translate(0, 15, 0).applyMatrix4(mx.makeShear(0, 0, -a * 0.07, -b * 0.07, 0, 0)).translate(a * 2.4, 0, b * 2.4));
+    for (const h of [7, 14, 21]) parts.push(new THREE.BoxGeometry(5 - h * 0.14, 0.15, 5 - h * 0.14).translate(0, h, 0)); parts.push(new THREE.BoxGeometry(10, 0.3, 0.3).translate(0, 29, 0));
+    const at = []; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; at.push(new V3(Math.cos(a) * 545, 0, 150 + Math.sin(a) * 545)); at[i].y = ground(at[i].x, at[i].z); }
+    const py = new THREE.InstancedMesh(THREE.mergeGeometries(parts), M(0x767d86, { metalness: 0.7 }), 24), wire = [];
+    at.forEach((p, i) => { const a = i / 24 * TAU; py.setMatrixAt(i, mx.makeRotationY(-a).setPosition(p)); posts.push([p.x, p.z, 2.6]); const b = (i + 1) % 24 / 24 * TAU; for (const o of [-4.5, 4.5]) wire.push(p.clone().add(new V3(Math.cos(a) * o, 29, Math.sin(a) * o)), at[(i + 1) % 24].clone().add(new V3(Math.cos(b) * o, 29, Math.sin(b) * o))); });
+    py.frustumCulled = false; S.add(py, new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(wire), new THREE.LineBasicMaterial({ color: 0x222428 })));
+    const arm = s => [new THREE.CapsuleGeometry(0.22, 1, 4, 8).rotateZ(Math.PI / 2).translate(s * 0.6, 2 + s * 0.4, 0), new THREE.CapsuleGeometry(0.22, 1.4, 4, 8).translate(s * 1.1, 2.9 + s * 0.4, 0)];
+    const cg = THREE.mergeGeometries([new THREE.CapsuleGeometry(0.35, 4, 4, 10).translate(0, 2.2, 0), ...arm(1), ...arm(-1)]), r = mulberry32(5), cm = new THREE.InstancedMesh(cg, M(0x55783c), 90);
+    for (let i = 0; i < 90; i++) { const x = -620 + r() * 120, z = -40 + r() * 260, s = 0.6 + r() * 0.8, ok = terrainH(x, z) > 2 && G.roadD(x, z) > 3; cm.setMatrixAt(i, mx.makeRotationY(r() * 6).scale(one.clone().setScalar(ok ? s : 0)).setPosition(x, ground(x, z), z)); if (ok) posts.push([x, z, 0.5 * s]); }
+    cm.castShadow = true; S.add(cm);
   }
   function cross(x, y, z) { B(S, 5, 1.6, 0.4, 0xe03030, x, y, z); B(S, 1.6, 5, 0.4, 0xe03030, x, y, z); }
   function buildCity() {
@@ -180,6 +205,13 @@
     const o = u.fight; u.life -= dt; if (u.life <= 0) { S.remove(u.g); units.splice(units.indexOf(u), 1); return; }
     if (!o.dead && units.includes(o)) { u.face = Math.atan2(o.pos.x - u.pos.x, o.pos.z - u.pos.z); u.cd -= dt; if (u.cd <= 0 && !u.victim) { u.cd = rand(0.7, 1.4); u.lunge = 0.25; o.hp -= 4; A.burst(o.pos.clone().setY(o.pos.y + 1.4), 6, 0.6, 0, 0, 3); if (o.hp <= 0) o.dead = 3; } }
     u.lunge = Math.max(0, (u.lunge || 0) - dt); const k = Math.sin(u.lunge * 12.5) * 0.5; u.g.position.set(u.pos.x + Math.sin(u.face) * k, u.pos.y, u.pos.z + Math.cos(u.face) * k); u.g.rotation.set(u.victim ? -0.15 : k * 0.4, u.face, 0, 'YXZ');
+  }
+  const posts = [];
+  const SIZE = { tank: [1.9, 3], plane: [1, 4.8], heli: [1.3, 2.4] };
+  function inCar(v, p, r) { const [w, l] = SIZE[v.type] || [1.2, 2.5], dx = p.x - v.pos.x, dz = p.z - v.pos.z, c = Math.cos(v.face), s = Math.sin(v.face), x = dx * c - dz * s, z = dx * s + dz * c, ox = w + r - Math.abs(x), oz = l + r - Math.abs(z); return ox > 0 && oz > 0 ? { x, z, ox, oz, c, s } : null; }
+  function solid(p, r) {
+    if (r < 1) for (const v of cars) { if (Math.abs(p.y - v.pos.y) > 1.9) continue; const h = inCar(v, p, r); if (!h) continue; const lx = h.ox < h.oz ? (h.x < 0 ? -h.ox : h.ox) : 0, lz = lx ? 0 : (h.z < 0 ? -h.oz : h.oz); p.x += lx * h.c + lz * h.s; p.z += lz * h.c - lx * h.s; }
+    if (p.y - ground(p.x, p.z) < 6) for (const [x, z, pr] of posts) { const dx = p.x - x, dz = p.z - z, m = pr + r; if (Math.abs(dx) < m && Math.abs(dz) < m) { const q = Math.hypot(dx, dz); if (q < m && q > 0.001) { p.x = x + dx / q * m; p.z = z + dz / q * m; } } }
   }
   function updUnit(u, dt) {
     const P = A.P;
@@ -358,7 +390,7 @@
     const nowY = air ? gy : ground(v.pos.x, v.pos.z) + 0.2;
     if (t === 'plane' && high > 3 && v.pos.y <= nowY && v.pitch > 0.25) { damage(999); return true; }
     const R = Math.hypot(v.pos.x, v.pos.z); if (R > WORLD_R * 0.97) { v.pos.x *= WORLD_R * 0.97 / R; v.pos.z *= WORLD_R * 0.97 / R; }
-    if (impact > 6 && v.pos.y - nowY < 2) { for (const u of units) if (!u.dead && near(u.pos, v.pos, 2.2)) hurtUnit(u, impact * 6); for (const e of [...A.ents]) if (near(e.pos, v.pos, 2.4)) A.hurtEnemy(e, impact * 5, 0, 0); }
+    if (impact > 6 && v.pos.y - nowY < 2) { for (const u of units) if (!u.dead && inCar(v, u.pos, 0.9)) { hurtUnit(u, impact * 6); u.pos.x += v.vx * 0.12; u.pos.z += v.vz * 0.12; } for (const e of [...A.ents]) if (near(e.pos, v.pos, 2.4)) A.hurtEnemy(e, impact * 5, 0, 0); }
     for (const w of v.wheels) { w.roll.rotation.x += fwd / 0.46 * dt; if (w.front) w.w.rotation.y = -v.steer * 0.5; }
     if (v.turret) v.turret.rotation.y = angDiff(v.face, A.cam.yaw + Math.PI);
     v.g.position.copy(v.pos); v.g.rotation.set(v.pitch, v.face, roll, 'YXZ');
@@ -449,7 +481,7 @@
         const a = v.ai, hx = Math.sin(v.face), hz = Math.cos(v.face), alongZ = Math.abs(hz) > 0.7, green = (G.uTime.value % 16 < 8) === alongZ;
         const along = alongZ ? (v.pos.z - CITY.z) * Math.sign(hz) : (v.pos.x - CITY.x) * Math.sign(hx), gap = ((-along % 40) + 40) % 40;
         const ahead = p => { const dx = p.x - v.pos.x, dz = p.z - v.pos.z, f = dx * hx + dz * hz; return f > 0 && f < 8 && Math.abs(dx * hz - dz * hx) < 2; };
-        const blocked = (!green && gap > 6 && gap < 10) || ahead(A.P.pos) || cars.some(o => o !== v && ahead(o.pos));
+        const blocked = (!green && gap > 6 && gap < 10) || ahead(A.P.pos) || units.some(u => !u.dead && ahead(u.pos)) || cars.some(o => o !== v && ahead(o.pos));
         a.v = damp(a.v || 0, blocked ? 0 : a.sp, blocked ? 9 : 1.5, dt); a.t = (a.t + a.v * dt / (2 * a.hw)) % 4; for (const w of v.wheels) w.roll.rotation.x += a.v / 0.46 * dt;
         const [x, z, f] = loopPoint(a.t, a.cx, a.cz, a.hw, a.hd); v.pos.set(x, ground(x, z) + 0.15, z); v.face += angDiff(v.face, f) * Math.min(1, dt * 8); v.g.position.copy(v.pos); v.g.rotation.y = v.face;
       }
@@ -511,9 +543,10 @@
       G.world.collide = (p, r) => {
         if (p.y - ground(p.x, p.z) < 12) base(p, r);
         for (const b of boxes) { if (p.y > b.top) continue; const dx = p.x - b.x, dz = p.z - b.z, ox = b.w + r - Math.abs(dx), oz = b.d + r - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) p.x += dx < 0 ? -ox : ox; else p.z += dz < 0 ? -oz : oz; } }
+        solid(p, r);
       };
-      G.IN = A.IN; beam = new THREE.SpotLight(0xfff1d0, 0, 70, 0.55, 0.5, 1.3); S.add(beam, beam.target); buildCity(); details(); fleet(); highwayTraffic(); ui();
-      for (let i = 0; i < (G.qname === 'low' ? 18 : 40); i++) ped();
+      G.IN = A.IN; beam = new THREE.SpotLight(0xfff1d0, 0, 70, 0.55, 0.5, 1.3); S.add(beam, beam.target); buildCity(); details(); dressing(); fleet(); highwayTraffic(); ui();
+      for (let i = 0; i < (G.qname === 'low' ? 24 : 70); i++) ped();
       for (const [x, z] of [[-325, 70], [-325, 165], [-365, 120], [-280, 120]]) person('soldier', x, z).post = true;
     },
     update, drive, use, cycle,

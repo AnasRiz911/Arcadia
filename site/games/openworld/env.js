@@ -89,8 +89,8 @@ G.initGfx = function (canvas, qname) {
 };
 G.setFog = function () { const far = (G.Q.R + 0.35) * G.CHUNK, near = far * 0.28; G.scene.fog.near = near; G.scene.fog.far = far; G.watU.uFogNear.value = near; G.watU.uFogFar.value = far; };
 
-const C = THREE.Color, cDayH = new C(0x9ed0f5), cDayZ = new C(0x2f6fd6), cNightH = new C(0x0b1433), cNightZ = new C(0x02040d), cDuskH = new C(0xff8f55), cDuskZ = new C(0x4b3f8c);
-const cSunDay = new C(0xfff0d6), cSunLow = new C(0xff8a4a), tmp = new C(), tmp2 = new C();
+const C = THREE.Color, cDayH = new C(0xc9d6da), cDayZ = new C(0x2f6fd6), cNightH = new C(0x0b1433), cNightZ = new C(0x02040d), cDuskH = new C(0xff8f55), cDuskZ = new C(0x4b3f8c);
+const cSunDay = new C(0xffdcab), cSunLow = new C(0xff8a4a), tmp = new C(), tmp2 = new C();
 G.sunDir = new THREE.Vector3(0, 1, 0); G.night = 0; G.dayF = 1;
 
 G.env = {
@@ -112,7 +112,7 @@ G.env = {
     G.sun.color.copy(u.uSunColor.value); G.sun.intensity = sunI; G.renderer.toneMappingExposure = 0.92 + 0.1 * G.night;
     G.moon.intensity = 1.5 * G.night;
     G.hemi.color.copy(u.uZenith.value).lerp(u.uHorizon.value, 0.45); G.hemi.groundColor.set(0x3a4128).multiplyScalar(0.4 + 0.6 * day);
-    G.hemi.intensity = 0.8 + 0.5 * day;
+    G.hemi.intensity = 1.1 + 0.9 * day;
     const f = G.focus || G.camera.position;
     const sx = Math.round(f.x / 3) * 3, sz = Math.round(f.z / 3) * 3, sy = Math.round((f.y || 0) / 3) * 3;
     G.sun.target.position.set(sx, sy, sz); G.sun.position.set(sx + G.sunDir.x * 140, sy + G.sunDir.y * 140, sz + G.sunDir.z * 140);
