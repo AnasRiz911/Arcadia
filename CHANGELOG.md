@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0
+- **Arcadia Wilds:** traffic stops at stop signs, goes round roundabouts and overtakes obstacles. Road rage, carjacking and police who chase you on foot.
+- Rounder cars and bigger characters.
+
 ## 0.16.0
 - Fixed invisible Play and Resume buttons in the Android app.
 - **Arcadia Wilds:** opens full screen in landscape. New jointed player and people with a proper running motion.

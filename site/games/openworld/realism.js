@@ -51,8 +51,16 @@
       glassM: std(0x0d1822, 1, 0.04), black: std(0x0b0c0e, 0.3, 0.55), rubber: std(0x111113, 0, 0.92), alloy: std(0xd5d9de, 1, 0.2), paints: {},
     };
   }
+  function shape(k) {
+    for (const n of ['body', 'glass', 'roof', 'trim', 'chrome', 'head', 'tail']) {
+      const p = k[n].attributes.position;
+      for (let i = 0; i < p.count; i++) { const y = p.getY(i), e = Math.max(0, Math.abs(p.getZ(i)) - 1.3); p.setX(i, p.getX(i) * (1 - 0.17 * e * e) * (1 - Math.max(0, y - 1.22) * 0.27)); }
+      k[n].computeVertexNormals();
+    }
+    return k;
+  }
   G.makeCar = function (color, envMap) {
-    env = envMap; K = K || kit();
+    env = envMap; K = K || shape(kit());
     const paint = K.paints[color] || (K.paints[color] = new T.MeshPhysicalMaterial({ color, metalness: 0.65, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, envMap: env }));
     const g = new T.Group(), add = (geo, m, p) => { const o = new T.Mesh(geo, m); o.castShadow = true; (p || g).add(o); return o; };
     const head = std(0xdfe8f0, 0.4, 0.1, { emissive: 0xfff2cc, emissiveIntensity: 0 }), tail = std(0x8a0808, 0.3, 0.2, { emissive: 0xff1010, emissiveIntensity: 0.15 });
@@ -65,6 +73,8 @@
     for (const a of [-0.98, 0.98]) for (const c of [-1.45, 1.45]) {
       const w = new T.Group(), roll = new T.Group(); w.position.set(a, 0.46, c); add(K.tyre, K.rubber, roll); add(K.rim, K.alloy, roll); w.add(roll); g.add(w); wheels.push({ w, roll, front: c > 0 });
     }
+    for (const z of [2.43, -2.39]) add(bx(0.5, 0.13, 0.02, 0, 0.66, z), K.alloy);
+    const car = new T.Group(); car.add(...g.children); car.scale.set(0.93, 0.9, 0.93); g.add(car);
     return { g, wheels, doors, head, tail, body };
   };
   /* crash damage: push in the panel that was hit (geometry is copied on the first dent) */

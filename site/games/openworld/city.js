@@ -169,6 +169,7 @@
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const x = CITY.x - 140 + i * 40, z = CITY.z - 140 + j * 40; for (const s of [-15.2, 15.2]) kerb.push([x + s, z, 0.4, 0.35, 30.8, 0.2], [x, z + s, 30.8, 0.35, 0.4, 0.2]); }
     for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const x = CITY.x + i * 40, z = CITY.z + j * 40; stop.push([x - 2.2, z - 8.4, 4, 0.04, 0.5, 0.23], [x + 2.2, z + 8.4, 4, 0.04, 0.5, 0.23], [x - 8.4, z + 2.2, 0.5, 0.04, 4, 0.23], [x + 8.4, z - 2.2, 0.5, 0.04, 4, 0.23]); }
     instances(kerb, 0xc4c0b8); instances(stop, 0xffffff);
+    for (const x of [-64, 64]) for (const z of [-26, 86]) { const y = ground(x, z); B(S, 0.14, 2.6, 0.14, 0x8a9098, x, y + 1.3, z); const o = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 8).rotateX(Math.PI / 2), M(0xc81e1e)); o.position.set(x, y + 2.9, z); S.add(o); B(S, 0.8, 0.18, 0.1, 0xffffff, x, y + 2.9, z); }
     // airport
     ribbon([[330, -100], [330, 260]], 24, 0x3b3f45, 0.22); ribbon([[330, -90], [330, 250]], 0.8, 0xffffff, 0.3);
     building(372, 110, 24, 9, 40, 0xcdd6df); building(372, 40, 8, 24, 8, 0xb0bac4);
@@ -187,7 +188,7 @@
     if (kind !== 'ped') B(g, 0.14, 0.14, 0.9, 0x15151a, 0.44, 1.25, 0.4);
     { const pick = a => a[(Math.random() * a.length) | 0], skin = pick([0xe3b48c, 0xc68e66, 0x8d5a3b, 0xf0c8a4]);
       const m = G.human({ top: kind === 'ped' || kind === 'thug' ? pick(SHIRTS) : c, pants: kind === 'soldier' ? 0x434d27 : pick([0x2c2c34, 0x34496b, 0x5a5148]), skin, hair: kind === 'soldier' ? 0x465226 : kind === 'cop' ? 0x14265c : pick([0x1c130d, 0x4a2f1b, 0xb58a4a, 0x55555a]), shoe: 0x17171a, swing: true });
-      g.clear(); g.add(m.g); legs.length = 0; legs.push(...m.legs); if (kind === 'cop' || kind === 'soldier') B(m.arms[1], 0.07, 0.34, 0.11, 0x101014, 0, -0.68, 0.05); }
+      g.clear(); m.g.scale.setScalar(1.12); g.add(m.g); legs.length = 0; legs.push(...m.legs); if (kind === 'cop' || kind === 'soldier') B(m.arms[1], 0.07, 0.34, 0.11, 0x101014, 0, -0.68, 0.05); }
     const u = { kind, g, legs, pos: new V3(x, ground(x, z), z), hp: kind === 'soldier' ? 90 : kind === 'cop' ? 60 : 30, face: 0, cd: rand(0.5, 2), flee: 0, dead: 0, ph: rand(0, 9), t: rand(0, 4) };
     G.smooth(g); g.position.copy(u.pos); S.add(g); units.push(u); return u;
   }
@@ -218,6 +219,8 @@
   function updUnit(u, dt) {
     const P = A.P;
     if (u.fight && !u.dead) return brawl(u, dt);
+    if (u.angry !== undefined && !u.dead) return angry(u, dt);
+    if (u.down > 0 && !u.dead) { u.down -= dt; u.g.position.copy(u.pos); u.g.rotation.set(-Math.min(1.45, u.down * 2), u.face, 0, 'YXZ'); return; }
     if (u.dead) { u.dead -= dt; u.g.rotation.x = Math.max(-1.55, u.g.rotation.x - dt * 6); if (u.dead <= 0) { S.remove(u.g); units.splice(units.indexOf(u), 1); if (u.kind === 'ped') ped(); } return; }
     const dx = P.pos.x - u.pos.x, dz = P.pos.z - u.pos.z, d = Math.hypot(dx, dz) || 1; let sp = 0;
     u.g.visible = d < 100; if (d > 170 && u.kind === 'ped') return;
@@ -226,7 +229,10 @@
       else { u.t = (u.t + dt * 0.05) % 4; const [x, z, f] = loopPoint(u.t, u.block[0], u.block[1], 13, 13), k = Math.min(1, dt * 2); u.pos.x += (x - u.pos.x) * k; u.pos.z += (z - u.pos.z) * k; u.face = f; sp = 1.5; }
     } else {
       if (!wanted && !u.post) { u.dead = 0.4; return; }
-      if (wanted && d < 90) {
+      if (wanted && d < 90 && u.kind === 'cop' && !veh) {
+        u.face = Math.atan2(dx, dz); if (d > 1.7) { sp = 6.6; u.pos.x += dx / d * sp * dt; u.pos.z += dz / d * sp * dt; }
+        u.cd -= dt; if (d <= 1.9 && u.cd <= 0 && !P.dead) { u.cd = 1.1; damage(7); A.beep(130, 0.08); }
+      } else if (wanted && d < 90) {
         u.face = Math.atan2(dx, dz); if (d > 16) { sp = 4.6; u.pos.x += dx / d * sp * dt; u.pos.z += dz / d * sp * dt; }
         u.cd -= dt; if (u.cd <= 0 && d < 34 && !P.dead) { u.cd = u.kind === 'soldier' ? 0.8 : 1.5; tracer(u.pos.clone().setY(u.pos.y + 1.4), P.pos.clone().setY(P.pos.y + 1.2), 0xffaa55); if (Math.random() < 0.55) damage(u.kind === 'soldier' ? 7 : 5); }
       }
@@ -250,6 +256,7 @@
   function hurtUnit(u, dmg) {
     if (u.dead) return; u.hp -= dmg; A.burst(u.pos.clone().setY(u.pos.y + 1.2), 22, 0.6, 0, 0, 5); splat(u.pos);
     for (const o of units) if (o.kind === 'ped' && near(o.pos, u.pos, 30)) o.flee = 6;
+    if (u.angry !== undefined) { if (u.hp <= 0) { u.dead = 3; if (u.car.rage) u.car.rage = null; } return; }
     if (u.fight) { if (u.hp <= 0) { u.dead = 3; if (!u.victim) { A.P.gold += 50; A.msg('Attacker down. +50', 1.5); } } return; }
     crime(u.kind === 'soldier' ? 4 : u.kind === 'cop' ? Math.max(2, wanted + (u.hp <= 0 ? 1 : 0)) : 1);
     if (u.hp <= 0) { u.dead = 3; if (u.kind !== 'ped') A.P.gold += 15; }
@@ -329,12 +336,16 @@
     veh.sp = veh.vx = veh.vz = veh.thr = 0; veh.pos.y = ground(veh.pos.x, veh.pos.z); veh.g.position.copy(veh.pos); veh.g.rotation.set(0, veh.face, 0); veh = null; controls(null); A.IN.a = A.IN.b = A.IN.c = false; A.hero().visible = true;
   }
   function nearVehicle() { return cars.find(v => near(v.pos, A.P.pos, 5.5) && Math.abs(v.pos.y - A.P.pos.y) < 4); }
+  let boarding = false;
   function use() {
     if (!A || A.P.dead) return; if (veh) return leave();
     const v = nearVehicle(); if (!v) return;
-    if (v.ai) { crime(v.type === 'police' ? 2 : 1); v.ai = null; const d = person('ped', v.pos.x + 3, v.pos.z); d.flee = 6; d.block = [v.pos.x, v.pos.z]; } else if (v.type === 'tank') crime(3);
-    veh = v; A.hero().visible = false; A.cam.yaw = v.face + Math.PI;
-    controls(v.type);
+    if (boarding) return; boarding = true; v.doorsOpen = true;
+    if (v.ai) {
+      crime(v.type === 'police' ? 2 : 1); v.ai = null; v.rage = null;
+      const u = person('ped', v.pos.x + Math.cos(v.face) * 2.8, v.pos.z - Math.sin(v.face) * 2.8); u.down = 1.6; u.flee = 8; u.block = [v.pos.x, v.pos.z]; A.msg('Get out of the car!', 1.2);
+    } else if (v.type === 'tank') crime(3);
+    setTimeout(() => { boarding = false; v.doorsOpen = false; if (A.P.dead || !cars.includes(v) || !near(v.pos, A.P.pos, 7)) return; veh = v; A.hero().visible = false; A.cam.yaw = v.face + Math.PI; controls(v.type); }, v.car ? 650 : 0);
   }
   function drive(dt) {
     if (!veh) return false;
@@ -386,6 +397,7 @@
     if (other || !near(before, v.pos, 0.05)) {
       if (impact > 14) { damage((impact - 14) * 1.5); A.shake(0.3); A.burst(v.pos.clone().setY(v.pos.y + 1), 14, 1, 0.8, 0.4, 7); A.beep(90, 0.15); if (other) wreck(other, impact * 3); }
       if (veh !== v) return true;
+      if (other && impact > 4) roadRage(other, impact);
       if (impact > 9) { const dir = fwd >= 0 ? 1 : -1; G.dent(v.car, dir); if (other) G.dent(other.car, -dir); }
       v.vx *= -0.25; v.vz *= -0.25;
     }
@@ -471,6 +483,30 @@
   }
 
   /* ---------- frame ---------- */
+  /* drive round a roundabout island instead of through it */
+  function around(x, z) { for (const [rx, rz] of G.RB) { const R = Math.abs(rx) === 58 ? 8 : 14, dx = x - rx, dz = z - rz, q = Math.hypot(dx, dz); if (q < R) { const ux = q > 0.1 ? dx / q : 1, uz = q > 0.1 ? dz / q : 0; return [rx + ux * R, rz + uz * R]; } } return [x, z]; }
+  /* road rage: ram the player, then drive off */
+  function rageDrive(v, dt) {
+    const r = v.rage; if (r.mode === 'wait') return; r.t -= dt;
+    const P = A.P.pos, want = Math.atan2(P.x - v.pos.x, P.z - v.pos.z) + (r.mode === 'flee' ? Math.PI : 0), sp = r.mode === 'ram' ? 15 : 24;
+    v.face += clamp(angDiff(v.face, want), -2 * dt, 2 * dt); v.pos.x += Math.sin(v.face) * sp * dt; v.pos.z += Math.cos(v.face) * sp * dt; G.world.collide(v.pos, 1.6); v.pos.y = ground(v.pos.x, v.pos.z) + 0.2; v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += sp / 0.46 * dt;
+    if (r.mode === 'ram' && near(P, v.pos, 3.4)) { damage(18); A.shake(0.4); G.dent(v.car, 1); A.beep(90, 0.2); r.t = 0; }
+    if (r.t <= 0) { if (r.mode === 'ram') { r.mode = 'flee'; r.t = 9; } else v.rage = null; }
+  }
+  function roadRage(v, impact) {
+    if (!v.ai || (v.rage && v.rage.mode !== 'wait')) return;
+    const r = v.rage || (v.rage = { mode: 'wait', hits: 0 }); r.hits++;
+    if (r.hits > 1 || impact > 14) { if (r.driver) { S.remove(r.driver.g); units.splice(units.indexOf(r.driver), 1); r.driver = null; } r.mode = 'ram'; r.t = 6; A.msg('Road rage!', 1.5); return; }
+    const u = r.driver = person('thug', v.pos.x + Math.cos(v.face) * 2.6, v.pos.z - Math.sin(v.face) * 2.6); u.post = true; u.angry = 9; u.car = v; v.doorsOpen = true; setTimeout(() => v.doorsOpen = false, 1200); A.msg('The driver wants a fight', 2);
+  }
+  function angry(u, dt) {
+    const P = A.P, dx = P.pos.x - u.pos.x, dz = P.pos.z - u.pos.z, d = Math.hypot(dx, dz) || 1, reach = veh ? 3.6 : 1.7;
+    u.angry -= dt; u.cd -= dt; u.face = Math.atan2(dx, dz); const sp = d > reach ? 5.5 : 0; u.pos.x += dx / d * sp * dt; u.pos.z += dz / d * sp * dt;
+    if (!sp && u.cd <= 0) { u.cd = 1; u.punch = 0.3; damage(4); }
+    G.world.collide(u.pos, 0.4); u.pos.y = ground(u.pos.x, u.pos.z) + 0.2; step(u, dt, sp);
+    if (u.angry <= 0 || d > 45) { const v = u.car; S.remove(u.g); units.splice(units.indexOf(u), 1); if (v.rage) { v.rage.driver = null; v.rage.mode = 'flee'; v.rage.t = 9; } }
+  }
+  function step(u, dt, sp) { u.ph += dt * sp * 2.2; u.legs[0].rotation.x = Math.sin(u.ph) * (sp ? 0.8 : 0); u.legs[1].rotation.x = -u.legs[0].rotation.x; u.punch = Math.max(0, (u.punch || 0) - dt); u.g.position.copy(u.pos); u.g.rotation.set(u.punch ? 0.25 : 0, u.face, 0, 'YXZ'); }
   function update(dt) {
     cd -= dt; const night = G.night || 0;
     uNight.value = night; for (const k in paintMats) paintMats[k].envMapIntensity = 1 - night * 0.8;
@@ -479,13 +515,22 @@
     for (const v of cars) {
       if (v.ai && v.ai.ring) {
         const a = v.ai; a.t += a.dir * a.sp * dt / a.r; const x = Math.cos(a.t) * a.r, z = 150 + Math.sin(a.t) * a.r; let px = x, pz = z; for (const [rx, rz] of G.RB) { const q = Math.hypot(x - rx, z - rz); if (q < 14) { const ux = x - rx, uz = z - rz, o = (ux * Math.cos(a.t) + uz * Math.sin(a.t)) || 1, s = Math.sign(o) * a.dir * a.dir, side = Math.sqrt(Math.max(0, 196 - q * q)) * (s || 1); px += Math.cos(a.t) * side; pz += Math.sin(a.t) * side; } } v.pos.set(px, ground(px, pz) + 0.4, pz); v.face = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir); v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.sp / 0.46 * dt;
-      } else if (v.ai) {
-        const a = v.ai, hx = Math.sin(v.face), hz = Math.cos(v.face), alongZ = Math.abs(hz) > 0.7, green = (G.uTime.value % 16 < 8) === alongZ;
+      } else if (v.rage) rageDrive(v, dt);
+      else if (v.ai) {
+        const a = v.ai, hx = Math.sin(v.face), hz = Math.cos(v.face), town = a.cx === 0, alongZ = Math.abs(hz) > 0.7, green = (G.uTime.value % 16 < 8) === alongZ;
         const along = alongZ ? (v.pos.z - CITY.z) * Math.sign(hz) : (v.pos.x - CITY.x) * Math.sign(hx), gap = ((-along % 40) + 40) % 40;
-        const ahead = p => { const dx = p.x - v.pos.x, dz = p.z - v.pos.z, f = dx * hx + dz * hz; return f > 0 && f < 8 && Math.abs(dx * hz - dz * hx) < 2; };
-        const blocked = (!green && gap > 6 && gap < 10) || ahead(A.P.pos) || units.some(u => !u.dead && ahead(u.pos)) || cars.some(o => o !== v && ahead(o.pos));
-        a.v = damp(a.v || 0, blocked ? 0 : a.sp, blocked ? 9 : 1.5, dt); a.t = (a.t + a.v * dt / (2 * a.hw)) % 4; for (const w of v.wheels) w.roll.rotation.x += a.v / 0.46 * dt;
-        const [x, z, f] = loopPoint(a.t, a.cx, a.cz, a.hw, a.hd); v.pos.set(x, ground(x, z) + 0.15, z); v.face += angDiff(v.face, f) * Math.min(1, dt * 8); v.g.position.copy(v.pos); v.g.rotation.y = v.face;
+        const ahead = p => { const dx = p.x - v.pos.x, dz = p.z - v.pos.z, f = dx * hx + dz * hz; return f > 0 && f < 9 && Math.abs(dx * hz - dz * hx) < 2.2; };
+        const obstacle = ahead(A.P.pos) || units.some(u => !u.dead && ahead(u.pos)) || cars.some(o => o !== v && (!o.ai || o.rage) && ahead(o.pos));
+        const queue = cars.some(o => o !== v && o.ai && !o.rage && ahead(o.pos));
+        if (town) { const k = Math.floor(a.t), f = a.t - k; if (f > 0.86 && a.stop !== k) { a.stop = k; a.wait = 1.6; } }
+        a.wait = Math.max(0, (a.wait || 0) - dt);
+        a.stuck = obstacle ? (a.stuck || 0) + dt : 0; if (a.stuck > 1.2) a.pass = 3.5; a.pass = Math.max(0, (a.pass || 0) - dt);
+        a.off = damp(a.off || 0, a.pass ? 3.8 : 0, 2.5, dt);
+        const blocked = (!town && !green && gap > 6 && gap < 10) || a.wait > 0 || queue || (obstacle && !a.pass);
+        a.v = damp(a.v || 0, blocked ? 0 : a.pass ? 5 : a.sp, blocked ? 9 : 1.5, dt); a.t = (a.t + a.v * dt / (2 * a.hw)) % 4; for (const w of v.wheels) w.roll.rotation.x += a.v / 0.46 * dt;
+        let [x, z, f] = loopPoint(a.t, a.cx, a.cz, a.hw, a.hd); x += Math.cos(f) * a.off; z -= Math.sin(f) * a.off; [x, z] = around(x, z);
+        const mx = x - v.pos.x, mz = z - v.pos.z, head = Math.hypot(mx, mz) > 0.03 && Math.hypot(mx, mz) < 4 ? Math.atan2(mx, mz) : f;
+        v.pos.set(x, ground(x, z) + 0.15, z); v.face += angDiff(v.face, head) * Math.min(1, dt * 8); v.g.position.copy(v.pos); v.g.rotation.y = v.face;
       }
       v.g.visible = near(v.pos, A.P.pos, v.type === 'car' ? 180 : 320);
       for (const s of v.spin) s.rotation.y += dt * (v === veh ? 28 : 2);
