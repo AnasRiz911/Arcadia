@@ -38,7 +38,7 @@ function render(){const P=G.player,C=880;x.drawImage(G.miniBase(),0,0,C,C);x.sav
  dot(P.pos,'#fff',12);map.querySelector('[data-a=steer]').textContent='Driving: '+(joy?'joystick':'arrows')}
 function show(v){G.mapOpen=v;map.style.display=v?'flex':'none';if(v){G.steer(0);if(document.pointerLockElement)document.exitPointerLock();render()}}
 function set(p){target=p;if(!beacon){beacon=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,90,12,1,true),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));G.scene.add(beacon)}
- beacon.visible=!!p;if(p)beacon.position.set(p.x,45,p.z);if(!p)way.style.display='none'}
+ beacon.visible=false;if(p)beacon.position.set(p.x,45,p.z);if(!p)way.style.display='none'}
 let hold,sx,sy;cv.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;const r=cv.getBoundingClientRect(),w=v=>(v-.5)*span();hold=setTimeout(()=>{set({x:w((sx-r.left)/r.width),z:w((sy-r.top)/r.height)});buzz(30);render()},450)};
 cv.onpointermove=e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>12)clearTimeout(hold)};cv.onpointerup=cv.onpointercancel=()=>clearTimeout(hold);cv.oncontextmenu=e=>e.preventDefault();
 map.onclick=e=>{const a=e.target.dataset.a;if(!a)return;if(a==='clear'){set(null);render()}if(a==='steer'){joy=joy?0:1;store.set('wildsJoy',joy);render()}if(a==='close')show(false);if(a==='menu'){show(false);$('pause').click()}if(a==='levels'){show(false);$('pause').click();LV.pick(true)}};

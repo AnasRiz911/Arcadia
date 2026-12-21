@@ -242,7 +242,7 @@
     hudT -= dt; if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').classList.remove('on'); } $('vig').style.opacity = Math.max(0, hurtT) * 1.6 + (P.hp / P.maxHp < 0.3 ? 0.25 : 0); hurtT -= dt;
     if (hudT > 0) return; hudT = 0.06;
     $('hp').style.width = P.hp / P.maxHp * 100 + '%'; $('st').style.width = P.st / P.maxSt * 100 + '%'; $('xp').style.width = P.xp / xpNeed(P.lvl) * 100 + '%'; $('hpt').textContent = Math.ceil(P.hp) + ' / ' + P.maxHp;
-    $('lvl').textContent = 'Lv ' + P.lvl; $('gold').textContent = '🪙 ' + P.gold; $('shards').textContent = '💎 ' + P.shards + ' / 7'; $('clock').textContent = (G.night > 0.5 ? '🌙 ' : '☀️ ') + G.hourText() + ' · World ' + (G.level || 1);
+    $('lvl').textContent = 'Lv ' + P.lvl; $('gold').textContent = '🪙 ' + P.gold; $('clock').textContent = (G.night > 0.5 ? '🌙 ' : '☀️ ') + G.hourText() + ' · World ' + (G.level || 1);
     const s = G.nearShard; $('obj').textContent = P.shards >= 7 ? 'The Wilds are restored. Roam freely.' : s ? 'Nearest shard: ' + Math.round(G.nearShardD) + ' m' : ''; drawMini();
   }
 
@@ -281,7 +281,7 @@
   function frame(now) {
     requestAnimationFrame(frame); if (!running) return; const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; if (paused || G.mapOpen) return;
     if (!G.city.drive(dt)) updPlayer(dt); G.city.held(); G.city.update(dt); G.env.update(dt); for (const e of [...ents]) updEnemy(e, dt); updOrbs(dt); updShards(dt); updParts(dt);
-    spawnT -= dt; if (spawnT <= 0) { spawnT = 1.6 - 0.5 * G.night; trySpawn(); cull(); } G.world.update(P.pos.x, P.pos.z, 4);
+    spawnT -= dt; if (spawnT <= 0) { spawnT = 1.6 - 0.5 * G.night; cull(); } G.world.update(P.pos.x, P.pos.z, 4);
     if (slash.userData.t > 0) { slash.userData.t -= dt; slash.material.opacity = Math.max(0, slash.userData.t / 0.22) * 0.8; slash.position.set(P.pos.x, P.pos.y + 1.1, P.pos.z); }
     updCamera(dt); updHud(dt); saveT -= dt; if (saveT <= 0) { saveT = 15; save(); }
     if (G.composer) G.composer.render(); else G.renderer.render(G.scene, G.camera);
@@ -290,12 +290,12 @@
   G.start = function (q, fresh) {
     if (!running) {
       const s = G.save; if (fresh) { G.save = {}; store.set('wilds', {}); }
-      G.initGfx($('c'), q); initParts(); buildHero(); placeShards(); buildMini(); bindInput();
+      G.initGfx($('c'), q); initParts(); buildHero(); buildMini(); bindInput();
       const s2 = G.save; if (s2.lvl) { P.lvl = s2.lvl; P.xp = s2.xp || 0; P.maxHp = 100 + 15 * (P.lvl - 1); P.maxSt = 100 + 6 * (P.lvl - 1); P.gold = s2.gold || 0; P.kills = s2.kills || 0; G.time = s2.time || 8.5; }
       P.hp = P.maxHp; P.st = P.maxSt; P.pos.set(0, terrainH(0, 0), 0); if (s2.x !== undefined) P.pos.set(s2.x, terrainH(s2.x, s2.z), s2.z); cam.pos.set(P.pos.x, P.pos.y + 12, P.pos.z + 8); addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); }); addEventListener('resize', resize); resize();
       G.city.init({ P, IN, cam, ents, msg, burst, beep, buzz, hurtPlayer, hurtEnemy, hero: () => hero.g, key: k => keys[k], shake: n => shake = Math.max(shake, n) }); G.world.update(P.pos.x, P.pos.z, 1e6); running = true; requestAnimationFrame(frame);
     }
-    setPaused(false); msg('Find the 7 crystal shards', 3.2);
+    setPaused(false); msg('Welcome to Arcadia', 2.5);
   };
   G.test = { P, IN, ents, shards, cam, spawnEnemy, startAttack, startRoll, hurtPlayer, killEnemy, setPaused, updPlayer, frame: (dt) => { /* manual step for tests */ } };
 })();

@@ -444,7 +444,7 @@
     }
   }
   function threats(dt) {
-    raidT -= dt; if (raidT <= 0) { raidT = rand(150, 260); raid(); }
+    raidT -= dt; if (false) { raidT = rand(150, 260); raid(); }
     for (let i = jets.length - 1; i >= 0; i--) {
       const j = jets[i], p = j.g.position; j.t -= dt; p.x += Math.sin(j.a) * 70 * dt; p.z += Math.cos(j.a) * 70 * dt; j.bomb -= dt;
       if (j.bomb <= 0 && near(p, A.P.pos, 110)) { j.bomb = 0.7; const m = new THREE.Mesh(geo, M(0x111111)); m.scale.set(0.6, 0.6, 1.3); m.position.copy(p); S.add(m); shots.push({ m, t: 6, v: new V3(Math.sin(j.a) * 18, -8, Math.cos(j.a) * 18), bomb: true }); }

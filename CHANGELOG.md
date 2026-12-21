@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.15.0
+- **Arcadia Wilds:** removed wolves, bandits, brutes, crystal shards, light beams and air raids.
+
 ## 0.14.0
 - **Arcadia Wilds:** people can no longer walk through vehicles, and street objects are solid.
 - Palm-lined streets, shop signs, power lines, cacti, bigger crowds, warmer light and an over-the-shoulder camera.

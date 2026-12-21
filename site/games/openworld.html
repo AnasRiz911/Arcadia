@@ -8,7 +8,7 @@ html,body{background:#000;padding:0;display:block}body{position:fixed;inset:0}
 #hp{background:linear-gradient(90deg,#ff5a4d,#ff8f6b)}#st{background:linear-gradient(90deg,#f6c945,#ffe38a);height:100%}#xp{background:#8fd0ff}
 .bar.s{height:9px}.bar.x{height:5px}#hpt{position:absolute;inset:0;font-size:10px;line-height:14px;text-align:center}
 
-#tr{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));text-align:right;font-size:13px}
+#lvl2{display:none!important}#tr{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));text-align:right;font-size:13px}
 #mini{width:112px;height:112px;border-radius:50%;border:3px solid #fffc;background:#0007;display:block;margin:0 0 6px auto;box-shadow:0 2px 10px #0008}
 #obj{font-size:12px;color:#9ff3ff}
 #msg{position:absolute;left:50%;top:22%;transform:translateX(-50%) scale(.9);opacity:0;transition:.25s;font-size:clamp(16px,3.4vw,26px);font-weight:800;color:#fff;text-shadow:0 2px 10px #000;pointer-events:none;text-align:center;width:90%}
@@ -46,7 +46,7 @@ html,body{background:#000;padding:0;display:block}body{position:fixed;inset:0}
 </style></head><body>
 <canvas id="c"></canvas><div id="look"></div>
 <div class="hud" id="tl"><div style="font-size:13px;margin-bottom:4px;display:flex;gap:10px"><span id="lvl">Lv 1</span><span id="gold">🪙 0</span></div><div class="bar"><i id="hp"></i><span id="hpt"></span></div><div class="bar s"><i id="st"></i></div><div class="bar x"><i id="xp"></i></div></div>
-<div class="hud" id="tr"><canvas id="mini" width="224" height="224"></canvas><div class="info"><div id="shards">💎 0 / 7</div><div id="clock"></div><div id="obj"></div></div></div>
+<div class="hud" id="tr"><canvas id="mini" width="224" height="224"></canvas><div class="info"><div id="clock"></div><div id="obj"></div></div></div>
 <div id="acts"><button id="bUse">🚪 Enter / Exit</button><button id="bGun">⚔️ Sword</button></div><div class="hud" id="prompt"></div><div class="hud" id="vhelp"></div>
 <div class="hud" id="dash"><small id="vname"></small><div id="spd">0</div><small>KM/H · <span id="vextra"></span></small><div class="bar"><i id="arm"></i></div></div>
 <div id="vpad"><button id="va"></button><button id="vb"></button><button id="vc"></button></div>
@@ -54,7 +54,7 @@ html,body{background:#000;padding:0;display:block}body{position:fixed;inset:0}
 <div id="msg"></div><div id="vig"></div><div id="dead">You fell…</div>
 <div id="stick"><div id="knob"></div></div><div class="tb"><b id="bJump">⤒</b><b id="bRoll">🌀</b><b id="bAtk">⚔️</b></div>
 <div id="menu" class="on"><div class="card"><p style="font-size:10px">Player model: “Scifi Girl v.01” by <a style="color:inherit" href="https://sketchfab.com/3d-models/scifi-girl-v01-96340701c2ed4d37851c7d9109eee9c0">patrix</a>, <a style="color:inherit" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, simplified.</p><h1>🌄 Arcadia Wilds</h1>
-<p>An open-world action adventure. Drive, fly and fight across an island with a city, airport, military base and mountain roads. Watch out for police and air raids. Fight wolves, bandits and brutes, level up and restore the <b>7 crystal shards</b> shown by the beams of light and the map.</p>
+<p>An open-world city adventure. Drive, fly and explore the city, airport, military base and highways. Police only come after you if you break the law.</p>
 <div class="row" id="q"><button data-q="low">Low</button><button data-q="med">Medium</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div>
 <p style="text-align:center;font-size:.72rem">Graphics quality. It also lowers the resolution automatically if your device struggles. The first load needs a few seconds.</p>
 <div class="row"><button class="btn" id="lvl2" style="background:var(--tonal);color:#fff">🎚 Choose level</button><button class="btn" id="play" style="background:var(--accent);color:#1f1f1f">Play</button><button id="fresh" style="display:none">New game</button></div>
