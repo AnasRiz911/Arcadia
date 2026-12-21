@@ -99,6 +99,7 @@
       grass: sway(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.55, 'grass'),
     };
     for (const [key, name, h] of [['oak', 'tree1', 7], ['palm', 'palm', 7.5], ['rock', 'rock', 1.6]]) { const a = G.asset(name, h); geos[key] = a.geo; mats[key] = a.mats; }
+    mats.terrain.map = G.groundTex(); const tr = G.trees(); for (const k in tr) { geos[k] = tr[k].geo; mats[k] = tr[k].mats; }
     G.mats = mats; G.geos = geos;
   }
 
@@ -117,9 +118,10 @@
       pos[k * 3] = i * step; pos[k * 3 + 1] = h; pos[k * 3 + 2] = j * step; nor[k * 3] = nx / nn; nor[k * 3 + 1] = 1 / nn; nor[k * 3 + 2] = nz / nn;
       terrainColor(ox + i * step, oz + j * step, h, Math.hypot(nx, nz), o); cl[k * 3] = o.r; cl[k * 3 + 1] = o.g; cl[k * 3 + 2] = o.b;
     }
+    const uv = new Float32Array(vN * 2); for (let k = 0; k < vN; k++) { uv[k * 2] = (ox + pos[k * 3]) / 6; uv[k * 2 + 1] = (oz + pos[k * 3 + 2]) / 6; }
     const idx = new Uint16Array(seg * seg * 6); let q = 0;
     for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i, b = a + 1, c = a + seg + 1, d = c + 1; idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(cl, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(cl, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, mats.terrain); m.position.set(ox, 0, oz); m.receiveShadow = true; return m;
   }
 

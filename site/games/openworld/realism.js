@@ -1,0 +1,77 @@
+'use strict';
+/* Procedural textures, leafy trees and detailed cars (doors, lights, crash damage). */
+(function () {
+  const T = THREE, V3 = T.Vector3, rnd = mulberry32(41);
+  function tex(size, draw, repeat) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; return t; }
+  const speckle = (base, range, n, len) => (x, s) => { x.fillStyle = `rgb(${base},${base},${base})`; x.fillRect(0, 0, s, s); for (let i = 0; i < n; i++) { const v = base - range + rnd() * range * 2 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(rnd() * s, rnd() * s, 1.5, 1 + rnd() * len); } };
+
+  G.groundTex = () => tex(256, speckle(222, 33, 9000, 5), true);
+
+  G.trees = function () {
+    const bark = new T.MeshStandardMaterial({ color: 0x6b5138, roughness: 1, map: tex(128, speckle(190, 65, 1500, 22), true) });
+    const leafTex = tex(256, (x, s) => { for (let i = 0; i < 170; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * s * 0.44; x.save(); x.translate(s / 2 + Math.cos(a) * r, s / 2 + Math.sin(a) * r); x.rotate(rnd() * 6.28); x.fillStyle = `hsl(${82 + rnd() * 38},${45 + rnd() * 20}%,${22 + rnd() * 24}%)`; x.beginPath(); x.ellipse(0, 0, 13, 6, 0, 0, 7); x.fill(); x.restore(); } });
+    const leaf = new T.MeshLambertMaterial({ map: leafTex, alphaTest: 0.45, side: T.DoubleSide, emissive: 0x16240c });
+    const tree = (pine) => {
+      const wood = [new T.CylinderGeometry(0.14, 0.36, pine ? 7 : 3.6, 9).translate(0, pine ? 3.5 : 1.8, 0)], cards = [];
+      if (!pine) for (let i = 0; i < 5; i++) wood.push(new T.CylinderGeometry(0.05, 0.13, 2.2, 6).translate(0, 1.1, 0).rotateZ(0.7).rotateY(i * 1.26).translate(0, 2.7, 0));
+      for (let i = 0; i < 90; i++) {
+        const a = rnd() * 6.28, u = rnd(); let p, s;
+        if (pine) { const y = 1.8 + u * 6.2, r = (1 - u) * 2.1 * (0.5 + rnd() * 0.5); p = [Math.cos(a) * r, y, Math.sin(a) * r]; s = 1.9 - u * 1.1; }
+        else { const v = rnd() * 2 - 1, r = Math.sqrt(1 - v * v) * (0.55 + 0.45 * Math.sqrt(rnd())); p = [Math.cos(a) * r * 2.5, 4.6 + v * 1.8, Math.sin(a) * r * 2.5]; s = 1.5; }
+        const g = new T.PlaneGeometry(s, s).rotateX(pine ? -1.1 : rnd() * 3 - 1.5).rotateY(pine ? 1.57 - a : rnd() * 6.28).translate(...p), n = g.attributes.normal, out = new V3(p[0], p[1] - (pine ? p[1] - 1 : 4), p[2]).normalize();
+        for (let k = 0; k < 4; k++) n.setXYZ(k, out.x, out.y, out.z);
+        cards.push(g);
+      }
+      return { geo: T.mergeGeometries([T.mergeGeometries(wood), T.mergeGeometries(cards)], true), mats: [bark, leaf] };
+    };
+    return { oak: tree(false), pine: tree(true) };
+  };
+
+  /* ---- cars ---- */
+  let K, env;
+  const std = (color, metalness, roughness, o) => new T.MeshStandardMaterial(Object.assign({ color, metalness, roughness, envMap: env }, o));
+  const bx = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z);
+  function extrude(pts, width, bevel) {
+    const s = new T.Shape(); s.moveTo(...pts[0]); for (const p of pts.slice(1)) p.length > 2 ? s.quadraticCurveTo(...p) : s.lineTo(...p);
+    return new T.ExtrudeGeometry(s, { depth: width, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 5, curveSegments: 12 }).translate(0, 0, -width / 2).rotateY(-Math.PI / 2);
+  }
+  function kit() {
+    const body = extrude([[-2.2, 0.5], [-1.95, 0.45], [-1.45, 1.05, -0.9, 0.45], [0.9, 0.45], [1.45, 1.05, 1.95, 0.45], [2.25, 0.55], [2.38, 0.75, 2.22, 0.98], [1.7, 1.18, 0.85, 1.24], [-1.5, 1.3], [-2.2, 1.28, -2.28, 0.95]], 1.78, 0.13);
+    const tyre = new T.TorusGeometry(0.32, 0.14, 12, 28).rotateY(Math.PI / 2), rim = [new T.CylinderGeometry(0.22, 0.22, 0.18, 20).rotateZ(Math.PI / 2)];
+    for (let i = 0; i < 5; i++) rim.push(bx(0.26, 0.07, 0.4, 0, 0, 0).rotateX(i * 0.628));
+    return {
+      body, tyre, rim: T.mergeGeometries(rim.map(g => g.index ? g.toNonIndexed() : g)),
+      glass: extrude([[-1.6, 1.32], [0.95, 1.3], [0.3, 1.9], [-0.15, 2.0, -0.95, 1.92]], 1.56, 0.07),
+      roof: extrude([[-1.05, 1.92], [0.2, 1.89], [-0.2, 2.06, -1.05, 1.99]], 1.6, 0.05),
+      trim: T.mergeGeometries([bx(1.9, 0.22, 0.2, 0, 0.55, 2.3), bx(1.9, 0.22, 0.2, 0, 0.55, -2.24), bx(1.0, 0.24, 0.08, 0, 0.82, 2.4), bx(2.06, 0.1, 1.75, 0, 0.45, 0), bx(0.28, 0.14, 0.18, -1.08, 1.42, 0.75), bx(0.28, 0.14, 0.18, 1.08, 1.42, 0.75), bx(1.62, 0.62, 0.08, 0, 1.62, -0.35)]),
+      chrome: T.mergeGeometries([bx(1.02, 0.04, 0.06, 0, 0.88, 2.44), bx(1.02, 0.04, 0.06, 0, 0.76, 2.44), bx(0.5, 0.14, 0.03, 0, 0.8, -2.36), ...[-0.6, 0.6].map(x => new T.CylinderGeometry(0.08, 0.08, 0.2, 12).rotateX(Math.PI / 2).translate(x, 0.45, -2.3))]),
+      head: T.mergeGeometries([-0.66, 0.66].map(x => bx(0.42, 0.14, 0.1, x, 0.93, 2.36))),
+      tail: T.mergeGeometries([-0.66, 0.66].map(x => bx(0.46, 0.14, 0.08, x, 1.06, -2.35))),
+      door: bx(0.07, 0.68, 1.25, 0, 0, -0.62), seam: bx(0.02, 0.74, 1.32, 0, 0, 0), handle: bx(0.05, 0.05, 0.22, 0, 0.18, -1.0),
+      glassM: std(0x0d1822, 1, 0.04), black: std(0x0b0c0e, 0.3, 0.55), rubber: std(0x111113, 0, 0.92), alloy: std(0xd5d9de, 1, 0.2), paints: {},
+    };
+  }
+  G.makeCar = function (color, envMap) {
+    env = envMap; K = K || kit();
+    const paint = K.paints[color] || (K.paints[color] = new T.MeshPhysicalMaterial({ color, metalness: 0.65, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, envMap: env }));
+    const g = new T.Group(), add = (geo, m, p) => { const o = new T.Mesh(geo, m); o.castShadow = true; (p || g).add(o); return o; };
+    const head = std(0xdfe8f0, 0.4, 0.1, { emissive: 0xfff2cc, emissiveIntensity: 0 }), tail = std(0x8a0808, 0.3, 0.2, { emissive: 0xff1010, emissiveIntensity: 0.15 });
+    const body = add(K.body, paint); add(K.glass, K.glassM); add(K.roof, paint); add(K.trim, K.black); add(K.chrome, K.alloy); add(K.head, head); add(K.tail, tail);
+    const doors = [-1, 1].map(s => {
+      add(K.seam, K.black).position.set(s * 1.025, 0.9, 0.05);
+      const h = new T.Group(); h.position.set(s * 1.07, 0.9, 0.68); g.add(h); add(K.door, paint, h); add(K.handle, K.alloy, h).position.x = s * 0.04; return { h, s };
+    });
+    const wheels = [];
+    for (const a of [-0.98, 0.98]) for (const c of [-1.45, 1.45]) {
+      const w = new T.Group(), roll = new T.Group(); w.position.set(a, 0.46, c); add(K.tyre, K.rubber, roll); add(K.rim, K.alloy, roll); w.add(roll); g.add(w); wheels.push({ w, roll, front: c > 0 });
+    }
+    return { g, wheels, doors, head, tail, body };
+  };
+  /* crash damage: push in the panel that was hit (geometry is copied on the first dent) */
+  G.dent = function (car, dir) {
+    if (!car) return; if (!car.own) { car.body.geometry = car.body.geometry.clone(); car.own = 1; }
+    const p = car.body.geometry.attributes.position, z = dir * 2.3;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), k = 1 - Math.abs(p.getZ(i) - z) / 1.1; if (k > 0) { const n = Math.sin(x * 9.1 + y * 13.7); p.setZ(i, p.getZ(i) - dir * k * (0.2 + 0.08 * n)); p.setY(i, y + k * 0.05 * n); } }
+    p.needsUpdate = true; car.body.geometry.computeVertexNormals();
+  };
+})();

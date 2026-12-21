@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0
+- **Arcadia Wilds visuals:** leafy trees, street and highway trees, textured ground, detailed buildings and rounder aircraft.
+- New cars with glossy paint, opening doors, headlights, brake lights, crash dents and engine smoke.
+
 ## 0.11.0
 - **Arcadia Wilds terrain and roads:** ground is graded flat under every road, plants no longer grow on them, and a four-lane ring highway with traffic was added.
 - Taller high-rises. Aircraft are no longer blocked by trees and can land on rooftops.
