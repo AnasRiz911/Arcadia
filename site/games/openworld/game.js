@@ -45,7 +45,7 @@
     hero.armL.position.set(-0.47, 1.5, 0); hero.armL.add(box(0.2, 0.7, 0.22, tun, 0, -0.32, 0)); g.add(hero.armL);
     hero.armR.position.set(0.47, 1.5, 0); hero.armR.add(box(0.2, 0.7, 0.22, tun, 0, -0.32, 0));
     const sw = new THREE.Group(); sw.position.set(0, -0.62, 0.1); sw.rotation.x = Math.PI / 2; sw.add(box(0.1, 0.1, 0.34, dark, 0, 0, 0)); sw.add(box(0.34, 0.07, 0.07, dark, 0, 0, 0.17)); sw.add(box(0.07, 0.04, 1.15, steel, 0, 0, 0.8));
-    hero.armR.add(sw); g.add(hero.armR); G.scene.add(g);
+    hero.armR.add(sw); g.add(hero.armR); G.smooth(g); G.scene.add(g);
     slash = new THREE.Mesh(new THREE.RingGeometry(1.2, 3.3, 24, 1, -0.9, 1.8), new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     slash.rotation.x = -Math.PI / 2; G.scene.add(slash);
   }
@@ -58,7 +58,7 @@
   };
   function buildEnemy(type) {
     const T = TYPES[type], g = new THREE.Group(), m = mat(T.col), d = mat(0x2a2a2e), skin = mat(0xc9a07c), eye = new THREE.MeshBasicMaterial({ color: type === 'brute' ? 0xff4d4d : 0xffd24d });
-    const legs = [];
+    const legs = []; queueMicrotask(() => G.smooth(g));
     if (type === 'wolf') {
       g.add(box(0.7, 0.62, 1.4, m, 0, 0.85, 0)); g.add(box(0.5, 0.5, 0.55, m, 0, 1.05, 0.95)); g.add(box(0.26, 0.2, 0.34, d, 0, 0.96, 1.3)); g.add(box(0.14, 0.3, 0.14, m, -0.15, 1.4, 0.88)); g.add(box(0.14, 0.3, 0.14, m, 0.15, 1.4, 0.88));
       g.add(box(0.16, 0.16, 0.7, m, 0, 1.0, -0.95).rotateX(0.5)); g.add(box(0.07, 0.07, 0.04, eye, -0.14, 1.13, 1.25)); g.add(box(0.07, 0.07, 0.04, eye, 0.14, 1.13, 1.25));
@@ -234,7 +234,7 @@
     ctx.drawImage(miniBase, px - sw, pz - sw, sw * 2, sw * 2, 0, 0, W, W); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(0, 0, W, W);
     for (const e of ents) { if (e.dying) continue; const x = W / 2 + (e.pos.x - P.pos.x) * s, y = W / 2 + (e.pos.z - P.pos.z) * s; if (Math.hypot(x - W / 2, y - W / 2) < W / 2 - 3) { ctx.fillStyle = '#ff5a4d'; ctx.fillRect(x - 2, y - 2, 4, 4); } }
     for (const sh of shards) { if (sh.got) continue; let x = (sh.x - P.pos.x) * s, y = (sh.z - P.pos.z) * s; const l = Math.hypot(x, y), m = W / 2 - 9; if (l > m) { x *= m / l; y *= m / l; } ctx.fillStyle = '#66f0ff'; ctx.beginPath(); ctx.moveTo(W / 2 + x, W / 2 + y - 6); ctx.lineTo(W / 2 + x + 5, W / 2 + y); ctx.lineTo(W / 2 + x, W / 2 + y + 6); ctx.lineTo(W / 2 + x - 5, W / 2 + y); ctx.fill(); }
-    G.city.mini(ctx, s, W); ctx.restore(); ctx.save(); ctx.translate(W / 2, W / 2); ctx.rotate(-P.face + Math.PI); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 6); ctx.lineTo(0, 3); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    G.city.mini(ctx, s, W); G.nav && G.nav.mini(ctx, s, W); ctx.restore(); ctx.save(); ctx.translate(W / 2, W / 2); ctx.rotate(-P.face + Math.PI); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 6); ctx.lineTo(0, 3); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
   }
   let hudT = 0;
   function updHud(dt) {
@@ -253,6 +253,7 @@
   const keys = {};
   function bindInput() {
     const cv = $('c'), touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window; document.body.classList.toggle('touch', touch);
+    G.cam = cam; G.WR = WR; G.miniBase = () => miniBase; G.steer = v => { IN.lx = v; upd(); };
     const upd = () => { IN.mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + IN.lx; IN.my = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + IN.ly; IN.sprint = !!(keys.ShiftLeft || keys.ShiftRight) || IN.tsprint; };
     addEventListener('keydown', e => { if (e.repeat) return; keys[e.code] = true; if (e.code === 'Space') { IN.jump = true; e.preventDefault(); } if (e.code === 'KeyQ') IN.dodge = true; if (e.code === 'KeyJ' || e.code === 'KeyF') IN.atk = true; if (e.code === 'Escape' || e.code === 'KeyP') setPaused(!paused); upd(); });
     addEventListener('keyup', e => { keys[e.code] = false; upd(); });
@@ -277,7 +278,7 @@
   function resize() { const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, G.Q.pr) * scale; G.renderer.setPixelRatio(pr); G.renderer.setSize(w, h, false); if (G.composer) G.composer.setSize(w, h); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); }
   function setPaused(p) { paused = p; $('menu').classList.toggle('on', p); if (p && document.pointerLockElement) document.exitPointerLock(); if (!p) { last = performance.now(); $('play').textContent = 'Resume'; } else save(); }
   function frame(now) {
-    requestAnimationFrame(frame); if (!running) return; const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; if (paused) return;
+    requestAnimationFrame(frame); if (!running) return; const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; if (paused || G.mapOpen) return;
     if (!G.city.drive(dt)) updPlayer(dt); G.city.held(); G.city.update(dt); G.env.update(dt); for (const e of [...ents]) updEnemy(e, dt); updOrbs(dt); updShards(dt); updParts(dt);
     spawnT -= dt; if (spawnT <= 0) { spawnT = 1.6 - 0.5 * G.night; trySpawn(); cull(); } G.world.update(P.pos.x, P.pos.z, 4);
     if (slash.userData.t > 0) { slash.userData.t -= dt; slash.material.opacity = Math.max(0, slash.userData.t / 0.22) * 0.8; slash.position.set(P.pos.x, P.pos.y + 1.1, P.pos.z); }

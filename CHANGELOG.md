@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+- **Arcadia Wilds map:** tap the minimap to open it, hold to set a destination, and follow the arrow, distance and beacon.
+- Arrow steering for cars and tanks (switch to joystick from the map), a clearer health bar, rounder characters and fuller trees.
+
 ## 0.7.0
 - **Arcadia Wilds:** each vehicle has its own controls, physics and dashboard. Cars have gears, brakes and drifting, tanks pivot and aim the turret, helicopters tilt, and planes keep their throttle and can stall.
 - New shaders for buildings and roads, more detailed vehicles and streets, smarter traffic and a redesigned HUD.

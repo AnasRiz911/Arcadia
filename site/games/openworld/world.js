@@ -33,12 +33,14 @@
   const merge = (list) => THREE.mergeGeometries(list, false);
   function pineGeo() {
     const l = [paint(new THREE.CylinderGeometry(0.16, 0.3, 3.2, 6).translate(0, 1.6, 0), 0x5b3d26, 0.25, 1)];
-    [[2.1, 3.3, 3.2, 0x2b6a35], [1.7, 3.0, 4.9, 0x2f7438], [1.3, 2.6, 6.4, 0x347d3c], [0.8, 1.9, 7.7, 0x3a8842]].forEach((c, i) => l.push(paint(new THREE.ConeGeometry(c[0], c[1], 8).translate(0, c[2], 0), c[3], 0.22, 10 + i)));
+    for (let i = 0; i < 8; i++) { const g = new THREE.ConeGeometry(2.2 - i * 0.22, 2.1, 11), p = g.attributes.position;
+      for (let k = 0; k < p.count; k++) if (p.getY(k) < 0) { const j = 0.7 + hash2(Math.round(p.getX(k) * 50), Math.round(p.getZ(k) * 50), i) * 0.55; p.setXYZ(k, p.getX(k) * j, p.getY(k) - (j - 0.9), p.getZ(k) * j); }
+      l.push(paint(g.rotateY(i * 0.7).translate(0, 2.6 + i * 0.8, 0), [0x25602f, 0x2e7036, 0x38813d][i % 3], 0.25, 10 + i)); }
     return merge(l);
   }
   function oakGeo() {
     const l = [paint(new THREE.CylinderGeometry(0.2, 0.36, 2.8, 6).translate(0, 1.4, 0), 0x6a4a2e, 0.25, 2)];
-    [[0, 3.9, 0, 1.9, 0x4e9a2c], [1.2, 3.4, 0.5, 1.45, 0x5aa532], [-1.1, 3.5, -0.5, 1.5, 0x47912a], [0.2, 5.0, 0.2, 1.35, 0x63ae38], [-0.4, 3.2, 1.1, 1.2, 0x55a02f]].forEach((c, i) => {
+    [[0, 3.9, 0, 1.55, 0x4e9a2c], [1.3, 3.5, 0.5, 1.05, 0x5aa532], [-1.3, 3.6, -0.5, 1.1, 0x47912a], [0.2, 5.2, 0.2, 1.1, 0x63ae38], [-0.4, 3.3, 1.3, 0.95, 0x55a02f], [0.5, 3.4, -1.3, 1, 0x438a28], [1.0, 4.7, -0.6, 0.9, 0x6cb63e], [-1.0, 4.7, 0.6, 0.95, 0x5da834], [1.7, 4.2, -0.2, 0.7, 0x74bd45], [-1.8, 4.1, 0.4, 0.7, 0x4f9c2e]].forEach((c, i) => {
       const g = new THREE.IcosahedronGeometry(c[3], 1); const p = g.attributes.position;
       for (let k = 0; k < p.count; k++) { const s = 1 + (hash2(Math.round(p.getX(k) * 50), Math.round(p.getZ(k) * 50), i) - 0.5) * 0.28; p.setXYZ(k, p.getX(k) * s, p.getY(k) * s * 0.85, p.getZ(k) * s); }
       l.push(paint(g.translate(c[0], c[1], c[2]), c[4], 0.3, 20 + i));

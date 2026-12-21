@@ -122,7 +122,7 @@
     for (const s of [-0.18, 0.18]) { const p = new THREE.Group(); p.position.set(s, 0.8, 0); B(p, 0.26, 0.8, 0.28, 0x2c2c34, 0, -0.4, 0); g.add(p); legs.push(p); }
     if (kind !== 'ped') B(g, 0.14, 0.14, 0.9, 0x15151a, 0.44, 1.25, 0.4);
     const u = { kind, g, legs, pos: new V3(x, ground(x, z), z), hp: kind === 'soldier' ? 90 : kind === 'cop' ? 60 : 30, face: 0, cd: rand(0.5, 2), flee: 0, dead: 0, ph: rand(0, 9), t: rand(0, 4) };
-    g.position.copy(u.pos); S.add(g); units.push(u); return u;
+    G.smooth(g); g.position.copy(u.pos); S.add(g); units.push(u); return u;
   }
   function loopPoint(t, cx, cz, hw, hd) { // clockwise rectangle, t in [0,4)
     const k = t | 0, f = t - k;
