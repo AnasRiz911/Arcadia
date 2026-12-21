@@ -74,16 +74,19 @@
   }
   const lamps = [];
   function details() {
-    const white = [], wood = [], red = [], pole = [];
+    const white = [], wood = [], red = [], pole = [], props = {}, put = (n, ...p) => (props[n] = props[n] || []).push(...p);
     for (let v = -160; v <= 160; v += 40) for (let o = -150; o <= 150; o += 8) { if (Math.abs(((o % 40) + 40) % 40 - 20) > 13) continue; white.push([CITY.x + v, CITY.z + o, 0.18, 0.04, 3, 0.19], [CITY.x + o, CITY.z + v, 3, 0.04, 0.18, 0.21]); }
     for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
       const x = CITY.x + i * 40, z = CITY.z + j * 40;
       for (let k = -3; k <= 3; k += 1.5) white.push([x + k, z + 6.5, 0.7, 0.04, 2.4, 0.22], [x + 6.5, z + k, 2.4, 0.04, 0.7, 0.22]);
       pole.push([x + 5.2, z + 5.2, 0.2, 5, 0.2, 2.5]);
       for (const [ox, oz, axis] of [[5.2, 4.9, 0], [4.9, 5.2, 1]]) { const l = B(S, 0.4, 0.4, 0.4, M(axis ? 0x22ff44 : 0xff2222, { emissive: axis ? 0x00ff22 : 0xff0000 }), x + ox, ground(x, z) + 5.1, z + oz); lamps.push({ l, axis }); }
-      if ((i + j) % 2 === 0) { wood.push([x + 8, z + 12, 2, 0.15, 0.6, 0.8], [x + 8, z + 12.3, 2, 0.6, 0.12, 1.15]); red.push([x - 7, z + 7, 0.35, 0.8, 0.35, 0.6]); }
+      const odd = (i + j) & 1, H = Math.PI / 2;
+      put('lamp', [x + 7, z + 20, -H], [x + 20, z - 7, 0]); put(odd ? 'palm' : 'tree1', [x - 8.5, z + 24], [x + 24, z + 8.5]); put('plant', [x - 8, z + 15]);
+      if (odd) put('barrel', [x + 9, z - 9]), put('sign', [x - 7, z - 11, H]); else put('bench', [x + 8, z + 12, -H]), put('bin', [x - 7, z + 7]);
     }
     instances(white, 0xd9dde2); instances(wood, 0x8a5a33); instances(red, 0xc62f28); instances(pole, 0x2b2e33);
+    const tall = { lamp: 5, palm: 7, tree1: 5.5, plant: 1.3, barrel: 1.1, sign: 2.6, bench: 1, bin: 1.1 }; for (const n in props) G.scatter(S, n, tall[n], props[n], ground);
   }
   function cross(x, y, z) { B(S, 5, 1.6, 0.4, 0xe03030, x, y, z); B(S, 1.6, 5, 0.4, 0xe03030, x, y, z); }
   function buildCity() {

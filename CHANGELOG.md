@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+- **Arcadia Wilds:** textured 3D models for broadleaf trees, palms and rocks, and new street items: benches, bins, street lights, barrels, signposts and plants.
+- Models are CC0, from the Open Source 3D Assets registry.
+
 ## 0.8.0
 - **Arcadia Wilds map:** tap the minimap to open it, hold to set a destination, and follow the arrow, distance and beacon.
 - Arrow steering for cars and tanks (switch to joystick from the map), a clearer health bar, rounder characters and fuller trees.

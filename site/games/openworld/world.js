@@ -98,6 +98,7 @@
       rock: std(), flower: sway(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.35, 'flower'),
       grass: sway(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.55, 'grass'),
     };
+    for (const [key, name, h] of [['oak', 'tree1', 7], ['palm', 'palm', 7.5], ['rock', 'rock', 1.6]]) { const a = G.asset(name, h); geos[key] = a.geo; mats[key] = a.mats; }
     G.mats = mats; G.geos = geos;
   }
 
