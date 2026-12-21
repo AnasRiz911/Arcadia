@@ -139,7 +139,7 @@
   function placeShards() {
     const r = mulberry32(777); const out = [];
     for (let tries = 0; tries < 4000 && out.length < 7; tries++) { const a = r() * 6.283, d = 160 + r() * (WR * 0.72 - 160), x = Math.cos(a) * d, z = Math.sin(a) * d, h = terrainH(x, z);
-      if (h < 4 || h > 75 || slopeAt(x, z) > 0.5) continue; if (out.some(s => Math.hypot(s.x - x, s.z - z) < 230)) continue; out.push({ x, z, h }); }
+      if (G.inZone(x, z, 30) || h < 4 || h > 75 || slopeAt(x, z) > 0.5) continue; if (out.some(s => Math.hypot(s.x - x, s.z - z) < 230)) continue; out.push({ x, z, h }); }
     out.forEach((s, i) => { const got = (G.save.shards || [])[i]; const g = new THREE.Group(), core = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 0), new THREE.MeshStandardMaterial({ color: 0x66f0ff, emissive: 0x22c8ff, emissiveIntensity: 2.2, flatShading: true }));
       core.scale.y = 1.7; core.position.y = 3; g.add(core);
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.6, 150, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x66f0ff, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide })); beam.position.y = 75; g.add(beam);
@@ -163,7 +163,7 @@
     if (P.dead || P.inv > 0) return; P.hp -= d; P.inv = 0.45; P.regenT = 6; hurtT = 0.35; shake = 0.3; P.vx += nx * 7; P.vz += nz * 7; burst(P.pos.clone().setY(P.pos.y + 1.2), 12, 1, 0.2, 0.2, 6); beep(110, 0.12); buzz(40);
     if (P.hp <= 0) { P.hp = 0; P.dead = true; P.deadT = 3.2; P.gold = Math.floor(P.gold * 0.75); $('dead').classList.add('on'); }
   }
-  function respawn() { P.dead = false; P.hp = P.maxHp; P.st = P.maxSt; P.pos.set(0, terrainH(0, 0), 0); P.vx = P.vz = P.vy = 0; for (const e of [...ents]) if (e.guard < 0) removeEnemy(e); $('dead').classList.remove('on'); msg('You wake at the old meadow', 2.4); }
+  function respawn() { P.dead = false; P.hp = P.maxHp; P.st = P.maxSt; P.pos.set(0, terrainH(0, 0), 0); P.vx = P.vz = P.vy = 0; for (const e of [...ents]) if (e.guard < 0) removeEnemy(e); $('dead').classList.remove('on'); G.city.respawn(); }
   function nearestEnemy(range) { let b = null, bd = range; for (const e of ents) { if (e.dying) continue; const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z); if (d < bd) { bd = d; b = e; } } return b; }
   function startAttack() {
     if (P.atkT > 0.12 || P.roll > 0 || P.dead || P.st < 7) return; P.combo = P.comboT > 0 ? P.combo % 3 + 1 : 1; P.comboT = 0.9; P.atkT = P.combo === 3 ? 0.55 : 0.4; P.atkHit = false; P.st -= 7; P.stT = 0.7;
@@ -178,10 +178,10 @@
     if (P.roll > 0 || P.dead || P.st < 20) return; P.st -= 20; P.stT = 0.9; P.roll = 0.42; P.inv = 0.42; let dx = IN.dx, dz = IN.dz; if (!dx && !dz) { dx = Math.sin(P.face); dz = Math.cos(P.face); } const l = Math.hypot(dx, dz); P.rollDir.set(dx / l, 0, dz / l); P.face = Math.atan2(dx, dz); beep(200, 0.08);
   }
   function updPlayer(dt) {
-    if (P.dead) { P.deadT -= dt; hero.g.rotation.z = Math.min(1.5, hero.g.rotation.z + dt * 3); if (P.deadT <= 0) { hero.g.rotation.z = 0; respawn(); } return; }
+    if (P.dead) { G.city.reset(); hero.g.visible = true; P.deadT -= dt; hero.g.rotation.z = Math.min(1.5, hero.g.rotation.z + dt * 3); if (P.deadT <= 0) { hero.g.rotation.z = 0; respawn(); } return; }
     const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw); let ix = IN.mx, iy = IN.my; const il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; }
     IN.dx = -sy * iy + cy * ix; IN.dz = -cy * iy - sy * ix; const mag = Math.min(1, il);
-    if (IN.atk) { IN.atk = false; startAttack(); } if (IN.dodge) { IN.dodge = false; startRoll(); }
+    if (IN.atk) { IN.atk = false; if (!G.city.fire()) startAttack(); } if (IN.dodge) { IN.dodge = false; startRoll(); }
     const h = terrainH(P.pos.x, P.pos.z); P.swim = h < -0.45; let spd = P.swim ? 3.6 : 6.4; const wantSprint = IN.sprint && mag > 0.1 && !P.swim && P.st > 1 && P.atkT <= 0;
     if (wantSprint) { spd = 10.4; P.st -= 15 * dt; P.stT = 0.6; } if (P.atkT > 0) spd *= 0.35;
     let tx = IN.dx * spd * mag, tz = IN.dz * spd * mag;
@@ -204,17 +204,17 @@
     if (P.swim) hero.g.position.y -= 0.5;
   }
   function updCamera(dt) {
-    const tgt = new V3(P.pos.x, P.pos.y + 1.7, P.pos.z), cp = Math.cos(cam.pitch), d = cam.dist * (P.swim ? 1.15 : 1);
+    const tgt = new V3(P.pos.x, P.pos.y + 1.7, P.pos.z), cp = Math.cos(cam.pitch), d = (G.city.camDist() || cam.dist) * (P.swim ? 1.15 : 1);
     const want = new V3(tgt.x + Math.sin(cam.yaw) * cp * d, tgt.y + Math.sin(cam.pitch) * d, tgt.z + Math.cos(cam.yaw) * cp * d);
     want.y = Math.max(want.y, terrainH(want.x, want.z) + 1.0, 0.8); cam.pos.x = damp(cam.pos.x, want.x, 18, dt); cam.pos.y = damp(cam.pos.y, want.y, 18, dt); cam.pos.z = damp(cam.pos.z, want.z, 18, dt);
-    const c = G.camera; c.position.copy(cam.pos); if (shake > 0) { shake -= dt; c.position.x += (Math.random() - 0.5) * shake; c.position.y += (Math.random() - 0.5) * shake; } c.lookAt(tgt); G.focus = P.pos; const L = G.plights[0]; L.position.set(P.pos.x, P.pos.y + 2.4, P.pos.z); L.intensity = 70 * G.night;
+    const c = G.camera; c.position.copy(cam.pos); for (let k = 0; k < 12 && G.city.blocked(c.position); k++) c.position.lerp(tgt, 0.2); if (shake > 0) { shake -= dt; c.position.x += (Math.random() - 0.5) * shake; c.position.y += (Math.random() - 0.5) * shake; } c.lookAt(tgt); G.focus = P.pos; const L = G.plights[0]; L.position.set(P.pos.x, P.pos.y + 2.4, P.pos.z); L.intensity = 70 * G.night;
   }
 
   /* ---------- spawning ---------- */
   function trySpawn() {
     const max = G.Q.enemies + Math.min(14, (G.level || 1) - 1); if (ents.filter(e => e.guard < 0).length >= max) return;
     for (let k = 0; k < 8; k++) { const a = Math.random() * 6.283, d = 55 + Math.random() * 55, x = P.pos.x + Math.cos(a) * d, z = P.pos.z + Math.sin(a) * d, h = terrainH(x, z), fromHome = Math.hypot(x, z);
-      if (h < 2 || slopeAt(x, z) > 0.8 || fromHome < 55 || fromHome > WR * 0.9) continue; const r = Math.random(), far = Math.min(1, fromHome / 600), nt = G.night;
+      if (G.inZone(x, z, 30) || h < 2 || slopeAt(x, z) > 0.8 || fromHome < 55 || fromHome > WR * 0.9) continue; const r = Math.random(), far = Math.min(1, fromHome / 600), nt = G.night;
       const type = r < 0.18 + far * 0.2 + nt * 0.1 && P.lvl >= 2 ? 'brute' : r < 0.55 ? 'wolf' : 'bandit'; const lone = type === 'wolf' ? 2 + (Math.random() < 0.5) : 1;
       for (let i = 0; i < lone; i++) spawnEnemy(type, x + i * 2, z + i * 1.5); return; }
   }
@@ -234,7 +234,7 @@
     ctx.drawImage(miniBase, px - sw, pz - sw, sw * 2, sw * 2, 0, 0, W, W); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(0, 0, W, W);
     for (const e of ents) { if (e.dying) continue; const x = W / 2 + (e.pos.x - P.pos.x) * s, y = W / 2 + (e.pos.z - P.pos.z) * s; if (Math.hypot(x - W / 2, y - W / 2) < W / 2 - 3) { ctx.fillStyle = '#ff5a4d'; ctx.fillRect(x - 2, y - 2, 4, 4); } }
     for (const sh of shards) { if (sh.got) continue; let x = (sh.x - P.pos.x) * s, y = (sh.z - P.pos.z) * s; const l = Math.hypot(x, y), m = W / 2 - 9; if (l > m) { x *= m / l; y *= m / l; } ctx.fillStyle = '#66f0ff'; ctx.beginPath(); ctx.moveTo(W / 2 + x, W / 2 + y - 6); ctx.lineTo(W / 2 + x + 5, W / 2 + y); ctx.lineTo(W / 2 + x, W / 2 + y + 6); ctx.lineTo(W / 2 + x - 5, W / 2 + y); ctx.fill(); }
-    ctx.restore(); ctx.save(); ctx.translate(W / 2, W / 2); ctx.rotate(-P.face + Math.PI); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 6); ctx.lineTo(0, 3); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    G.city.mini(ctx, s, W); ctx.restore(); ctx.save(); ctx.translate(W / 2, W / 2); ctx.rotate(-P.face + Math.PI); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 6); ctx.lineTo(0, 3); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
   }
   let hudT = 0;
   function updHud(dt) {
@@ -254,9 +254,10 @@
   function bindInput() {
     const cv = $('c'), touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window; document.body.classList.toggle('touch', touch);
     const upd = () => { IN.mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + IN.lx; IN.my = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + IN.ly; IN.sprint = !!(keys.ShiftLeft || keys.ShiftRight) || IN.tsprint; };
-    addEventListener('keydown', e => { if (e.repeat) return; keys[e.code] = true; if (e.code === 'Space') { IN.jump = true; e.preventDefault(); } if (e.code === 'KeyQ' || e.code === 'KeyE') IN.dodge = true; if (e.code === 'KeyJ' || e.code === 'KeyF') IN.atk = true; if (e.code === 'Escape' || e.code === 'KeyP') setPaused(!paused); upd(); });
+    addEventListener('keydown', e => { if (e.repeat) return; keys[e.code] = true; if (e.code === 'Space') { IN.jump = true; e.preventDefault(); } if (e.code === 'KeyQ') IN.dodge = true; if (e.code === 'KeyJ' || e.code === 'KeyF') IN.atk = true; if (e.code === 'Escape' || e.code === 'KeyP') setPaused(!paused); upd(); });
     addEventListener('keyup', e => { keys[e.code] = false; upd(); });
-    cv.addEventListener('mousedown', e => { if (paused) return; if (document.pointerLockElement !== cv) { cv.requestPointerLock && cv.requestPointerLock(); } if (e.button === 0) IN.atk = true; if (e.button === 2) IN.dodge = true; });
+    cv.addEventListener('mousedown', e => { if (paused) return; if (document.pointerLockElement !== cv) { cv.requestPointerLock && cv.requestPointerLock(); } if (e.button === 0) { IN.atk = IN.hold = true; } if (e.button === 2) IN.dodge = true; });
+    addEventListener('mouseup', () => IN.hold = false);
     cv.addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('mousemove', e => { if (document.pointerLockElement === cv || (e.buttons & 1 && !touch)) { cam.yaw -= e.movementX * 0.0034; cam.pitch = clamp(cam.pitch + e.movementY * 0.0030, -0.15, 1.15); } });
     addEventListener('wheel', e => { cam.dist = clamp(cam.dist + e.deltaY * 0.005, 4, 13); }, { passive: true });
@@ -269,7 +270,7 @@
     addEventListener('touchmove', mv, { passive: true }); addEventListener('touchend', en); addEventListener('touchcancel', en);
     $('look').addEventListener('touchstart', e => { const t = e.changedTouches[0]; lid = t.identifier; lx = t.clientX; ly = t.clientY; e.preventDefault(); }, { passive: false });
     const btn = (id, f) => $(id).addEventListener('touchstart', e => { e.preventDefault(); f(); }, { passive: false });
-    btn('bAtk', () => IN.atk = true); btn('bRoll', () => IN.dodge = true); btn('bJump', () => IN.jump = true);
+    btn('bAtk', () => IN.atk = IN.hold = true); for (const ev of ['touchend', 'touchcancel']) $('bAtk').addEventListener(ev, () => IN.hold = false); btn('bRoll', () => IN.dodge = true); btn('bJump', () => IN.jump = true);
   }
 
   /* ---------- lifecycle ---------- */
@@ -277,7 +278,7 @@
   function setPaused(p) { paused = p; $('menu').classList.toggle('on', p); if (p && document.pointerLockElement) document.exitPointerLock(); if (!p) { last = performance.now(); $('play').textContent = 'Resume'; } else save(); }
   function frame(now) {
     requestAnimationFrame(frame); if (!running) return; const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; if (paused) return;
-    updPlayer(dt); G.env.update(dt); for (const e of [...ents]) updEnemy(e, dt); updOrbs(dt); updShards(dt); updParts(dt);
+    if (!G.city.drive(dt)) updPlayer(dt); G.city.held(); G.city.update(dt); G.env.update(dt); for (const e of [...ents]) updEnemy(e, dt); updOrbs(dt); updShards(dt); updParts(dt);
     spawnT -= dt; if (spawnT <= 0) { spawnT = 1.6 - 0.5 * G.night; trySpawn(); cull(); } G.world.update(P.pos.x, P.pos.z, 4);
     if (slash.userData.t > 0) { slash.userData.t -= dt; slash.material.opacity = Math.max(0, slash.userData.t / 0.22) * 0.8; slash.position.set(P.pos.x, P.pos.y + 1.1, P.pos.z); }
     updCamera(dt); updHud(dt); saveT -= dt; if (saveT <= 0) { saveT = 15; save(); }
@@ -290,7 +291,7 @@
       G.initGfx($('c'), q); initParts(); buildHero(); placeShards(); buildMini(); bindInput();
       const s2 = G.save; if (s2.lvl) { P.lvl = s2.lvl; P.xp = s2.xp || 0; P.maxHp = 100 + 15 * (P.lvl - 1); P.maxSt = 100 + 6 * (P.lvl - 1); P.gold = s2.gold || 0; P.kills = s2.kills || 0; G.time = s2.time || 8.5; }
       P.hp = P.maxHp; P.st = P.maxSt; P.pos.set(0, terrainH(0, 0), 0); cam.pos.set(0, 12, 8); addEventListener('resize', resize); resize();
-      G.world.update(0, 0, 1e6); running = true; requestAnimationFrame(frame);
+      G.city.init({ P, IN, cam, ents, msg, burst, beep, buzz, hurtPlayer, hurtEnemy, hero: () => hero.g, key: k => keys[k], shake: n => shake = Math.max(shake, n) }); G.world.update(0, 0, 1e6); running = true; requestAnimationFrame(frame);
     }
     setPaused(false); msg('Find the 7 crystal shards', 3.2);
   };

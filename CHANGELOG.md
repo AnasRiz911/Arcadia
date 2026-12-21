@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+- **Arcadia Wilds city update:** a city with traffic, pedestrians, a park, hospital and police station, highways and a mountain road, an airport and a military base.
+- Drive cars and tanks, fly helicopters and planes, and use a pistol, rifle or rocket launcher.
+- Five-star wanted level with police, soldiers and an attack helicopter, plus enemy air raids.
+
 ## 0.4.0
 - **Levels in every game.** Pick any level on a level screen (tap the LEVEL pill to change it), and clear a level to unlock a harder, more advanced one. Cleared levels are saved.
 - 2048: the target tile climbs from 64 to 4096 and 4s spawn more often. Snake: more food to eat, faster, with walls. Memory Match: up to 36 cards with a move limit. Tic Tac Toe: the AI blunders less and less, then plays perfectly and moves first. Whack-a-Mole: faster moles, bombs and several moles at once. Flap: narrower gaps, faster, moving pipes. Minesweeper: bigger boards with more mines. Connect Four: a smarter AI each level. Breakout: more and tougher bricks, faster ball, smaller paddle. Simon: longer goal, longer start and faster playback. Blocks: faster falling, junk rows and a line goal.

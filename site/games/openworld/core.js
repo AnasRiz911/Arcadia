@@ -31,6 +31,9 @@ function fbm(x, y, oct) { let sum = 0, amp = 1, f = 1, tot = 0; for (let i = 0; 
 
 /* ---- the world: one island in the sea (sea level is y = 0) ---- */
 const WORLD_R = 950;
+/* flat ground for the city, airport and military base: [x, z, halfWidth, halfDepth] */
+const ZONES = [[0, 260, 170, 170], [345, 80, 50, 190], [-335, 120, 90, 100]];
+G.inZone = (x, z, m) => ZONES.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + (m || 0) && Math.abs(z - cz) < hd + (m || 0));
 function terrainH(x, z) {
   const wx = x + noise2(x * 0.0021 + 5.3, z * 0.0021 - 2.1) * 140, wz = z + noise2(x * 0.0021 - 7.7, z * 0.0021 + 9.4) * 140;
   const d = Math.hypot(wx, wz) / WORLD_R, base = fbm(wx * 0.0024, wz * 0.0024, 5);
@@ -41,7 +44,9 @@ function terrainH(x, z) {
   h += mt * Math.pow(rid, 2.5) * 118;
   h += fbm(x * 0.03, z * 0.03, 3) * 1.6 * mask;
   const sp = smooth(140, 30, Math.hypot(x, z));              // a gentle meadow around the start
-  return lerp(h, 7 + fbm(x * 0.01, z * 0.01, 2) * 1.2, sp);
+  h = lerp(h, 7 + fbm(x * 0.01, z * 0.01, 2) * 1.2, sp);
+  for (const [cx, cz, hw, hd] of ZONES) { const d = Math.hypot(Math.max(Math.abs(x - cx) - hw, 0), Math.max(Math.abs(z - cz) - hd, 0)); if (d < 70) h = lerp(h, 7.5, smooth(70, 0, d)); }
+  return h;
 }
 function slopeAt(x, z) { const e = 1.5; const dx = terrainH(x + e, z) - terrainH(x - e, z), dz = terrainH(x, z + e) - terrainH(x, z - e); return Math.hypot(dx, dz) / (2 * e); }
 const moistAt = (x, z) => fbm(x * 0.004 + 100, z * 0.004 - 50, 3) * 0.5 + 0.5;
