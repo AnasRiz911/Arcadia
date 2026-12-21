@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0
+- **Arcadia Wilds terrain and roads:** ground is graded flat under every road, plants no longer grow on them, and a four-lane ring highway with traffic was added.
+- Taller high-rises. Aircraft are no longer blocked by trees and can land on rooftops.
+- Smoother car steering and more grip. New touch layout with pedals and round action buttons.
+- Fireballs, muzzle flashes, blood, a running animation, detailed police and soldier models and sharper rendering.
+
 ## 0.10.0
 - **Arcadia Wilds:** a new town district with streets and buildings, and much less forest.
 - New textured player and pedestrian models. More traffic, and drivers get out when you take their car.

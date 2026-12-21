@@ -34,6 +34,18 @@ const WORLD_R = 950;
 /* flat ground for the city, airport and military base: [x, z, halfWidth, halfDepth] */
 const ZONES = [[0, 260, 170, 170], [345, 80, 50, 190], [-335, 120, 90, 100]];
 G.inZone = (x, z, m) => ZONES.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + (m || 0) && Math.abs(z - cz) < hd + (m || 0));
+/* road network: terrain is graded flat under every road, so none climbs a mountain */
+const HW = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2; HW.push([Math.cos(a) * 480, 150 + Math.sin(a) * 480]); }
+const ROADS = [
+  [[0, 8], [0, 100]], [[160, 180], [260, 120], [330, 80]], [[-160, 180], [-250, 150], [-320, 120]],
+  [[0, 420], [40, 490], [130, 540], [180, 620], [120, 690]], [[330, 80], [240, -90], [60, -120], [0, 8], [-150, -40], [-320, 120]],
+];
+const HIGHWAYS = [HW, [[0, 420], [0, 630]], [[330, 80], [480, 150]], [[-320, 120], [-480, 150]], [[60, -120], [0, -330]]];
+const STREETS = [...[-20, 30, 80].map(z => [[-105, z], [105, z]]), ...[-58, 58].map(x => [[x, -45], [x, 105]])];
+const SEGS = []; for (const [list, hw] of [[ROADS, 5], [HIGHWAYS, 10], [STREETS, 4.5]]) for (const r of list) for (let i = 1; i < r.length; i++) SEGS.push([...r[i - 1], ...r[i], hw]);
+/* distance from the nearest road edge */
+function roadD(x, z) { let m = 1e9; for (const [ax, az, bx, bz, w] of SEGS) { const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t) - w; if (d < m) m = d; } return m; }
+Object.assign(G, { ROADS, HIGHWAYS, roadD });
 function terrainH(x, z) {
   const wx = x + noise2(x * 0.0021 + 5.3, z * 0.0021 - 2.1) * 140, wz = z + noise2(x * 0.0021 - 7.7, z * 0.0021 + 9.4) * 140;
   const d = Math.hypot(wx, wz) / WORLD_R, base = fbm(wx * 0.0024, wz * 0.0024, 5);
@@ -42,10 +54,12 @@ function terrainH(x, z) {
   const rid = 1 - Math.abs(fbm(wx * 0.0034 + 40, wz * 0.0034 - 11, 5));
   const mt = smooth(0.52, 0.76, fbm(wx * 0.0017 - 30, wz * 0.0017 + 44, 3) * 0.5 + 0.5) * smooth(0.3, 0.7, mask);
   h += mt * Math.pow(rid, 2.5) * 118;
-  h += fbm(x * 0.03, z * 0.03, 3) * 1.6 * mask;
+  h += fbm(x * 0.03, z * 0.03, 3) * 0.6 * mask;
   const sp = smooth(140, 30, Math.hypot(x, z));              // a gentle meadow around the start
   h = lerp(h, 7 + fbm(x * 0.01, z * 0.01, 2) * 1.2, sp);
   for (const [cx, cz, hw, hd] of ZONES) { const d = Math.hypot(Math.max(Math.abs(x - cx) - hw, 0), Math.max(Math.abs(z - cz) - hd, 0)); if (d < 70) h = lerp(h, 7.5, smooth(70, 0, d)); }
+  const rd = roadD(x, z), reach = 14 + Math.abs(h - 7.5) * 1.5;
+  if (rd < reach) h = lerp(h, 7.5, smooth(reach, 5, rd));
   return h;
 }
 function slopeAt(x, z) { const e = 1.5; const dx = terrainH(x + e, z) - terrainH(x - e, z), dz = terrainH(x, z + e) - terrainH(x, z - e); return Math.hypot(dx, dz) / (2 * e); }

@@ -137,7 +137,7 @@
     const put = (arr, x, y, z, sc, rot, sy) => { tmpP.set(x, y, z); tmpQ.setFromAxisAngle(up, rot); tmpS.set(sc, sy || sc, sc); arr.push(new M4().compose(tmpP, tmpQ, tmpS)); };
     for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
       const x = ox + (i + rnd()) * cs, z = oz + (j + rnd()) * cs, h = terrainH(x, z), r = rnd(), r2 = rnd();
-      if (h < 0.8 || h > 64 || G.inZone(x, z, 8) || (Math.abs(x) < 9 && z > 0 && z < 100)) continue;
+      if (G.roadD(x, z) < 7 || h < 0.8 || h > 64 || G.inZone(x, z, 8) || (Math.abs(x) < 9 && z > 0 && z < 100)) continue;
       if (G.poiNear && G.poiNear(x, z, 13)) continue;
       const sl = slopeAt(x, z); if (sl > 0.8) continue;
       const f = forestAt(x, z), m = moistAt(x, z);
@@ -152,11 +152,11 @@
       else if (r < dens + 0.18) put(L.bush, x, h - 0.1, z, 0.7 + r2 * 0.8, rnd() * 6.28);
     }
     // flowers in meadows
-    for (let k = 0; k < (G.Q.grass ? 60 : 24); k++) { const x = ox + rnd() * S, z = oz + rnd() * S, h = terrainH(x, z); if (h < 3.6 || h > 40 || G.inZone(x, z) || forestAt(x, z) > 0.55 || slopeAt(x, z) > 0.5) continue; put(L.flower, x, h - 0.02, z, 0.8 + rnd() * 0.7, rnd() * 6.28); fc.push(flowerCols[(rnd() * flowerCols.length) | 0]); }
+    for (let k = 0; k < (G.Q.grass ? 60 : 24); k++) { const x = ox + rnd() * S, z = oz + rnd() * S, h = terrainH(x, z); if (G.roadD(x, z) < 3 || h < 3.6 || h > 40 || G.inZone(x, z) || forestAt(x, z) > 0.55 || slopeAt(x, z) > 0.5) continue; put(L.flower, x, h - 0.02, z, 0.8 + rnd() * 0.7, rnd() * 6.28); fc.push(flowerCols[(rnd() * flowerCols.length) | 0]); }
     // grass tufts
     const gN = G.Q.grass; let made = 0;
     for (let k = 0; k < gN * 2 && made < gN; k++) {
-      const x = ox + rnd() * S, z = oz + rnd() * S, h = terrainH(x, z); if (h < 2.8 || h > 44 || G.inZone(x, z)) continue;
+      const x = ox + rnd() * S, z = oz + rnd() * S, h = terrainH(x, z); if (G.roadD(x, z) < 3 || h < 2.8 || h > 44 || G.inZone(x, z)) continue;
       if (rnd() < forestAt(x, z) * 0.55) continue; if (slopeAt(x, z) > 0.65) continue; if (G.poiNear && G.poiNear(x, z, 5)) continue;
       const m = moistAt(x, z); const s = 0.8 + rnd() * 1.1; put(L.grass, x, h - 0.05, z, s, rnd() * 6.28, s * (0.8 + rnd() * 0.7));
       gc.push(new C().setRGB(0.55 + (1 - m) * 0.3 + rnd() * 0.12, 0.82 + rnd() * 0.15, 0.3 + rnd() * 0.12)); made++;

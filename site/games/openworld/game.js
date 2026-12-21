@@ -201,6 +201,7 @@
     hero.g.position.copy(P.pos); hero.g.rotation.y = P.face; hero.g.rotation.x = P.roll > 0 ? (0.42 - P.roll) / 0.42 * Math.PI * 2 : 0; hero.g.position.y += P.roll > 0 ? 0.6 : 0;
     hero.legL.rotation.x = Math.sin(ph) * 0.8 * sw; hero.legR.rotation.x = -Math.sin(ph) * 0.8 * sw; hero.armL.rotation.x = -Math.sin(ph) * 0.6 * sw;
     if (P.atkT > 0) { const dur = P.combo === 3 ? 0.55 : 0.4, k = 1 - P.atkT / dur; hero.armR.rotation.x = -2.4 + k * 3.6; hero.armR.rotation.z = P.combo === 2 ? -0.5 : 0.1; } else { hero.armR.rotation.x = Math.sin(ph) * 0.6 * sw; hero.armR.rotation.z = 0; }
+    if (P.grounded && !P.swim && P.roll <= 0 && !P.dead) { const run = clamp((Math.hypot(P.vx, P.vz) - 2) / 7, 0, 1); hero.g.rotation.order = 'YXZ'; hero.g.rotation.x = run * 0.24; hero.g.rotation.z = Math.sin(ph) * 0.05 * sw; hero.g.position.y += Math.abs(Math.cos(ph)) * 0.14 * run; hero.legL.rotation.x *= 1 + run * 0.5; hero.legR.rotation.x *= 1 + run * 0.5; }
     if (P.swim) hero.g.position.y -= 0.5;
   }
   function updCamera(dt) {

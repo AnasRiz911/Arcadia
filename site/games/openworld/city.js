@@ -8,16 +8,13 @@
   const GUNS = [{ n: '⚔️ Sword' }, { n: '🔫 Pistol', dmg: 28, rate: 0.32, rng: 70 }, { n: '💥 Rifle', dmg: 17, rate: 0.1, rng: 90 }, { n: '🚀 Rocket', dmg: 160, rate: 1.1 }];
 
   const geo = new THREE.BoxGeometry(1, 1, 1), mats = {};
-  const M = (c, o) => mats[c] || (mats[c] = new THREE.MeshStandardMaterial(Object.assign({ color: c, flatShading: true, roughness: 0.7 }, o)));
+  const M = (c, o) => mats[c] || (mats[c] = new THREE.MeshStandardMaterial(Object.assign({ color: c, flatShading: false, roughness: 0.6 }, o)));
   function B(parent, w, h, d, c, x, y, z) { const m = new THREE.Mesh(geo, typeof c === 'number' ? M(c) : c); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
   const ground = (x, z) => Math.max(terrainH(x, z), 0);
   const near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r;
 
   /* ---------- static world ---------- */
-  const ROADS = [
-    [[0, 8], [0, 100]], [[160, 180], [260, 120], [330, 80]], [[-160, 180], [-250, 150], [-320, 120]],
-    [[0, 420], [40, 490], [130, 540], [180, 620], [120, 690]], [[330, 80], [240, -90], [60, -120], [0, 8], [-150, -40], [-320, 120]],
-  ];
+  const ROADS = G.ROADS;
   function ribbon(pts, width, color, lift) {
     const pos = [], idx = []; let rows = 0;
     for (let s = 0; s < pts.length - 1; s++) {
@@ -109,9 +106,20 @@
       else if (i === 5 && j === 2) { building(x, z, 22, 10, 18, 0x4a6fb5); B(S, 8, 1, 1, 0x2255ff, x, y + 11, z + 9.2); }
       else {
         const n = r() < 0.5 ? 1 : 2, tall = 1 - Math.hypot(i - 3.5, j - 3.5) / 5;
-        for (let k = 0; k < n; k++) building(x + (n > 1 ? (k ? 6.5 : -6.5) : 0), z, n > 1 ? 11 : 22, 8 + r() * 14 + tall * tall * 46, 14 + r() * 8, cols[(r() * cols.length) | 0]);
+        for (let k = 0; k < n; k++) building(x + (n > 1 ? (k ? 6.5 : -6.5) : 0), z, n > 1 ? 11 : 22, 18 + r() * 28 + tall * tall * 110, 14 + r() * 8, cols[(r() * cols.length) | 0]);
       }
     }
+    // highways: four lanes, edge lines, median and guard rails
+    const rail = [];
+    for (const road of G.HIGHWAYS) {
+      ribbon(road, 20, 0x282b30, 0.24); ribbon(road, 0.5, 0xf2c94c, 0.33);
+      for (let s = 1; s < road.length; s++) {
+        const [ax, az] = road[s - 1], [bx, bz] = road[s], L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L, nz = (bx - ax) / L;
+        for (const o of [-9.2, -4.8, 4.8, 9.2]) { const p = [[ax + nx * o, az + nz * o], [bx + nx * o, bz + nz * o]]; ribbon(p, 0.25, 0xffffff, 0.33); }
+        for (let t = 6; t < L; t += 6) for (const o of [-10.8, 10.8]) { const x = ax + (bx - ax) * t / L + nx * o, z = az + (bz - az) * t / L + nz * o; if (G.roadD(x, z) > 0.3) rail.push([x, z, 0.3, 0.9, 0.3, 0.6]); }
+      }
+    }
+    instances(rail, 0xb8bec6);
     // airport
     ribbon([[330, -100], [330, 260]], 24, 0x3b3f45, 0.22); ribbon([[330, -90], [330, 250]], 0.8, 0xffffff, 0.3);
     building(372, 110, 24, 9, 40, 0xcdd6df); building(372, 40, 8, 24, 8, 0xb0bac4);
@@ -128,7 +136,7 @@
     B(g, 0.7, 0.8, 0.4, c, 0, 1.15, 0); B(g, 0.4, 0.4, 0.4, 0xe3b48c, 0, 1.76, 0); B(g, 0.46, 0.15, 0.46, kind === 'ped' ? 0x4a2f1b : c, 0, 2.0, 0);
     for (const s of [-0.18, 0.18]) { const p = new THREE.Group(); p.position.set(s, 0.8, 0); B(p, 0.26, 0.8, 0.28, 0x2c2c34, 0, -0.4, 0); g.add(p); legs.push(p); }
     if (kind !== 'ped') B(g, 0.14, 0.14, 0.9, 0x15151a, 0.44, 1.25, 0.4);
-    if (kind === 'ped') { const m = G.model('npc' + ((Math.random() * 6) | 0), 1.9); g.clear(); g.add(m.g); legs.length = 0; legs.push(...m.legs); }
+    { const m = G.model('npc' + ((Math.random() * 6) | 0), 1.9); g.clear(); g.add(m.g); legs.length = 0; legs.push(...m.legs); }
     const u = { kind, g, legs, pos: new V3(x, ground(x, z), z), hp: kind === 'soldier' ? 90 : kind === 'cop' ? 60 : 30, face: 0, cd: rand(0.5, 2), flee: 0, dead: 0, ph: rand(0, 9), t: rand(0, 4) };
     G.smooth(g); g.position.copy(u.pos); S.add(g); units.push(u); return u;
   }
@@ -157,8 +165,19 @@
     u.g.position.copy(u.pos); u.g.rotation.y = u.face;
   }
   function crime(n) { const w = Math.min(5, Math.max(wanted, Math.ceil(n))); if (w > wanted) A.msg('Wanted ' + '★'.repeat(w), 2); wanted = w; heat = 22; }
+  const fx3 = [];
+  const disc = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), ball = new THREE.SphereGeometry(1, 16, 12);
+  function glow(geom, color, p, size, life, grow, add) {
+    const m = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    m.position.copy(p); m.scale.setScalar(size); S.add(m); fx3.push({ m, t: life, life, size, grow });
+    if (fx3.length > 60) { const o = fx3.shift(); S.remove(o.m); o.m.material.dispose(); }
+  }
+  const splat = p => glow(disc, 0x6e0000, new V3(p.x + rand(-0.4, 0.4), ground(p.x, p.z) + 0.34, p.z + rand(-0.4, 0.4)), rand(0.5, 0.9), 12, 0.4);
+  function effects(dt) {
+    for (let i = fx3.length - 1; i >= 0; i--) { const e = fx3[i]; e.t -= dt; const k = 1 - e.t / e.life; e.m.scale.setScalar(e.size * (1 + e.grow * Math.sqrt(k))); e.m.material.opacity = Math.min(1, (e.t / e.life) * 1.6); if (e.t <= 0) { S.remove(e.m); e.m.material.dispose(); fx3.splice(i, 1); } }
+  }
   function hurtUnit(u, dmg) {
-    if (u.dead) return; u.hp -= dmg; A.burst(u.pos.clone().setY(u.pos.y + 1.2), 8, 1, 0.3, 0.2, 4);
+    if (u.dead) return; u.hp -= dmg; A.burst(u.pos.clone().setY(u.pos.y + 1.2), 22, 0.6, 0, 0, 5); splat(u.pos);
     for (const o of units) if (o.kind === 'ped' && near(o.pos, u.pos, 30)) o.flee = 6;
     crime(u.kind === 'soldier' ? 4 : u.kind === 'cop' ? Math.max(2, wanted + (u.hp <= 0 ? 1 : 0)) : 1);
     if (u.hp <= 0) { u.dead = 3; if (u.kind !== 'ped') A.P.gold += 15; }
@@ -207,8 +226,9 @@
       v.ai = i % 3 === 1 ? { cx: 0, cz: 30, hw: 58, hd: 48, t: rand(0, 4), sp: rand(8, 12) } : { cx: CITY.x + x0 + w / 2, cz: CITY.z + z0 + d / 2, hw: w / 2 - 2, hd: d / 2 - 2, t: rand(0, 4), sp: rand(9, 14) };
     }
   }
+  function highwayTraffic() { for (let i = 0; i < (G.qname === 'low' ? 8 : 18); i++) { const dir = i % 2 ? 1 : -1, v = vehicle('car', 0, 0, 0xeeeeee); v.ai = { ring: true, dir, r: 480 - dir * (i % 4 < 2 ? 2.6 : 7), t: rand(0, TAU), sp: rand(20, 28) }; } }
   function explode(p, r, dmg, mine) {
-    A.burst(p, 45, 1, 0.55, 0.1, 16); A.burst(p, 20, 0.6, 0.6, 0.6, 7); A.beep(70, 0.4); A.buzz(50); A.shake(0.5);
+    glow(ball, 0xffe08a, p, r * 0.25, 0.35, 2.5, true); glow(ball, 0xff5a10, p, r * 0.35, 0.6, 2.2, true); glow(ball, 0x222222, p.clone().setY(p.y + 2), r * 0.3, 1.8, 2); A.burst(p, 70, 1, 0.55, 0.1, 18); A.burst(p, 20, 0.6, 0.6, 0.6, 7); A.beep(70, 0.4); A.buzz(50); A.shake(0.5);
     if (mine) {
       for (const u of [...units]) if (near(u.pos, p, r) && Math.abs(u.pos.y - p.y) < r) hurtUnit(u, dmg);
       for (const e of [...A.ents]) if (near(e.pos, p, r)) A.hurtEnemy(e, dmg, 0, 0);
@@ -244,14 +264,15 @@
     const gas = clamp(IN.my + (IN.a ? 1 : 0) - (IN.b && !air ? 1 : 0), -1, 1), turn = clamp(IN.mx, -1, 1);
     const up = K('Space') || IN.a, down = K('ShiftLeft') || IN.b;
     IN.jump = IN.dodge = false;
-    v.steer = damp(v.steer, turn, 8, dt);
+    v.steer = damp(v.steer, turn, turn ? 4.5 : 10, dt);
     let gy = ground(v.pos.x, v.pos.z) + 0.2, fx = Math.sin(v.face), fz = Math.cos(v.face);
     let fwd = v.vx * fx + v.vz * fz, lat = v.vx * fz - v.vz * fx, roll = 0;
+    if (air) for (const b of boxes) if (v.pos.y >= b.top - 1 && Math.abs(v.pos.x - b.x) < b.w + 2 && Math.abs(v.pos.z - b.z) < b.d + 2) gy = Math.max(gy, b.top + 0.2);
     const high = v.pos.y - gy;
     if (t === 'heli') {
       // thrust follows the nose, momentum carries on
       fwd = damp(fwd, IN.my * 34, 0.8, dt); lat = damp(lat, 0, 1.2, dt); v.face -= v.steer * 1.7 * dt;
-      v.thr = damp(v.thr, (K('Space') || IN.a ? 14 : 0) - (K('ShiftLeft') || IN.b ? 12 : 0), 3, dt); v.pos.y = clamp(v.pos.y + v.thr * dt, gy, 170);
+      v.thr = damp(v.thr, (K('Space') || IN.a ? 14 : 0) - (K('ShiftLeft') || IN.b ? 12 : 0), 3, dt); v.pos.y = clamp(v.pos.y + v.thr * dt, gy, 340);
       if (high < 0.5 && v.thr <= 0) { fwd *= 0.9; lat *= 0.9; }
       v.pitch = fwd * 0.008; roll = v.steer * 0.25;
     } else if (t === 'plane') {
@@ -261,7 +282,7 @@
       const stick = document.body.classList.contains('touch') ? -IN.ly : (K('Space') ? 1 : 0) - (K('ShiftLeft') ? 1 : 0);
       const flying = fwd > 30; v.pitch = damp(v.pitch, flying ? -stick * 0.45 : 0, 2, dt);
       v.face -= v.steer * dt * (high > 1 ? 1 : clamp(fwd / 20, 0, 0.6));
-      v.pos.y = clamp(v.pos.y + (flying ? -Math.sin(v.pitch) * fwd : -(30 - fwd) * 0.6) * dt, gy, 200);
+      v.pos.y = clamp(v.pos.y + (flying ? -Math.sin(v.pitch) * fwd : -(30 - fwd) * 0.6) * dt, gy, 360);
       if (high < 0.5 && v.thr === 0) fwd = damp(fwd, 0, 1, dt);
       roll = high > 1 ? v.steer * 0.7 : 0;
     } else {
@@ -272,8 +293,8 @@
       else fwd = damp(fwd, 0, 0.5, dt);
       fwd -= slope * 9 * dt;
       if (hand) fwd = damp(fwd, 0, 1.3, dt);
-      lat = damp(lat, 0, hand ? 1.2 : tank ? 20 : 7, dt);
-      v.face -= v.steer * dt * (tank ? 1.1 : clamp(fwd / 9, -1, 1) * (hand ? 2.9 : 2.1) * (1 - Math.min(0.45, Math.abs(fwd) / 80)));
+      lat = damp(lat, 0, hand ? 1.6 : tank ? 20 : 12, dt);
+      v.face -= v.steer * dt * (tank ? 1.1 : clamp(fwd / 7, -1, 1) * (hand ? 2.6 : 1.9) / (1 + Math.abs(fwd) / 38));
       if (hand && Math.abs(fwd) > 10) A.burst(new V3(v.pos.x - fx * 2, gy + 0.2, v.pos.z - fz * 2), 2, 0.5, 0.5, 0.5, 2);
       v.pos.y = gy; v.pitch = -Math.atan(slope); roll = tank ? 0 : clamp(v.steer * fwd * 0.003, -0.09, 0.09);
     }
@@ -289,7 +310,7 @@
       if (veh !== v) return true;
       v.vx *= -0.25; v.vz *= -0.25;
     }
-    const nowY = ground(v.pos.x, v.pos.z) + 0.2;
+    const nowY = air ? gy : ground(v.pos.x, v.pos.z) + 0.2;
     if (t === 'plane' && high > 3 && v.pos.y <= nowY && v.pitch > 0.25) { damage(999); return true; }
     const R = Math.hypot(v.pos.x, v.pos.z); if (R > WORLD_R * 0.97) { v.pos.x *= WORLD_R * 0.97 / R; v.pos.z *= WORLD_R * 0.97 / R; }
     if (impact > 6 && v.pos.y - nowY < 2) { for (const u of units) if (!u.dead && near(u.pos, v.pos, 2.2)) hurtUnit(u, impact * 6); for (const e of [...A.ents]) if (near(e.pos, v.pos, 2.4)) A.hurtEnemy(e, impact * 5, 0, 0); }
@@ -329,7 +350,7 @@
     if (!veh) A.P.face = Math.atan2(fx, fz);
     for (const u of units) if (u.kind === 'ped' && near(u.pos, A.P.pos, 25)) u.flee = 5;
     if (i === 3) { const m = new THREE.Mesh(geo, M(0xff8822, { emissive: 0xff5500 })); m.scale.set(0.35, 0.35, 0.9); m.position.copy(from); S.add(m); m.lookAt(to); shots.push({ m, t: 3, v: to.sub(from).normalize().multiplyScalar(85) }); A.beep(100, 0.25); return; }
-    tracer(from, to, 0xfff2a0); A.burst(from, 2, 1, 0.8, 0.3, 2); A.beep(i === 1 ? 160 : 210, 0.04); if (best) best.hit(W.dmg);
+    tracer(from, to, 0xfff2a0); glow(ball, 0xffc040, from.clone().addScaledVector(to.clone().sub(from).normalize(), 0.8), 0.22, 0.07, 1, true); A.burst(from, 2, 1, 0.8, 0.3, 2); A.beep(i === 1 ? 160 : 210, 0.04); if (best) best.hit(W.dmg);
   }
   function cycle() { weapon = (weapon + 1) % GUNS.length; if (wbtn) wbtn.textContent = GUNS[weapon].n; A.msg(GUNS[weapon].n, 1); }
 
@@ -375,7 +396,9 @@
     lampMat.emissiveIntensity = 0.2 + night * 2.5;
     for (const u of [...units]) updUnit(u, dt);
     for (const v of cars) {
-      if (v.ai) {
+      if (v.ai && v.ai.ring) {
+        const a = v.ai; a.t += a.dir * a.sp * dt / a.r; const x = Math.cos(a.t) * a.r, z = 150 + Math.sin(a.t) * a.r; v.pos.set(x, ground(x, z) + 0.3, z); v.face = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir); v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.sp / 0.46 * dt;
+      } else if (v.ai) {
         const a = v.ai, hx = Math.sin(v.face), hz = Math.cos(v.face), alongZ = Math.abs(hz) > 0.7, green = (G.uTime.value % 16 < 8) === alongZ;
         const along = alongZ ? (v.pos.z - CITY.z) * Math.sign(hz) : (v.pos.x - CITY.x) * Math.sign(hx), gap = ((-along % 40) + 40) % 40;
         const ahead = p => { const dx = p.x - v.pos.x, dz = p.z - v.pos.z, f = dx * hx + dz * hz; return f > 0 && f < 8 && Math.abs(dx * hz - dz * hx) < 2; };
@@ -399,7 +422,7 @@
     }
     for (const { l, axis } of lamps) { const go = (G.uTime.value % 16 < 8) === !axis, c = go ? 0x22ff44 : 0xff2222; if (l.userData.c !== c) { l.userData.c = c; l.material = M(c, { emissive: c }); } }
     if (veh && Math.abs(veh.sp) > 6) for (const u of units) if (u.kind === 'ped' && near(u.pos, veh.pos, 12)) u.flee = 2;
-    threats(dt);
+    threats(dt); effects(dt);
     if (near(A.P.pos, { x: HOSP.x, z: HOSP.z + 8 }, 14) && !A.P.dead) A.P.hp = Math.min(A.P.maxHp, A.P.hp + 25 * dt);
     const v = !veh && nearVehicle(), text = (wanted ? '★'.repeat(wanted) + ' ' : '') + (veh ? '' : v ? '🚪 Take the ' + v.type : '');
     if (prompt.textContent !== text) prompt.textContent = text;
@@ -436,22 +459,23 @@
       A = api; S = G.scene; reflections(); lampMat = M(0xfff1c0, { emissive: 0xffcc66 });
       const base = G.world.collide;
       G.world.collide = (p, r) => {
-        base(p, r);
+        if (p.y - ground(p.x, p.z) < 12) base(p, r);
         for (const b of boxes) { if (p.y > b.top) continue; const dx = p.x - b.x, dz = p.z - b.z, ox = b.w + r - Math.abs(dx), oz = b.d + r - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) p.x += dx < 0 ? -ox : ox; else p.z += dz < 0 ? -oz : oz; } }
       };
-      buildCity(); details(); fleet(); ui();
+      G.IN = A.IN; buildCity(); details(); fleet(); highwayTraffic(); ui();
       for (let i = 0; i < (G.qname === 'low' ? 18 : 40); i++) ped();
       for (const [x, z] of [[-325, 70], [-325, 165], [-365, 120], [-280, 120]]) person('soldier', x, z).post = true;
     },
     update, drive, use, cycle,
     fire() { if (!weapon) return false; shoot(); return true; },
     held() { if ((veh || weapon === 2) && A.IN.hold) shoot(); },
-    camDist() { return !veh ? 0 : veh.type === 'plane' ? 22 : veh.type === 'heli' ? 17 : 11; },
+    camDist() { return !veh ? 0 : (veh.type === 'plane' ? 22 : veh.type === 'heli' ? 17 : 11) * (G.zoom || 1); },
     blocked(p) { return boxes.some(b => p.y < b.top && Math.abs(p.x - b.x) < b.w + 0.4 && Math.abs(p.z - b.z) < b.d + 0.4); },
     reset() { wanted = 0; leave(true); },
     respawn() { A.P.pos.set(HOSP.x, ground(HOSP.x, HOSP.z + 10), HOSP.z + 10); A.msg('Patched up at City Hospital', 2.4); },
     mini(ctx, s, W) {
       const at = p => [W / 2 + (p.x - A.P.pos.x) * s, W / 2 + (p.z - A.P.pos.z) * s];
+      ctx.strokeStyle = '#e8b931'; ctx.lineWidth = 6; for (const r of G.HIGHWAYS) { ctx.beginPath(); r.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](...at({ x, z }))); ctx.stroke(); }
       ctx.strokeStyle = '#222'; ctx.lineWidth = 3;
       for (const r of ROADS) { ctx.beginPath(); r.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](...at({ x, z }))); ctx.stroke(); }
       for (const u of units) if (u.kind !== 'ped' && !u.dead) { ctx.fillStyle = '#48f'; ctx.fillRect(...at(u.pos), 5, 5); }
