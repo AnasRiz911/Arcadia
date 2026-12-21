@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+- **Arcadia Wilds:** a new town district with streets and buildings, and much less forest.
+- New textured player and pedestrian models. More traffic, and drivers get out when you take their car.
+
 ## 0.9.0
 - **Arcadia Wilds:** textured 3D models for broadleaf trees, palms and rocks, and new street items: benches, bins, street lights, barrels, signposts and plants.
 - Models are CC0, from the Open Source 3D Assets registry.

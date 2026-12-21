@@ -7,6 +7,8 @@ G.asset=(n,h)=>{const key=n+h;if(C[key])return C[key];const P=[],U=[],I=[],mats=
   mats.push(new THREE.MeshStandardMaterial({map:t,roughness:.85,alphaTest:.5,side:THREE.DoubleSide}))});
  geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setIndex(I);geo.computeVertexNormals();
  return C[key]={geo,mats}};
+G.assetData=D;
+G.parts=(d,h)=>{D._one=[d];delete C['_one'+h];const r=G.asset('_one',h);return{geo:r.geo,mat:r.mats[0]}};
 G.scatter=(scene,n,h,list,ground)=>{const a=G.asset(n,h),m=new THREE.InstancedMesh(a.geo,a.mats,list.length),o=new THREE.Object3D();
  list.forEach(([x,z,r],k)=>{o.position.set(x,ground(x,z),z);o.rotation.y=r||0;o.updateMatrix();m.setMatrixAt(k,o.matrix)});m.frustumCulled=false;m.castShadow=m.receiveShadow=true;scene.add(m)};
 })();

@@ -143,7 +143,8 @@
       const f = forestAt(x, z), m = moistAt(x, z);
       if (h < 3.4) { if (h > 1.0 && r < 0.2) { put(L.palm, x, h - 0.1, z, 0.9 + r2 * 0.5, rnd() * 6.28); cols.push(x, z, 0.5); } continue; }
       if (h > 46) { if (r < 0.28) { const s = 0.8 + r2 * 2.4; put(L.rock, x, h - 0.2, z, s, rnd() * 6.28, s * (0.7 + rnd() * 0.5)); cols.push(x, z, s * 0.95); } continue; }
-      const dens = 0.1 + f * 0.82;
+      if (Math.abs(x) < 112 && z > -52 && z < 112) continue;
+      const dens = (0.1 + f * 0.82) * 0.3;
       if (r < dens) {
         const pine = h > 24 || m < 0.38 || r2 < 0.35, s = pine ? 0.85 + r2 * 0.75 : 0.85 + r2 * 0.6;
         put(pine ? L.pine : L.oak, x, h - 0.15, z, s, rnd() * 6.28); cols.push(x, z, 0.55 * s);

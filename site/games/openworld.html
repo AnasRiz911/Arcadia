@@ -53,13 +53,13 @@ html,body{background:#000;padding:0;display:block}body{position:fixed;inset:0}
 <button id="pause" onclick="G.test.setPaused(true)">⏸ Menu</button>
 <div id="msg"></div><div id="vig"></div><div id="dead">You fell…</div>
 <div id="stick"><div id="knob"></div></div><div class="tb"><b id="bJump">⤒</b><b id="bRoll">🌀</b><b id="bAtk">⚔️</b></div>
-<div id="menu" class="on"><div class="card"><h1>🌄 Arcadia Wilds</h1>
+<div id="menu" class="on"><div class="card"><p style="font-size:10px">Player model: “Scifi Girl v.01” by <a style="color:inherit" href="https://sketchfab.com/3d-models/scifi-girl-v01-96340701c2ed4d37851c7d9109eee9c0">patrix</a>, <a style="color:inherit" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, simplified.</p><h1>🌄 Arcadia Wilds</h1>
 <p>An open-world action adventure. Drive, fly and fight across an island with a city, airport, military base and mountain roads. Watch out for police and air raids. Fight wolves, bandits and brutes, level up and restore the <b>7 crystal shards</b> shown by the beams of light and the map.</p>
 <div class="row" id="q"><button data-q="low">Low</button><button data-q="med">Medium</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div>
 <p style="text-align:center;font-size:.72rem">Graphics quality. It also lowers the resolution automatically if your device struggles. The first load needs a few seconds.</p>
 <div class="row"><button class="btn" id="lvl2" style="background:var(--tonal);color:#fff">🎚 Choose level</button><button class="btn" id="play" style="background:var(--accent);color:#1f1f1f">Play</button><button id="fresh" style="display:none">New game</button></div>
 <p id="help"><b>Keyboard + mouse:</b> WASD move · Shift sprint · Space jump · click attack (3-hit combo) · right-click or Q roll · E enter/exit vehicle · G switch weapon · Esc menu.<br><b>Touch:</b> left stick to move (push far to sprint), drag the right side to look, ⚔️ attack, 🌀 roll, ⤒ jump.</p></div></div>
-<script src="common.js"></script><script src="lib/three.min.js"></script><script src="openworld/core.js"></script><script src="openworld/env.js"></script><script src="openworld/assets.js"></script><script src="openworld/world.js"></script><script src="openworld/city.js"></script><script src="openworld/game.js"></script><script src="openworld/nav.js"></script>
+<script src="common.js"></script><script src="lib/three.min.js"></script><script src="openworld/core.js"></script><script src="openworld/env.js"></script><script src="openworld/assets.js"></script><script src="openworld/models.js"></script><script src="openworld/world.js"></script><script src="openworld/city.js"></script><script src="openworld/game.js"></script><script src="openworld/nav.js"></script>
 <script>
 let Q=store.get('wildsQ',(matchMedia('(pointer:coarse)').matches?'med':'high'));
 const qs=[...document.querySelectorAll('#q button')];function selq(){qs.forEach(b=>b.classList.toggle('on',b.dataset.q===Q))}selq();

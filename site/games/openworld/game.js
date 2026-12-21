@@ -45,7 +45,7 @@
     hero.armL.position.set(-0.47, 1.5, 0); hero.armL.add(box(0.2, 0.7, 0.22, tun, 0, -0.32, 0)); g.add(hero.armL);
     hero.armR.position.set(0.47, 1.5, 0); hero.armR.add(box(0.2, 0.7, 0.22, tun, 0, -0.32, 0));
     const sw = new THREE.Group(); sw.position.set(0, -0.62, 0.1); sw.rotation.x = Math.PI / 2; sw.add(box(0.1, 0.1, 0.34, dark, 0, 0, 0)); sw.add(box(0.34, 0.07, 0.07, dark, 0, 0, 0.17)); sw.add(box(0.07, 0.04, 1.15, steel, 0, 0, 0.8));
-    hero.armR.add(sw); g.add(hero.armR); G.smooth(g); G.scene.add(g);
+    hero.armR.add(sw); g.add(hero.armR); { const m = G.model('hero', 1.95); g.clear(); g.add(m.g); hero.legL = m.legs[0] || new THREE.Group(); hero.legR = m.legs[1] || new THREE.Group(); hero.armL = new THREE.Group(); hero.armR = new THREE.Group(); } G.scene.add(g);
     slash = new THREE.Mesh(new THREE.RingGeometry(1.2, 3.3, 24, 1, -0.9, 1.8), new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     slash.rotation.x = -Math.PI / 2; G.scene.add(slash);
   }

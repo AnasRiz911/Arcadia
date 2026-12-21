@@ -85,6 +85,10 @@
       put('lamp', [x + 7, z + 20, -H], [x + 20, z - 7, 0]); put(odd ? 'palm' : 'tree1', [x - 8.5, z + 24], [x + 24, z + 8.5]); put('plant', [x - 8, z + 15]);
       if (odd) put('barrel', [x + 9, z - 9]), put('sign', [x - 7, z - 11, H]); else put('bench', [x + 8, z + 12, -H]), put('bin', [x - 7, z + 7]);
     }
+    for (const z of [-20, 30, 80]) ribbon([[-105, z], [105, z]], 9, 0x33363b, 0.16);
+    for (const x of [-58, 58]) ribbon([[x, -45], [x, 105]], 9, 0x33363b, 0.17);
+    const tint = [0xc9b8a6, 0xa8553f, 0x8c9bab, 0xd8d2c4, 0x6f7f68];
+    for (let x = -92, k = 0; x <= 92; x += 23) for (const z of [-40, 5, 55, 100]) { if (Math.abs(x) < 16 || Math.abs(Math.abs(x) - 58) < 14 || Math.hypot(x, z) < 34) continue; building(x, z, 15, 7 + (k * 7) % 17, 15, tint[k++ % 5]); }
     instances(white, 0xd9dde2); instances(wood, 0x8a5a33); instances(red, 0xc62f28); instances(pole, 0x2b2e33);
     const tall = { lamp: 5, palm: 7, tree1: 5.5, plant: 1.3, barrel: 1.1, sign: 2.6, bench: 1, bin: 1.1 }; for (const n in props) G.scatter(S, n, tall[n], props[n], ground);
   }
@@ -124,6 +128,7 @@
     B(g, 0.7, 0.8, 0.4, c, 0, 1.15, 0); B(g, 0.4, 0.4, 0.4, 0xe3b48c, 0, 1.76, 0); B(g, 0.46, 0.15, 0.46, kind === 'ped' ? 0x4a2f1b : c, 0, 2.0, 0);
     for (const s of [-0.18, 0.18]) { const p = new THREE.Group(); p.position.set(s, 0.8, 0); B(p, 0.26, 0.8, 0.28, 0x2c2c34, 0, -0.4, 0); g.add(p); legs.push(p); }
     if (kind !== 'ped') B(g, 0.14, 0.14, 0.9, 0x15151a, 0.44, 1.25, 0.4);
+    if (kind === 'ped') { const m = G.model('npc' + ((Math.random() * 6) | 0), 1.9); g.clear(); g.add(m.g); legs.length = 0; legs.push(...m.legs); }
     const u = { kind, g, legs, pos: new V3(x, ground(x, z), z), hp: kind === 'soldier' ? 90 : kind === 'cop' ? 60 : 30, face: 0, cd: rand(0.5, 2), flee: 0, dead: 0, ph: rand(0, 9), t: rand(0, 4) };
     G.smooth(g); g.position.copy(u.pos); S.add(g); units.push(u); return u;
   }
@@ -188,6 +193,7 @@
       if (type === 'police') { v.lights = [B(g, 0.6, 0.25, 0.4, M(0xff2222, { emissive: 0xff0000 }), -0.35, 2.15, -0.3), B(g, 0.6, 0.25, 0.4, M(0x2244ff, { emissive: 0x0022ff }), 0.35, 2.15, -0.3)]; }
       if (type === 'ambulance') { B(g, 1.96, 0.8, 2.2, 0xffffff, 0, 1.8, -0.9); B(g, 2, 0.2, 0.8, 0xe03030, 0, 1.9, -0.9); }
     }
+    if (type === 'car' && G.assetData.sedan_red) { const n = vehicle.n = (vehicle.n || 0) + 1, m = G.model(['sedan_red', 'sedan_blue', 'sedan_white', 'pickup', 'van'][n === 1 ? 0 : n % 5], 4.6); g.clear(); g.add(m.g); v.wheels = m.wheels; }
     g.position.copy(v.pos); g.rotation.y = v.face; S.add(g); cars.push(v); return v;
   }
   function fleet() {
@@ -195,10 +201,10 @@
     vehicle('car', 7, 12, 0xd9352c); vehicle('heli', -16, 16, 0xe8742c); vehicle('plane', 330, -60, 0xf2f2f2); vehicle('plane', 318, 200, 0x3f78c4, Math.PI);
     vehicle('heli', -300, 170, 0x55662f); vehicle('tank', -340, 80, 0x66703c, 1.57); vehicle('tank', -340, 130, 0x66703c, 1.57); vehicle('ambulance', HOSP.x + 8, HOSP.z + 12, 0xffffff);
     vehicle('police', 62, 196, 0xf4f4f4);
-    for (let i = 0; i < (G.qname === 'low' ? 8 : 18); i++) {
+    for (let i = 0; i < (G.qname === 'low' ? 18 : 34); i++) {
       const v = vehicle(i % 7 === 0 ? 'police' : 'car', 0, 0, i % 7 === 0 ? 0xf4f4f4 : C[i % C.length]);
       const x0 = -160 + 40 * ((Math.random() * 6) | 0), z0 = -160 + 40 * ((Math.random() * 6) | 0), w = 80, d = 80;
-      v.ai = { cx: CITY.x + x0 + w / 2, cz: CITY.z + z0 + d / 2, hw: w / 2 - 2, hd: d / 2 - 2, t: rand(0, 4), sp: rand(9, 14) };
+      v.ai = i % 3 === 1 ? { cx: 0, cz: 30, hw: 58, hd: 48, t: rand(0, 4), sp: rand(8, 12) } : { cx: CITY.x + x0 + w / 2, cz: CITY.z + z0 + d / 2, hw: w / 2 - 2, hd: d / 2 - 2, t: rand(0, 4), sp: rand(9, 14) };
     }
   }
   function explode(p, r, dmg, mine) {
@@ -228,7 +234,7 @@
   function use() {
     if (!A || A.P.dead) return; if (veh) return leave();
     const v = nearVehicle(); if (!v) return;
-    if (v.ai) { crime(v.type === 'police' ? 2 : 1); v.ai = null; } else if (v.type === 'tank') crime(3);
+    if (v.ai) { crime(v.type === 'police' ? 2 : 1); v.ai = null; const d = person('ped', v.pos.x + 3, v.pos.z); d.flee = 6; d.block = [v.pos.x, v.pos.z]; } else if (v.type === 'tank') crime(3);
     veh = v; A.hero().visible = false; A.cam.yaw = v.face + Math.PI;
     controls(v.type);
   }
