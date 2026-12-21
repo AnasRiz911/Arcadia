@@ -34,6 +34,7 @@ val GAMES = listOf(
     Game("breakout", "🧱", "Breakout", "Smash all the bricks", Color(0xFF7BD88F)),
     Game("simon", "🎵", "Simon", "Repeat the pattern", Color(0xFFD0BCFF)),
     Game("blocks", "🧩", "Blocks", "Stack and clear lines", Color(0xFF9ECAFF)),
+    Game("openworld", "🌄", "Arcadia Wilds", "Open-world 3D adventure", Color(0xFF7BD88F)),
 )
 
 class Accent(val name: String, val primary: Color, val container: Color) {

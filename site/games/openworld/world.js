@@ -1,0 +1,203 @@
+'use strict';
+/* Arcadia Wilds: terrain chunks and the plants that grow on them. Streams chunks around the player. */
+(function () {
+  const C = THREE.Color, V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4;
+  const tmpM = new M4(), tmpP = new V3(), tmpQ = new Q4(), tmpS = new V3(), up = new V3(0, 1, 0), col = new C();
+
+  /* ---- terrain colours ---- */
+  const cSand = new C(0xdac68c), cWet = new C(0xb39d68), cGrassA = new C(0x5da331), cGrassB = new C(0x93b043), cForest = new C(0x3a7829),
+    cRock = new C(0x7b746c), cRock2 = new C(0x9c9084), cSnow = new C(0xf4f8fc), cDeep = new C(0x113c58), cShallow = new C(0x2b7f93), cFoam = new C(0xe9f5f5);
+  function terrainColor(x, z, h, sl, o) {
+    const n = noise2(x * 0.08, z * 0.08) * 0.5 + 0.5;
+    if (h < 0) {
+      o.copy(cSand).lerp(cShallow, smooth(0.0, -2.2, h)).lerp(cDeep, smooth(-2.0, -13, h));
+      o.lerp(cFoam, smooth(-0.55, -0.05, h) * 0.6 * (0.4 + n)); return;
+    }
+    const m = moistAt(x, z), f = forestAt(x, z);
+    o.copy(cGrassB).lerp(cGrassA, m).lerp(cForest, f * 0.7).multiplyScalar(0.86 + n * 0.28);
+    o.lerp(cSand, 1 - smooth(1.4, 3.4, h + (n - 0.5) * 1.6));
+    o.lerp(cWet, smooth(0.9, -0.1, h) * 0.8);
+    o.lerp(cFoam, smooth(0.45, 0.0, h) * 0.55 * (0.3 + n));
+    o.lerp(n > 0.5 ? cRock : cRock2, smooth(0.5, 0.95, sl));
+    o.lerp(cRock2, smooth(38, 56, h + (n - 0.5) * 8) * 0.9);
+    o.lerp(cSnow, smooth(64, 78, h + (n - 0.5) * 10) * (1 - smooth(0.8, 1.3, sl)));
+  }
+
+  /* ---- plant geometry (all vertex-coloured, merged: one draw call per kind per chunk) ---- */
+  function paint(geo, hex, jitter, seed) {
+    const g = geo.index ? geo.toNonIndexed() : geo; g.deleteAttribute('uv');
+    const n = g.attributes.position.count, c = new Float32Array(n * 3), base = new C(hex), r = mulberry32(seed || 7);
+    for (let i = 0; i < n; i += 3) { const j = 1 + (r() - 0.5) * jitter; for (let k = 0; k < 3; k++) { c[(i + k) * 3] = base.r * j; c[(i + k) * 3 + 1] = base.g * j; c[(i + k) * 3 + 2] = base.b * j; } }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
+  }
+  const merge = (list) => THREE.mergeGeometries(list, false);
+  function pineGeo() {
+    const l = [paint(new THREE.CylinderGeometry(0.16, 0.3, 3.2, 6).translate(0, 1.6, 0), 0x5b3d26, 0.25, 1)];
+    [[2.1, 3.3, 3.2, 0x2b6a35], [1.7, 3.0, 4.9, 0x2f7438], [1.3, 2.6, 6.4, 0x347d3c], [0.8, 1.9, 7.7, 0x3a8842]].forEach((c, i) => l.push(paint(new THREE.ConeGeometry(c[0], c[1], 8).translate(0, c[2], 0), c[3], 0.22, 10 + i)));
+    return merge(l);
+  }
+  function oakGeo() {
+    const l = [paint(new THREE.CylinderGeometry(0.2, 0.36, 2.8, 6).translate(0, 1.4, 0), 0x6a4a2e, 0.25, 2)];
+    [[0, 3.9, 0, 1.9, 0x4e9a2c], [1.2, 3.4, 0.5, 1.45, 0x5aa532], [-1.1, 3.5, -0.5, 1.5, 0x47912a], [0.2, 5.0, 0.2, 1.35, 0x63ae38], [-0.4, 3.2, 1.1, 1.2, 0x55a02f]].forEach((c, i) => {
+      const g = new THREE.IcosahedronGeometry(c[3], 1); const p = g.attributes.position;
+      for (let k = 0; k < p.count; k++) { const s = 1 + (hash2(Math.round(p.getX(k) * 50), Math.round(p.getZ(k) * 50), i) - 0.5) * 0.28; p.setXYZ(k, p.getX(k) * s, p.getY(k) * s * 0.85, p.getZ(k) * s); }
+      l.push(paint(g.translate(c[0], c[1], c[2]), c[4], 0.3, 20 + i));
+    });
+    return merge(l);
+  }
+  function palmGeo() {
+    const l = []; let y = 0, ang = 0;
+    for (let i = 0; i < 5; i++) { const seg = new THREE.CylinderGeometry(0.13 - i * 0.01, 0.17 - i * 0.012, 1.1, 5); seg.translate(0, 0.55, 0); seg.rotateZ(-ang); seg.translate(Math.sin(ang) * 0 + i * 0.12, y, 0); l.push(paint(seg, 0x9b7b52, 0.2, 30 + i)); y += 1.05 * Math.cos(ang); ang += 0.06; }
+    for (let i = 0; i < 8; i++) { const f = new THREE.ConeGeometry(0.42, 3.0, 3).translate(0, 1.5, 0).rotateZ(-1.15).rotateY(i / 8 * Math.PI * 2); l.push(paint(f.translate(0.5, y, 0), i % 2 ? 0x4aa23a : 0x3a8f33, 0.25, 40 + i)); }
+    return merge(l);
+  }
+  function rockGeo() {
+    const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position;
+    for (let k = 0; k < p.count; k++) { const s = 0.75 + hash2(Math.round(p.getX(k) * 40), Math.round(p.getY(k) * 40) + Math.round(p.getZ(k) * 40) * 13, 5) * 0.5; p.setXYZ(k, p.getX(k) * s, p.getY(k) * s * 0.72, p.getZ(k) * s); }
+    return paint(g.translate(0, 0.35, 0), 0x8a8279, 0.35, 50);
+  }
+  function bushGeo() { const g = new THREE.IcosahedronGeometry(0.8, 1); return paint(g.scale(1, 0.75, 1).translate(0, 0.5, 0), 0x468f2c, 0.3, 60); }
+  function flowerGeo() { return merge([paint(new THREE.CylinderGeometry(0.014, 0.014, 0.3, 3).translate(0, 0.15, 0), 0xffffff, 0, 1), paint(new THREE.IcosahedronGeometry(0.1, 0).translate(0, 0.32, 0), 0xffffff, 0, 2)]); }
+  function grassGeo() {
+    const pos = [], colr = [], idx = []; let v = 0;
+    for (let b = 0; b < 3; b++) {
+      const a = b * Math.PI / 3, c = Math.cos(a), s = Math.sin(a), w = 0.11, h = 0.95;
+      [[-w, 0, 0.55], [w, 0, 0.55], [w * 0.25, h, 1.0], [-w * 0.25, h, 1.0]].forEach(q => { pos.push(q[0] * c, q[1], q[0] * s); colr.push(q[2], q[2], q[2]); });
+      idx.push(v, v + 1, v + 2, v, v + 2, v + 3); v += 4;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  }
+  function sway(mat, strength, id) {
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = G.uTime;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>',
+        `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec3 ip = instanceMatrix[3].xyz;
+        #else
+          vec3 ip = vec3(0.0);
+        #endif
+        float sw = max(position.y, 0.0) * ${strength.toFixed(3)};
+        transformed.x += sin(uTime * 1.7 + ip.x * 0.31 + ip.z * 0.23 + position.y * 0.5) * sw;
+        transformed.z += cos(uTime * 1.3 + ip.z * 0.29 + ip.x * 0.19 + position.y * 0.5) * sw * 0.7;`);
+    };
+    mat.customProgramCacheKey = () => 'sway' + id;
+    return mat;
+  }
+
+  let geos = null, mats = null;
+  function ensureAssets() {
+    if (geos) return;
+    geos = { pine: pineGeo(), oak: oakGeo(), palm: palmGeo(), rock: rockGeo(), bush: bushGeo(), flower: flowerGeo(), grass: grassGeo() };
+    const std = (o) => new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0 }, o));
+    mats = {
+      terrain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 }),
+      pine: sway(std(), 0.012, 'pine'), oak: sway(std(), 0.014, 'oak'), palm: sway(std(), 0.03, 'palm'), bush: sway(std(), 0.03, 'bush'),
+      rock: std(), flower: sway(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.35, 'flower'),
+      grass: sway(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.55, 'grass'),
+    };
+    G.mats = mats; G.geos = geos;
+  }
+
+  /* ---- chunks ---- */
+  const chunks = new Map(); let queue = [];
+  const key = (cx, cz) => cx + ',' + cz;
+  const flowerCols = [0xff6b8a, 0xffd23f, 0xffffff, 0xb28dff, 0xff9a3c, 0x6fd3ff].map(h => new C(h));
+
+  function buildTerrain(cx, cz) {
+    const S = G.CHUNK, seg = G.Q.seg, step = S / seg, ox = cx * S, oz = cz * S, W = seg + 3, hs = new Float32Array(W * W);
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) hs[j * W + i] = terrainH(ox + (i - 1) * step, oz + (j - 1) * step);
+    const vN = (seg + 1) * (seg + 1), pos = new Float32Array(vN * 3), nor = new Float32Array(vN * 3), cl = new Float32Array(vN * 3), o = new C();
+    for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) {
+      const k = j * (seg + 1) + i, h = hs[(j + 1) * W + i + 1];
+      const nx = (hs[(j + 1) * W + i] - hs[(j + 1) * W + i + 2]) / (2 * step), nz = (hs[j * W + i + 1] - hs[(j + 2) * W + i + 1]) / (2 * step), nn = Math.hypot(nx, 1, nz);
+      pos[k * 3] = i * step; pos[k * 3 + 1] = h; pos[k * 3 + 2] = j * step; nor[k * 3] = nx / nn; nor[k * 3 + 1] = 1 / nn; nor[k * 3 + 2] = nz / nn;
+      terrainColor(ox + i * step, oz + j * step, h, Math.hypot(nx, nz), o); cl[k * 3] = o.r; cl[k * 3 + 1] = o.g; cl[k * 3 + 2] = o.b;
+    }
+    const idx = new Uint16Array(seg * seg * 6); let q = 0;
+    for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i, b = a + 1, c = a + seg + 1, d = c + 1; idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(cl, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, mats.terrain); m.position.set(ox, 0, oz); m.receiveShadow = true; return m;
+  }
+
+  function addInst(ch, name, list, castShadow, colors) {
+    if (!list.length) return;
+    const mesh = new THREE.InstancedMesh(geos[name], mats[name], list.length);
+    for (let i = 0; i < list.length; i++) { mesh.setMatrixAt(i, list[i]); if (colors) mesh.setColorAt(i, colors[i]); }
+    mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere(); mesh.userData.cast = castShadow; mesh.receiveShadow = name !== 'grass' && name !== 'flower'; mesh.castShadow = false; ch.group.add(mesh); ch.insts.push(mesh);
+  }
+
+  function scatter(ch) {
+    const S = G.CHUNK, cells = G.Q.cells, cs = S / cells, ox = ch.cx * S, oz = ch.cz * S, rnd = mulberry32((ch.cx * 73856093 ^ ch.cz * 19349663 ^ SEED) >>> 0);
+    const L = { pine: [], oak: [], palm: [], rock: [], bush: [], flower: [], grass: [] }, fc = [], gc = [], cols = [];
+    const put = (arr, x, y, z, sc, rot, sy) => { tmpP.set(x, y, z); tmpQ.setFromAxisAngle(up, rot); tmpS.set(sc, sy || sc, sc); arr.push(new M4().compose(tmpP, tmpQ, tmpS)); };
+    for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
+      const x = ox + (i + rnd()) * cs, z = oz + (j + rnd()) * cs, h = terrainH(x, z), r = rnd(), r2 = rnd();
+      if (h < 0.8 || h > 64) continue;
+      if (G.poiNear && G.poiNear(x, z, 13)) continue;
+      const sl = slopeAt(x, z); if (sl > 0.8) continue;
+      const f = forestAt(x, z), m = moistAt(x, z);
+      if (h < 3.4) { if (h > 1.0 && r < 0.2) { put(L.palm, x, h - 0.1, z, 0.9 + r2 * 0.5, rnd() * 6.28); cols.push(x, z, 0.5); } continue; }
+      if (h > 46) { if (r < 0.28) { const s = 0.8 + r2 * 2.4; put(L.rock, x, h - 0.2, z, s, rnd() * 6.28, s * (0.7 + rnd() * 0.5)); cols.push(x, z, s * 0.95); } continue; }
+      const dens = 0.1 + f * 0.82;
+      if (r < dens) {
+        const pine = h > 24 || m < 0.38 || r2 < 0.35, s = pine ? 0.85 + r2 * 0.75 : 0.85 + r2 * 0.6;
+        put(pine ? L.pine : L.oak, x, h - 0.15, z, s, rnd() * 6.28); cols.push(x, z, 0.55 * s);
+      } else if (r < dens + 0.09) { const s = 0.7 + r2 * 1.8; put(L.rock, x, h - 0.25, z, s, rnd() * 6.28, s * (0.7 + rnd() * 0.5)); cols.push(x, z, s * 0.95); }
+      else if (r < dens + 0.18) put(L.bush, x, h - 0.1, z, 0.7 + r2 * 0.8, rnd() * 6.28);
+    }
+    // flowers in meadows
+    for (let k = 0; k < (G.Q.grass ? 60 : 24); k++) { const x = ox + rnd() * S, z = oz + rnd() * S, h = terrainH(x, z); if (h < 3.6 || h > 40 || forestAt(x, z) > 0.55 || slopeAt(x, z) > 0.5) continue; put(L.flower, x, h - 0.02, z, 0.8 + rnd() * 0.7, rnd() * 6.28); fc.push(flowerCols[(rnd() * flowerCols.length) | 0]); }
+    // grass tufts
+    const gN = G.Q.grass; let made = 0;
+    for (let k = 0; k < gN * 2 && made < gN; k++) {
+      const x = ox + rnd() * S, z = oz + rnd() * S, h = terrainH(x, z); if (h < 2.8 || h > 44) continue;
+      if (rnd() < forestAt(x, z) * 0.55) continue; if (slopeAt(x, z) > 0.65) continue; if (G.poiNear && G.poiNear(x, z, 5)) continue;
+      const m = moistAt(x, z); const s = 0.8 + rnd() * 1.1; put(L.grass, x, h - 0.05, z, s, rnd() * 6.28, s * (0.8 + rnd() * 0.7));
+      gc.push(new C().setRGB(0.55 + (1 - m) * 0.3 + rnd() * 0.12, 0.82 + rnd() * 0.15, 0.3 + rnd() * 0.12)); made++;
+    }
+    for (const n of ['pine', 'oak', 'palm', 'rock', 'bush']) addInst(ch, n, L[n], n === 'pine' || n === 'oak' || n === 'rock' || n === 'palm');
+    addInst(ch, 'flower', L.flower, false, fc); addInst(ch, 'grass', L.grass, false, gc);
+    ch.cols = new Float32Array(cols);
+  }
+
+  function buildChunk(cx, cz) {
+    ensureAssets();
+    const ch = { cx, cz, group: new THREE.Group(), insts: [], cols: new Float32Array(0), t: null };
+    ch.t = buildTerrain(cx, cz); ch.group.add(ch.t); scatter(ch); ch.group.userData.ch = ch;
+    G.scene.add(ch.group); chunks.set(key(cx, cz), ch); return ch;
+  }
+  function disposeChunk(ch) {
+    G.scene.remove(ch.group); ch.t.geometry.dispose(); ch.insts.forEach(m => m.dispose()); chunks.delete(key(ch.cx, ch.cz));
+  }
+
+  G.world = {
+    chunks, ready: false,
+    reset() { for (const ch of [...chunks.values()]) disposeChunk(ch); queue = []; geos = null; },
+    /* keep the chunks around (px, pz) loaded; budgetMs bounds the work done in this call */
+    update(px, pz, budgetMs) {
+      const S = G.CHUNK, R = G.Q.R, ccx = Math.floor(px / S), ccz = Math.floor(pz / S);
+      for (const ch of [...chunks.values()]) if (Math.max(Math.abs(ch.cx - ccx), Math.abs(ch.cz - ccz)) > R + 1) disposeChunk(ch);
+      queue = [];
+      for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) { const cx = ccx + dx, cz = ccz + dz; if (!chunks.has(key(cx, cz))) queue.push([cx, cz, dx * dx + dz * dz]); }
+      queue.sort((a, b) => a[2] - b[2]);
+      const t0 = performance.now(); let n = 0;
+      while (queue.length && (n === 0 || performance.now() - t0 < budgetMs)) { const [cx, cz] = queue.shift(); buildChunk(cx, cz); n++; }
+      // shadows only from nearby plants, plants and grass only drawn nearby
+      for (const ch of chunks.values()) {
+        const d = Math.hypot((ch.cx + 0.5) * S - px, (ch.cz + 0.5) * S - pz), near = d < S * 0.95;
+        for (const m of ch.insts) { m.castShadow = G.Q.shadow > 0 && near && m.userData.cast; if (m.geometry === geos.grass || m.geometry === geos.flower) m.visible = d < S * (G.Q.R + 0.1); }
+      }
+      return queue.length;
+    },
+    /* push a circle (pos.x, pos.z, r) out of trunks and boulders nearby */
+    collide(pos, r) {
+      const S = G.CHUNK, ccx = Math.floor(pos.x / S), ccz = Math.floor(pos.z / S);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const ch = chunks.get(key(ccx + dx, ccz + dz)); if (!ch) continue; const c = ch.cols;
+        for (let i = 0; i < c.length; i += 3) { const ddx = pos.x - c[i], ddz = pos.z - c[i + 1], rr = c[i + 2] + r, d2 = ddx * ddx + ddz * ddz; if (d2 < rr * rr && d2 > 1e-6) { const d = Math.sqrt(d2), k = (rr - d) / d; pos.x += ddx * k; pos.z += ddz * k; } }
+      }
+    },
+  };
+})();

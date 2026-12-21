@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Arcadia Wilds</title><link rel="stylesheet" href="common.css">
+<style>
+html,body{background:#000;padding:0;display:block}body{position:fixed;inset:0}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;pointer-events:none;color:#fff;text-shadow:0 1px 4px #000a;font-weight:700}
+#tl{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));width:min(46vw,260px)}
+.bar{height:14px;border-radius:9px;background:#0009;overflow:hidden;margin-bottom:6px;position:relative}.bar i{display:block;height:100%;border-radius:9px;transition:width .12s}
+#hp{background:linear-gradient(90deg,#ff5a4d,#ff8f6b)}#st{background:linear-gradient(90deg,#f6c945,#ffe38a);height:100%}#xp{background:#8fd0ff}
+.bar.s{height:9px}.bar.x{height:5px}#hpt{position:absolute;inset:0;font-size:10px;line-height:14px;text-align:center}
+
+#tr{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));text-align:right;font-size:13px}
+#mini{width:112px;height:112px;border-radius:50%;border:3px solid #fffc;background:#0007;display:block;margin:0 0 6px auto;box-shadow:0 2px 10px #0008}
+#obj{font-size:12px;color:#9ff3ff}
+#msg{position:absolute;left:50%;top:22%;transform:translateX(-50%) scale(.9);opacity:0;transition:.25s;font-size:clamp(16px,3.4vw,26px);font-weight:800;color:#fff;text-shadow:0 2px 10px #000;pointer-events:none;text-align:center;width:90%}
+#msg.on{opacity:1;transform:translateX(-50%) scale(1)}
+#vig{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#0000 45%,#e0201088 100%)}
+#dead{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#300a;font-size:2.2rem;font-weight:800;color:#fff;pointer-events:none}#dead.on{display:flex}
+#pause{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:auto;background:#0007;border:0;color:#fff;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700}
+#menu{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#1f3a52e6,#0a1220f2);z-index:5}#menu.on{display:flex}
+.card{background:var(--card);border-radius:28px;padding:22px 24px;max-width:min(92vw,440px);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px #000a}
+.card h1{font-size:1.9rem;text-align:center}.card p{margin:0;color:var(--muted);font-size:.85rem;line-height:1.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.row button{border:0;border-radius:999px;padding:8px 14px;background:var(--tonal);color:#fff;font-weight:700}.row button.on{background:var(--accent);color:#1f1f1f}
+#stick,#look,.tb{display:none}.touch #stick{display:block}.touch #look{display:block}.touch .tb{display:flex}
+#look{position:absolute;right:0;top:20%;width:55%;bottom:0}
+#stick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;background:#fff2;border:2px solid #fff5;touch-action:none}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fffc}
+.tb{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:190px;height:170px}
+.tb b{position:absolute;border-radius:50%;background:#ffffff30;border:2px solid #fff7;display:flex;align-items:center;justify-content:center;font-size:26px;touch-action:none}
+#bAtk{right:0;bottom:0;width:84px;height:84px;background:#ff5a4d88!important}#bRoll{right:96px;bottom:6px;width:64px;height:64px}#bJump{right:14px;bottom:96px;width:62px;height:62px}
+</style></head><body>
+<canvas id="c"></canvas><div id="look"></div>
+<div class="hud" id="tl"><div style="font-size:13px;margin-bottom:4px;display:flex;gap:10px"><span id="lvl">Lv 1</span><span id="gold">🪙 0</span></div><div class="bar"><i id="hp"></i><span id="hpt"></span></div><div class="bar s"><i id="st"></i></div><div class="bar x"><i id="xp"></i></div></div>
+<div class="hud" id="tr"><canvas id="mini" width="224" height="224"></canvas><div id="shards">💎 0 / 7</div><div id="clock"></div><div id="obj"></div></div>
+<button id="pause" onclick="G.test.setPaused(true)">⏸ Menu</button>
+<div id="msg"></div><div id="vig"></div><div id="dead">You fell…</div>
+<div id="stick"><div id="knob"></div></div><div class="tb"><b id="bJump">⤒</b><b id="bRoll">🌀</b><b id="bAtk">⚔️</b></div>
+<div id="menu" class="on"><div class="card"><h1>🌄 Arcadia Wilds</h1>
+<p>An open-world adventure. Explore a huge island of forests, mountains and coast through a full day and night. Fight wolves, bandits and brutes, level up and restore the <b>7 crystal shards</b> shown by the beams of light and the map.</p>
+<div class="row" id="q"><button data-q="low">Low</button><button data-q="med">Medium</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div>
+<p style="text-align:center;font-size:.72rem">Graphics quality. It also lowers the resolution automatically if your device struggles. The first load needs a few seconds.</p>
+<div class="row"><button class="btn" id="play" style="background:var(--accent);color:#1f1f1f">Play</button><button id="fresh" style="display:none">New game</button></div>
+<p id="help"><b>Keyboard + mouse:</b> WASD move · Shift sprint · Space jump · click attack (3-hit combo) · right-click or Q roll · Esc menu.<br><b>Touch:</b> left stick to move (push far to sprint), drag the right side to look, ⚔️ attack, 🌀 roll, ⤒ jump.</p></div></div>
+<script src="common.js"></script><script src="lib/three.min.js"></script><script src="openworld/core.js"></script><script src="openworld/env.js"></script><script src="openworld/world.js"></script><script src="openworld/game.js"></script>
+<script>
+let Q=store.get('wildsQ',(matchMedia('(pointer:coarse)').matches?'med':'high'));
+const qs=[...document.querySelectorAll('#q button')];function selq(){qs.forEach(b=>b.classList.toggle('on',b.dataset.q===Q))}selq();
+qs.forEach(b=>b.onclick=()=>{Q=b.dataset.q;store.set('wildsQ',Q);selq()});
+const sv=store.get('wilds',{});if(sv.lvl){document.getElementById('play').textContent='Continue';document.getElementById('fresh').style.display=''}
+let started=false;
+document.getElementById('play').onclick=()=>{if(started)return G.test.setPaused(false);started=true;document.getElementById('play').textContent='Loading…';setTimeout(()=>{try{G.start(Q,false)}catch(e){document.getElementById('play').textContent='This device could not start 3D';console.error(e)}},60)};
+document.getElementById('fresh').onclick=()=>{if(started)return;started=true;setTimeout(()=>G.start(Q,true),60)};
+</script></body></html>
