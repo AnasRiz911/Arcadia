@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+- **Arcadia Wilds:** each vehicle has its own controls, physics and dashboard. Cars have gears, brakes and drifting, tanks pivot and aim the turret, helicopters tilt, and planes keep their throttle and can stall.
+- New shaders for buildings and roads, more detailed vehicles and streets, smarter traffic and a redesigned HUD.
+
 ## 0.6.0
 - **Automatic level up:** in every game, clearing a level now starts the next one after a short countdown. You can still replay or pick any level.
 - **Tic Tac Toe grows:** the board gets bigger every 3 levels (3×3, 4×4, 5×5, up to 10×10). Or tap a grid size to jump to it. Get 3 in a row on 3×3, 4 on 4×4 to 6×6, and 5 from 7×7.

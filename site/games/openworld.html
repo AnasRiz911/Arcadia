@@ -27,10 +27,29 @@ html,body{background:#000;padding:0;display:block}body{position:fixed;inset:0}
 .tb{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:190px;height:170px}
 .tb b{position:absolute;border-radius:50%;background:#ffffff30;border:2px solid #fff7;display:flex;align-items:center;justify-content:center;font-size:26px;touch-action:none}
 #bAtk{right:0;bottom:0;width:84px;height:84px;background:#ff5a4d88!important}#bRoll{right:96px;bottom:6px;width:64px;height:64px}#bJump{right:14px;bottom:96px;width:62px;height:62px}
+.hud,#pause{font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#tl,#tr .info{background:#0b1220a8;border:1px solid #ffffff1f;border-radius:14px;padding:9px 11px;backdrop-filter:blur(8px)}
+#tl{width:min(30vw,220px)}.bar{height:11px}#hpt{line-height:11px;font-size:9px}
+#tr .info{display:inline-block;margin-top:2px;font-size:11px;line-height:1.5}
+#mini{width:104px;height:104px;border:2px solid #fff9}
+#acts{position:absolute;left:max(12px,env(safe-area-inset-left));top:96px;display:flex;gap:8px}
+#acts button{height:38px;padding:0 14px;border-radius:12px;border:1px solid #ffffff30;background:#0b1220b8;color:#fff;font-weight:700;touch-action:none}
+#prompt{left:50%;bottom:18%;transform:translateX(-50%);font-size:14px;white-space:nowrap}
+#dash,#vpad,#vhelp{display:none}.drive #dash,.drive #vhelp{display:block}.touch.drive #vpad{display:flex}.touch.drive .tb{display:none}.drive #bGun{display:none}
+#dash{left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);min-width:150px;text-align:center;background:#0b1220c0;border:1px solid #ffffff24;border-radius:16px;padding:6px 16px 9px}
+#spd{font-size:34px;font-weight:800;line-height:1}#dash small{font-size:10px;opacity:.75;letter-spacing:.08em}
+#dash .bar{height:5px;margin:5px 0 0}#arm{background:#5fd38d}
+#vhelp{left:50%;top:52px;transform:translateX(-50%);font-size:11px;white-space:nowrap;transition:opacity .6s}
+#vpad{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));gap:10px;align-items:flex-end}
+#vpad button{width:66px;height:66px;border-radius:50%;border:2px solid #fff6;background:#0b1220a0;color:#fff;font-weight:800;font-size:12px;touch-action:none;user-select:none}
+#vpad #va{width:84px;height:84px;background:#1f9d55b0;order:3}#vpad #vb{background:#c0392bb0;order:2}
 </style></head><body>
 <canvas id="c"></canvas><div id="look"></div>
 <div class="hud" id="tl"><div style="font-size:13px;margin-bottom:4px;display:flex;gap:10px"><span id="lvl">Lv 1</span><span id="gold">🪙 0</span></div><div class="bar"><i id="hp"></i><span id="hpt"></span></div><div class="bar s"><i id="st"></i></div><div class="bar x"><i id="xp"></i></div></div>
-<div class="hud" id="tr"><canvas id="mini" width="224" height="224"></canvas><div id="shards">💎 0 / 7</div><div id="clock"></div><div id="obj"></div></div>
+<div class="hud" id="tr"><canvas id="mini" width="224" height="224"></canvas><div class="info"><div id="shards">💎 0 / 7</div><div id="clock"></div><div id="obj"></div></div></div>
+<div id="acts"><button id="bUse">🚪 Enter / Exit</button><button id="bGun">⚔️ Sword</button></div><div class="hud" id="prompt"></div><div class="hud" id="vhelp"></div>
+<div class="hud" id="dash"><small id="vname"></small><div id="spd">0</div><small>KM/H · <span id="vextra"></span></small><div class="bar"><i id="arm"></i></div></div>
+<div id="vpad"><button id="va"></button><button id="vb"></button><button id="vc"></button></div>
 <button id="pause" onclick="G.test.setPaused(true)">⏸ Menu</button>
 <div id="msg"></div><div id="vig"></div><div id="dead">You fell…</div>
 <div id="stick"><div id="knob"></div></div><div class="tb"><b id="bJump">⤒</b><b id="bRoll">🌀</b><b id="bAtk">⚔️</b></div>
