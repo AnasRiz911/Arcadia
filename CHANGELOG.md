@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+- **Automatic level up:** in every game, clearing a level now starts the next one after a short countdown. You can still replay or pick any level.
+- **Tic Tac Toe grows:** the board gets bigger every 3 levels (3×3, 4×4, 5×5, up to 10×10). Or tap a grid size to jump to it. Get 3 in a row on 3×3, 4 on 4×4 to 6×6, and 5 from 7×7.
+
 ## 0.5.0
 - **Arcadia Wilds city update:** a city with traffic, pedestrians, a park, hospital and police station, highways and a mountain road, an airport and a military base.
 - Drive cars and tanks, fly helicopters and planes, and use a pistol, rifle or rocket launcher.

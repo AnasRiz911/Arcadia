@@ -1,17 +1,28 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Tic Tac Toe</title><link rel="stylesheet" href="common.css">
-<style>#b{--s:min(86vw,54vh,380px);width:var(--s);height:var(--s);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:10px}
-.q{background:var(--card);border-radius:20px;border:0;font-size:calc(var(--s)/4);font-weight:800;color:var(--accent);transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
-.q:active{transform:scale(.92)}.q.o{color:#fff}.q.w{background:var(--tonal)}</style></head><body>
+<style>#b{--s:min(90vw,52vh,420px);--n:3;width:var(--s);height:var(--s);display:grid;grid-template:repeat(var(--n),minmax(0,1fr))/repeat(var(--n),minmax(0,1fr));gap:calc(var(--s)/var(--n)/12)}
+.q{background:var(--card);border-radius:calc(var(--s)/var(--n)/6);border:0;padding:0;min-width:0;min-height:0;font-size:calc(var(--s)/var(--n)*.6);line-height:1;font-weight:800;color:var(--accent);transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+.q:active{transform:scale(.92)}.q.o{color:#fff}.q.w{background:var(--tonal)}
+#gs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:420px}#gs button{border:0;border-radius:999px;padding:6px 11px;background:var(--card);color:#fff;font-weight:700}#gs button.on{background:var(--accent);color:#1f1f1f}</style></head><body>
 <h1>Tic Tac Toe</h1><div class="bar"><div class="pill"><small>YOU</small><span id="w">0</span></div><div class="pill"><small>DRAWS</small><span id="d">0</span></div><div class="pill"><small>AI</small><span id="a">0</span></div></div>
-<div id="b"></div><button class="btn" onclick="init()">New round</button>
+<div id="gs"></div><div id="b"></div><button class="btn" onclick="init()">New round</button>
 <script src="common.js"></script><script>
-let g,sc=store.get('ttt',{w:0,d:0,a:0}),end,mist=0;const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-const win=(b)=>{for(const l of L)if(b[l[0]]&&b[l[0]]==b[l[1]]&&b[l[1]]==b[l[2]])return l;return null};
+const MAX=10,sizeOf=l=>Math.min(MAX,3+((l-1)/3|0)),need=n=>n==3?3:n<7?4:5;
+let g,sc=store.get('ttt',{w:0,d:0,a:0}),end,mist=0,N=3,K=3,L=[],drawOk=false;
+function lines(){L=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){const er=r+dr*(K-1),ec=c+dc*(K-1);if(er<N&&ec>=0&&ec<N)L.push(Array.from({length:K},(_,i)=>(r+dr*i)*N+c+dc*i))}}
+const win=b=>L.find(l=>b[l[0]]&&l.every(i=>b[i]==b[l[0]]))||null;
 function mm(b,p){const w=win(b);if(w)return{s:b[w[0]]=='O'?1:-1};if(b.every(Boolean))return{s:0};let best=null;
-for(let i=0;i<9;i++)if(!b[i]){b[i]=p;const r=mm(b,p=='O'?'X':'O');b[i]='';const s=r.s;if(best===null||(p=='O'?s>best.s:s<best.s))best={s,i}}return best}
+for(let i=0;i<9;i++)if(!b[i]){b[i]=p;const r=mm(b,p=='O'?'X':'O');b[i]='';if(best===null||(p=='O'?r.s>best.s:r.s<best.s))best={s:r.s,i}}return best}
+const empties=()=>g.map((v,i)=>v?-1:i).filter(i=>i>=0);
+/* bigger boards: score each cell by the lines it extends (win) or cuts off (block) */
+function smart(){const score=Array(N*N).fill(0);for(const l of L){let o=0,x=0;for(const i of l){if(g[i]=='O')o++;else if(g[i]=='X')x++}if(o&&x)continue;const v=o==K-1?1e7:x==K-1?1e6:o?12**o:x?10**x:1;for(const i of l)if(!g[i])score[i]+=v}
+const e=empties(),top=Math.max(...e.map(i=>score[i])),c=e.filter(i=>score[i]==top);return c[Math.random()*c.length|0]}
 function draw(){const B=document.getElementById('b');B.innerHTML='';const w=win(g);g.forEach((v,i)=>{const q=document.createElement('button');q.className='q'+(v=='O'?' o':'')+(w&&w.includes(i)?' w':'');q.textContent=v;q.onclick=()=>play(i);B.appendChild(q)});
 for(const k of['w','d','a'])document.getElementById(k).textContent=sc[k]}
-function fin(){const w=win(g);if(w){end=1;const who=g[w[0]];sc[who=='X'?'w':'a']++;if(who=='X')setTimeout(()=>LV.pass('You beat the AI'),600)}else if(g.every(Boolean)){end=1;sc.d++;if(LV.n>=8)setTimeout(()=>LV.pass('You held the perfect AI to a draw'),600)}if(end){store.set('ttt',sc);buzz(40)}}
-function play(i){if(end||g[i])return;g[i]='X';buzz(8);beep(500,.05);fin();if(!end){let m=mm(g,'O');if(Math.random()<mist){const e=g.map((v,i)=>v?-1:i).filter(i=>i>=0);m={i:e[Math.random()*e.length|0]}}if(m&&m.i!==undefined){g[m.i]='O';beep(350,.05);fin()}}draw()}
-function init(){g=Array(9).fill('');end=0;mist=Math.max(0,.75-.11*(LV.n-1));LV.goal(LV.n<8?'Beat the AI':'Hold a draw');if(LV.n>=8){const m=mm(g,'O');g[m.i]='O'}draw()}LV.setup('tictactoe',init,'Tic Tac Toe');
+function fin(){const w=win(g);if(w){end=1;const who=g[w[0]];sc[who=='X'?'w':'a']++;if(who=='X')LV.pass('You beat the AI on '+N+'×'+N)}else if(g.every(Boolean)){end=1;sc.d++;if(drawOk)LV.pass('You held the AI to a draw on '+N+'×'+N)}if(end){store.set('ttt',sc);buzz(40)}}
+function play(i){if(end||g[i])return;g[i]='X';buzz(8);beep(500,.05);fin();if(!end){const e=empties();const m=Math.random()<mist?e[Math.random()*e.length|0]:N==3?mm(g,'O').i:smart();g[m]='O';beep(350,.05);fin()}draw()}
+function init(){LV.stop();N=sizeOf(LV.n);K=need(N);lines();const step=(LV.n-1)%3;mist=LV.n>24?0:(N==3?[.65,.45,.25]:[.35,.2,.08])[step];drawOk=N==4||step==2||LV.n>24;
+g=Array(N*N).fill('');end=0;document.getElementById('b').style.setProperty('--n',N);LV.goal(K+' in a row'+(drawOk?' or draw':''));
+document.querySelectorAll('#gs button').forEach(b=>b.classList.toggle('on',+b.dataset.s==N));draw()}
+for(let s=3;s<=MAX;s++){const b=document.createElement('button');b.textContent=s+'×'+s;b.dataset.s=s;b.onclick=()=>LV.begin((s-3)*3+1);document.getElementById('gs').appendChild(b)}
+LV.setup('tictactoe',init,'Tic Tac Toe');
 </script></body></html>
