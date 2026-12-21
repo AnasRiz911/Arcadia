@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 - New game: **Arcadia Wilds**, a 3D open-world adventure. A large island with day and night, forests, mountains and coast. Fight wolves, bandits and brutes with a 3-hit sword combo and a roll, level up, and restore 7 crystal shards guarded by enemies. Keyboard and mouse or touch controls, graphics quality setting, automatic resolution scaling, saved progress (12 games in total).
 
 ## 0.2.1
