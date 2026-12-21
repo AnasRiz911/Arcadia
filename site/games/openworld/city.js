@@ -185,7 +185,9 @@
     B(g, 0.7, 0.8, 0.4, c, 0, 1.15, 0); B(g, 0.4, 0.4, 0.4, 0xe3b48c, 0, 1.76, 0); B(g, 0.46, 0.15, 0.46, kind === 'ped' ? 0x4a2f1b : c, 0, 2.0, 0);
     for (const s of [-0.18, 0.18]) { const p = new THREE.Group(); p.position.set(s, 0.8, 0); B(p, 0.26, 0.8, 0.28, 0x2c2c34, 0, -0.4, 0); g.add(p); legs.push(p); }
     if (kind !== 'ped') B(g, 0.14, 0.14, 0.9, 0x15151a, 0.44, 1.25, 0.4);
-    { const m = G.model('npc' + ((Math.random() * 6) | 0), 1.9); g.clear(); g.add(m.g); legs.length = 0; legs.push(...m.legs); }
+    { const pick = a => a[(Math.random() * a.length) | 0], skin = pick([0xe3b48c, 0xc68e66, 0x8d5a3b, 0xf0c8a4]);
+      const m = G.human({ top: kind === 'ped' || kind === 'thug' ? pick(SHIRTS) : c, pants: kind === 'soldier' ? 0x434d27 : pick([0x2c2c34, 0x34496b, 0x5a5148]), skin, hair: kind === 'soldier' ? 0x465226 : kind === 'cop' ? 0x14265c : pick([0x1c130d, 0x4a2f1b, 0xb58a4a, 0x55555a]), shoe: 0x17171a, swing: true });
+      g.clear(); g.add(m.g); legs.length = 0; legs.push(...m.legs); if (kind === 'cop' || kind === 'soldier') B(m.arms[1], 0.07, 0.34, 0.11, 0x101014, 0, -0.68, 0.05); }
     const u = { kind, g, legs, pos: new V3(x, ground(x, z), z), hp: kind === 'soldier' ? 90 : kind === 'cop' ? 60 : 30, face: 0, cd: rand(0.5, 2), flee: 0, dead: 0, ph: rand(0, 9), t: rand(0, 4) };
     G.smooth(g); g.position.copy(u.pos); S.add(g); units.push(u); return u;
   }
@@ -218,7 +220,7 @@
     if (u.fight && !u.dead) return brawl(u, dt);
     if (u.dead) { u.dead -= dt; u.g.rotation.x = Math.max(-1.55, u.g.rotation.x - dt * 6); if (u.dead <= 0) { S.remove(u.g); units.splice(units.indexOf(u), 1); if (u.kind === 'ped') ped(); } return; }
     const dx = P.pos.x - u.pos.x, dz = P.pos.z - u.pos.z, d = Math.hypot(dx, dz) || 1; let sp = 0;
-    u.g.visible = d < 170; if (d > 170 && u.kind === 'ped') return;
+    u.g.visible = d < 100; if (d > 170 && u.kind === 'ped') return;
     if (u.kind === 'ped') {
       if (u.flee > 0) { u.flee -= dt; sp = 6; u.face = Math.atan2(-dx, -dz); u.pos.x += Math.sin(u.face) * sp * dt; u.pos.z += Math.cos(u.face) * sp * dt; }
       else { u.t = (u.t + dt * 0.05) % 4; const [x, z, f] = loopPoint(u.t, u.block[0], u.block[1], 13, 13), k = Math.min(1, dt * 2); u.pos.x += (x - u.pos.x) * k; u.pos.z += (z - u.pos.z) * k; u.face = f; sp = 1.5; }

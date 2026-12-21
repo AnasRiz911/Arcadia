@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0
+- Fixed invisible Play and Resume buttons in the Android app.
+- **Arcadia Wilds:** opens full screen in landscape. New jointed player and people with a proper running motion.
+
 ## 0.15.0
 - **Arcadia Wilds:** removed wolves, bandits, brutes, crystal shards, light beams and air raids.
 

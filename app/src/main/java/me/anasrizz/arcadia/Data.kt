@@ -38,7 +38,7 @@ val GAMES = listOf(
 )
 
 class Accent(val name: String, val primary: Color, val container: Color) {
-    val hex get() = "%23%06X".format(primary.value.shr(32).toInt() and 0xFFFFFF)
+    val hex get() = "%%23%06X".format(primary.value.shr(32).toInt() and 0xFFFFFF)
 }
 val ACCENTS = listOf(
     Accent("Coral", Color(0xFFFFB4AB), Color(0xFF3B2B2D)), Accent("Sky", Color(0xFF9ECAFF), Color(0xFF1F2F3F)),

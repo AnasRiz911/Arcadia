@@ -1,5 +1,5 @@
 const P=new URLSearchParams(location.search);
-if(P.get('accent'))document.documentElement.style.setProperty('--accent',P.get('accent'));
+if(/^#[0-9a-f]{6}$/i.test(P.get('accent')))document.documentElement.style.setProperty('--accent',P.get('accent'));
 const SOUND=P.get('sound')!=='0', HAPTIC=P.get('haptic')!=='0';
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('arcadia.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('arcadia.'+k,JSON.stringify(v))}catch(e){}}};
 function buzz(ms){if(HAPTIC&&navigator.vibrate)navigator.vibrate(ms||10)}

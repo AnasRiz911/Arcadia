@@ -117,3 +117,28 @@ G.palm = function () {
   }
   return { geo: T.mergeGeometries([T.mergeGeometries(trunk), T.mergeGeometries(leaves)], true), mats: [new T.MeshStandardMaterial({ color: 0x8a7258, roughness: 1 }), new T.MeshLambertMaterial({ color: 0x4f8a32, side: T.DoubleSide, emissive: 0x14220a })] };
 };
+
+/* jointed people: hips, knees, shoulders and elbows */
+(function () {
+  const T = THREE, geos = {}, mats = {};
+  const mat = c => mats[c] || (mats[c] = new T.MeshStandardMaterial({ color: c, roughness: 0.82 }));
+  const cap = (r, len) => geos[r + '_' + len] || (geos[r + '_' + len] = new T.CapsuleGeometry(r, len, 5, 12).translate(0, -len / 2, 0));
+  G.human = function (o) {
+    const g = new T.Group();
+    const add = (p, geo, c, x, y, z, sx, sy, sz) => { const m = new T.Mesh(geo, mat(c)); m.position.set(x, y, z); m.scale.set(sx || 1, sy || 1, sz || 1); m.castShadow = true; p.add(m); return m; };
+    const joint = (p, x, y, z) => { const j = new T.Group(); j.position.set(x, y, z); p.add(j); return j; };
+    const ball = geos.ball || (geos.ball = new T.SphereGeometry(1, 20, 14));
+    add(g, cap(0.2, 0.36), o.top, 0, 1.52, 0, 1.18, 1, 0.72); add(g, ball, o.pants, 0, 0.99, 0, 0.21, 0.13, 0.15);
+    add(g, cap(0.065, 0.06), o.skin, 0, 1.7, 0); add(g, ball, o.skin, 0, 1.82, 0, 0.125, 0.15, 0.135); add(g, ball, o.hair, 0, 1.875, -0.02, 0.137, 0.115, 0.148);
+    const legs = [], arms = [];
+    for (const s of [-1, 1]) {
+      const hip = joint(g, s * 0.11, 0.98, 0); add(hip, cap(0.095, 0.36), o.pants, 0, -0.03, 0);
+      const knee = joint(hip, 0, -0.47, 0), shin = add(knee, cap(0.075, 0.36), o.pants, 0, 0, 0); add(knee, ball, o.shoe, 0, -0.45, 0.06, 0.085, 0.065, 0.16);
+      const arm = joint(g, s * 0.3, 1.52, 0); add(arm, cap(0.07, 0.24), o.top, 0, 0, 0);
+      const elbow = joint(arm, 0, -0.31, 0); add(elbow, cap(0.055, 0.24), o.skin, 0, 0, 0); add(elbow, ball, o.skin, 0, -0.33, 0, 0.055, 0.075, 0.055);
+      shin.onBeforeRender = () => { const a = hip.rotation.x; knee.rotation.x = Math.max(0, a) * 1.25 + Math.abs(a) * 0.2; if (o.swing) arm.rotation.x = -a * 0.8; elbow.rotation.x = -0.18 - Math.abs(arm.rotation.x) * 0.9; };
+      legs.push(hip); arms.push(arm);
+    }
+    return { g, legs, arms };
+  };
+})();

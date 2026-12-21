@@ -30,6 +30,10 @@ class GameActivity : ComponentActivity() {
         window.navigationBarColor = Color.TRANSPARENT
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false }
 
+        if (id == "openworld") {
+            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            WindowCompat.getInsetsController(window, window.decorView).apply { systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; hide(WindowInsetsCompat.Type.systemBars()) }
+        }
         val root = FrameLayout(this).apply { setBackgroundColor(0xFF141318.toInt()) }
         val accent = ACCENTS[Prefs.accent.coerceIn(0, ACCENTS.lastIndex)].hex
         val w = WebView(this).apply {
@@ -49,7 +53,7 @@ class GameActivity : ComponentActivity() {
             setImageResource(R.drawable.ic_back); setBackgroundResource(R.drawable.bg_round); contentDescription = "Back to games"
             setOnClickListener { finish() }
         }
-        root.addView(back, FrameLayout.LayoutParams((44 * d).toInt(), (44 * d).toInt(), Gravity.TOP or Gravity.START).apply { setMargins((12 * d).toInt(), (12 * d).toInt(), 0, 0) })
+        root.addView(back, FrameLayout.LayoutParams((44 * d).toInt(), (44 * d).toInt(), Gravity.TOP or Gravity.START).apply { setMargins(((if (id == "openworld") 168 else 12) * d).toInt(), (12 * d).toInt(), 0, 0) })
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, i ->
             val b = i.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(b.left, b.top, b.right, b.bottom)
