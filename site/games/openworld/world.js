@@ -16,6 +16,7 @@
     const m = moistAt(x, z), f = forestAt(x, z);
     o.copy(cGrassB).lerp(cGrassA, m).lerp(cForest, f * 0.7).multiplyScalar(0.86 + n * 0.28);
     o.lerp(cSand, 1 - smooth(1.4, 3.4, h + (n - 0.5) * 1.6));
+    o.lerp(cWet, smooth(0.45, 0.75, noise2(x * 0.025 + 31, z * 0.025) * 0.5 + 0.5) * 0.55);
     o.lerp(cWet, smooth(0.9, -0.1, h) * 0.8);
     o.lerp(cFoam, smooth(0.45, 0.0, h) * 0.55 * (0.3 + n));
     o.lerp(n > 0.5 ? cRock : cRock2, smooth(0.5, 0.95, sl));

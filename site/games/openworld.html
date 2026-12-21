@@ -70,5 +70,8 @@ function go(fresh){started=true;G.level=LV.n;document.getElementById('play').tex
 LV.setup('openworld',()=>{store.set('wildsLv',LV.n);if(started){store.set('wilds',{});store.set('wildsAuto',1);location.reload();return}go(true)},'Arcadia Wilds',{pill:false,manual:true});LV.n=myLv;
 document.getElementById('lvl2').onclick=()=>{if(!started)LV.pick(false)};
 document.getElementById('play').onclick=()=>{if(started)return G.test.setPaused(false);go(false)};if(false){setTimeout(()=>{try{G.start(Q,false)}catch(e){document.getElementById('play').textContent='This device could not start 3D';console.error(e)}},60)};
+const card=document.querySelector('#menu .card'),row=document.getElementById('play').parentNode;card.querySelector('h1').after(row);row.style.cssText='position:sticky;top:-22px;z-index:2;background:var(--card);padding:6px 0';
+const god=document.createElement('button');row.appendChild(god);G.god=!!store.get('wildsGod',0);const gl=()=>{god.textContent='Invincible: '+(G.god?'on':'off');god.classList.toggle('on',G.god)};god.onclick=()=>{G.god=!G.god;store.set('wildsGod',G.god?1:0);gl()};gl();
+if(sv.lvl)document.getElementById('play').textContent='Resume';
 document.getElementById('fresh').onclick=()=>{if(started)return;go(true)};if(store.get('wildsAuto',0)){store.set('wildsAuto',0);setTimeout(()=>document.getElementById('play').click(),100)}
 </script></body></html>

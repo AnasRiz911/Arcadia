@@ -75,3 +75,33 @@
     p.needsUpdate = true; car.body.geometry.computeVertexNormals();
   };
 })();
+
+/* aircraft and tank */
+G.makeCraft = function (type, color, envMap) {
+  const T = THREE, g = new T.Group(), spin = [];
+  const m = (c, metal, rough) => new T.MeshStandardMaterial({ color: c, metalness: metal, roughness: rough, envMap });
+  const body = m(color, 0.5, 0.35), dark = m(0x15171a, 0.4, 0.6), glass = m(0x10263a, 1, 0.05), steel = m(0xc3c8cf, 1, 0.25);
+  const add = (geo, mat, x, y, z, p) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; (p || g).add(o); return o; };
+  const oval = (a, b, c, mat, x, y, z) => add(new T.SphereGeometry(1, 28, 18), mat, x, y, z).scale.set(a, b, c);
+  const cyl = (r1, r2, len, mat, x, y, z, p) => add(new T.CylinderGeometry(r1, r2, len, 20).rotateX(Math.PI / 2), mat, x, y, z, p);
+  const slab = (pts, t, mat, y, p) => { const s = new T.Shape(pts.map(([x, z]) => new T.Vector2(x, z))); return add(new T.ExtrudeGeometry(s, { depth: t, bevelSize: 0.06, bevelThickness: 0.05 }).rotateX(Math.PI / 2), mat, 0, y, 0, p); };
+  let turret;
+  if (type === 'tank') {
+    slab([[-1.4, -2.6], [1.4, -2.6], [1.5, 1.8], [0.9, 2.8], [-0.9, 2.8], [-1.5, 1.8]], 0.65, body, 1.45);
+    for (const s of [-1.55, 1.55]) { add(new T.BoxGeometry(0.6, 0.18, 5.2), dark, s, 1.05, 0); add(new T.BoxGeometry(0.6, 0.14, 4.8), dark, s, 0.08, 0); for (let i = -3; i <= 3; i++) add(new T.CylinderGeometry(0.47, 0.47, 0.55, 18).rotateZ(Math.PI / 2), i % 2 ? dark : body, s, 0.55, i * 0.78); }
+    turret = new T.Group(); turret.position.y = 1.75; g.add(turret);
+    add(new T.CylinderGeometry(0.95, 1.3, 0.65, 8), body, 0, 0, -0.3, turret); cyl(0.13, 0.17, 3.8, body, 0, 0.02, 2.4, turret); cyl(0.22, 0.22, 0.45, dark, 0, 0.02, 4.3, turret); add(new T.CylinderGeometry(0.32, 0.36, 0.25, 14), dark, -0.3, 0.45, -0.5, turret);
+  } else if (type === 'heli') {
+    oval(1.15, 1.1, 2.1, body, 0, 1.6, 0); oval(0.98, 0.85, 1.2, glass, 0, 1.72, 1.15); cyl(0.42, 0.14, 4.6, body, 0, 1.9, -3.7);
+    slab([[-0.06, -5.4], [0.06, -5.4], [0.06, -6.2], [-0.06, -6.2]], 1.6, body, 3); slab([[-1.3, -4.9], [1.3, -4.9], [1.1, -5.5], [-1.1, -5.5]], 0.07, body, 1.95);
+    for (const s of [-1, 1]) { cyl(0.09, 0.09, 3.8, dark, s, 0.2, 0.2); for (const z of [-0.7, 0.9]) add(new T.CylinderGeometry(0.06, 0.06, 1, 8), dark, s * 0.85, 0.65, z).rotation.z = s * 0.35; }
+    add(new T.CylinderGeometry(0.14, 0.2, 0.5, 12), dark, 0, 2.75, 0); const r = new T.Group(); r.position.y = 3; g.add(r); spin.push(r);
+    for (let i = 0; i < 4; i++) add(new T.BoxGeometry(4.8, 0.04, 0.3).translate(2.4, 0, 0), dark, 0, 0, 0, r).rotation.y = i * Math.PI / 2;
+  } else {
+    cyl(0.85, 0.35, 8.6, body, 0, 1.8, -0.5); oval(0.85, 0.85, 1.3, body, 0, 1.8, 3.8); oval(0.55, 0.5, 1.3, glass, 0, 2.45, 2);
+    for (const s of [-1, 1]) { slab([[0, 1.5], [s * 6.5, 0], [s * 6.5, -0.9], [0, -0.8]], 0.14, body, 1.7); slab([[0, -3.3], [s * 2.6, -4.3], [s * 2.6, -4.8], [0, -4.5]], 0.1, body, 2); cyl(0.36, 0.28, 1.6, steel, s * 2.6, 1.3, 0.5); cyl(0.14, 0.14, 0.9, dark, s * 1.1, 0.5, 1); }
+    add(new T.ExtrudeGeometry(new T.Shape([[-4.7, 0], [-3.1, 0], [-4.3, 2], [-4.9, 2]].map(p => new T.Vector2(...p))), { depth: 0.12, bevelEnabled: false }).rotateY(-Math.PI / 2), m(0xc62f28, 0.5, 0.35), 0.06, 2.3, 0);
+    cyl(0.14, 0.14, 0.9, dark, 0, 0.5, 3.4);
+  }
+  return { g, spin, turret };
+};

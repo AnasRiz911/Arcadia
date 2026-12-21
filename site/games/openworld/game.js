@@ -160,7 +160,7 @@
 
   /* ---------- player ---------- */
   function hurtPlayer(d, nx, nz) {
-    if (P.dead || P.inv > 0) return; P.hp -= d; P.inv = 0.45; P.regenT = 6; hurtT = 0.35; shake = 0.3; P.vx += nx * 7; P.vz += nz * 7; burst(P.pos.clone().setY(P.pos.y + 1.2), 12, 1, 0.2, 0.2, 6); beep(110, 0.12); buzz(40);
+    if (G.god || P.dead || P.inv > 0) return; P.hp -= d; P.inv = 0.45; P.regenT = 6; hurtT = 0.35; shake = 0.3; P.vx += nx * 7; P.vz += nz * 7; burst(P.pos.clone().setY(P.pos.y + 1.2), 12, 1, 0.2, 0.2, 6); beep(110, 0.12); buzz(40);
     if (P.hp <= 0) { P.hp = 0; P.dead = true; P.deadT = 3.2; P.gold = Math.floor(P.gold * 0.75); $('dead').classList.add('on'); }
   }
   function respawn() { P.dead = false; P.hp = P.maxHp; P.st = P.maxSt; P.pos.set(0, terrainH(0, 0), 0); P.vx = P.vz = P.vy = 0; for (const e of [...ents]) if (e.guard < 0) removeEnemy(e); $('dead').classList.remove('on'); G.city.respawn(); }
@@ -248,7 +248,7 @@
 
   /* ---------- save ---------- */
   G.save = store.get('wilds', {});
-  function save() { store.set('wilds', { lvl: P.lvl, xp: P.xp, hp: P.maxHp, st: P.maxSt, gold: P.gold, kills: P.kills, shards: shards.map(s => s.got), time: G.time }); }
+  function save() { store.set('wilds', { lvl: P.lvl, xp: P.xp, hp: P.maxHp, st: P.maxSt, gold: P.gold, kills: P.kills, shards: shards.map(s => s.got), time: G.time, x: P.pos.x, z: P.pos.z }); }
 
   /* ---------- input ---------- */
   const keys = {};
@@ -292,8 +292,8 @@
       const s = G.save; if (fresh) { G.save = {}; store.set('wilds', {}); }
       G.initGfx($('c'), q); initParts(); buildHero(); placeShards(); buildMini(); bindInput();
       const s2 = G.save; if (s2.lvl) { P.lvl = s2.lvl; P.xp = s2.xp || 0; P.maxHp = 100 + 15 * (P.lvl - 1); P.maxSt = 100 + 6 * (P.lvl - 1); P.gold = s2.gold || 0; P.kills = s2.kills || 0; G.time = s2.time || 8.5; }
-      P.hp = P.maxHp; P.st = P.maxSt; P.pos.set(0, terrainH(0, 0), 0); cam.pos.set(0, 12, 8); addEventListener('resize', resize); resize();
-      G.city.init({ P, IN, cam, ents, msg, burst, beep, buzz, hurtPlayer, hurtEnemy, hero: () => hero.g, key: k => keys[k], shake: n => shake = Math.max(shake, n) }); G.world.update(0, 0, 1e6); running = true; requestAnimationFrame(frame);
+      P.hp = P.maxHp; P.st = P.maxSt; P.pos.set(0, terrainH(0, 0), 0); if (s2.x !== undefined) P.pos.set(s2.x, terrainH(s2.x, s2.z), s2.z); cam.pos.set(P.pos.x, P.pos.y + 12, P.pos.z + 8); addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); }); addEventListener('resize', resize); resize();
+      G.city.init({ P, IN, cam, ents, msg, burst, beep, buzz, hurtPlayer, hurtEnemy, hero: () => hero.g, key: k => keys[k], shake: n => shake = Math.max(shake, n) }); G.world.update(P.pos.x, P.pos.z, 1e6); running = true; requestAnimationFrame(frame);
     }
     setPaused(false); msg('Find the 7 crystal shards', 3.2);
   };

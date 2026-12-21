@@ -3,8 +3,8 @@
 const QUALITY = {
   low:   { R: 2, seg: 24, shadow: 0,    pr: 1.0,  grass: 0,   cells: 9,  bloom: false, aa: false, enemies: 12 },
   med:   { R: 2, seg: 32, shadow: 1024, pr: 1.75, grass: 220, cells: 11, bloom: false, aa: true, enemies: 18 },
-  high:  { R: 3, seg: 48, shadow: 2048, pr: 2.0, grass: 340, cells: 12, bloom: true,  aa: true,  enemies: 24 },
-  ultra: { R: 3, seg: 48, shadow: 2048, pr: 2.0,  grass: 440, cells: 14, bloom: true,  aa: true,  enemies: 30 },
+  high:  { R: 3, seg: 48, shadow: 2048, pr: 2.0, grass: 340, cells: 12, bloom: false,  aa: true,  enemies: 24 },
+  ultra: { R: 3, seg: 48, shadow: 2048, pr: 2.0,  grass: 440, cells: 14, bloom: false,  aa: true,  enemies: 30 },
 };
 G.QUALITY = QUALITY; G.CHUNK = 96; G.DAY_SECONDS = 420;
 G.uTime = { value: 0 };

@@ -131,6 +131,19 @@
       }
     }
     instances(rail, 0xb8bec6);
+    const flat = (geom, m, x, y, z) => { const o = new THREE.Mesh(geom.rotateX(-Math.PI / 2), m); o.position.set(x, y, z); o.receiveShadow = true; S.add(o); return o; };
+    const oak = G.trees().oak;
+    for (const [x, z] of G.RB) {
+      const k = Math.abs(x) === 58 ? 0.5 : 1, y = ground(x, z) + 0.36;
+      flat(new THREE.RingGeometry(9 * k, 24 * k, 64), asphalt(0x2b2e33), x, y, z); flat(new THREE.RingGeometry(16.3 * k, 16.7 * k, 64), M(0xffffff), x, y + 0.03, z); flat(new THREE.CircleGeometry(9 * k, 48), M(0x4f8f36), x, y + 0.1, z);
+      flat(new THREE.TorusGeometry(9 * k, 0.35, 8, 64), M(0xd9d5cc), x, y + 0.15, z);
+      const t = new THREE.Mesh(oak.geo, oak.mats); t.position.set(x, y, z); t.scale.setScalar(k + 0.3); t.castShadow = true; S.add(t);
+      boxes.push({ x, z, w: 6 * k, d: 6 * k, top: y + 6 });
+    }
+    const kerb = [], stop = [];
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const x = CITY.x - 140 + i * 40, z = CITY.z - 140 + j * 40; for (const s of [-15.2, 15.2]) kerb.push([x + s, z, 0.4, 0.35, 30.8, 0.2], [x, z + s, 30.8, 0.35, 0.4, 0.2]); }
+    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const x = CITY.x + i * 40, z = CITY.z + j * 40; stop.push([x - 2.2, z - 8.4, 4, 0.04, 0.5, 0.23], [x + 2.2, z + 8.4, 4, 0.04, 0.5, 0.23], [x - 8.4, z + 2.2, 0.5, 0.04, 4, 0.23], [x + 8.4, z - 2.2, 0.5, 0.04, 4, 0.23]); }
+    instances(kerb, 0xc4c0b8); instances(stop, 0xffffff);
     // airport
     ribbon([[330, -100], [330, 260]], 24, 0x3b3f45, 0.22); ribbon([[330, -90], [330, 250]], 0.8, 0xffffff, 0.3);
     building(372, 110, 24, 9, 40, 0xcdd6df); building(372, 40, 8, 24, 8, 0xb0bac4);
@@ -156,8 +169,21 @@
     return k === 0 ? [cx - hw + 2 * hw * f, cz - hd, Math.PI / 2] : k === 1 ? [cx + hw, cz - hd + 2 * hd * f, 0] : k === 2 ? [cx + hw - 2 * hw * f, cz + hd, -Math.PI / 2] : [cx - hw, cz + hd - 2 * hd * f, Math.PI];
   }
   function ped() { const bx = CITY.x - 140 + ((Math.random() * 8) | 0) * 40, bz = CITY.z - 140 + ((Math.random() * 8) | 0) * 40, u = person('ped', bx, bz); u.block = [bx, bz]; }
+  let eventT = 12;
+  function streetEvent() {
+    if (units.filter(u => u.fight && !u.dead).length > 3) return;
+    const P = A.P.pos, a = rand(0, TAU), x = P.x + Math.sin(a) * 24, z = P.z + Math.cos(a) * 24; if (terrainH(x, z) < 1) return;
+    const one = person('thug', x, z), mug = Math.random() < 0.5, two = person(mug ? 'ped' : 'thug', x + 1.6, z); one.post = two.post = true; one.fight = two; two.fight = one; two.victim = mug; one.life = two.life = 25;
+    A.msg(mug ? 'Mugging nearby. Stop the attacker' : 'Street fight nearby', 2.5);
+  }
+  function brawl(u, dt) {
+    const o = u.fight; u.life -= dt; if (u.life <= 0) { S.remove(u.g); units.splice(units.indexOf(u), 1); return; }
+    if (!o.dead && units.includes(o)) { u.face = Math.atan2(o.pos.x - u.pos.x, o.pos.z - u.pos.z); u.cd -= dt; if (u.cd <= 0 && !u.victim) { u.cd = rand(0.7, 1.4); u.lunge = 0.25; o.hp -= 4; A.burst(o.pos.clone().setY(o.pos.y + 1.4), 6, 0.6, 0, 0, 3); if (o.hp <= 0) o.dead = 3; } }
+    u.lunge = Math.max(0, (u.lunge || 0) - dt); const k = Math.sin(u.lunge * 12.5) * 0.5; u.g.position.set(u.pos.x + Math.sin(u.face) * k, u.pos.y, u.pos.z + Math.cos(u.face) * k); u.g.rotation.set(u.victim ? -0.15 : k * 0.4, u.face, 0, 'YXZ');
+  }
   function updUnit(u, dt) {
     const P = A.P;
+    if (u.fight && !u.dead) return brawl(u, dt);
     if (u.dead) { u.dead -= dt; u.g.rotation.x = Math.max(-1.55, u.g.rotation.x - dt * 6); if (u.dead <= 0) { S.remove(u.g); units.splice(units.indexOf(u), 1); if (u.kind === 'ped') ped(); } return; }
     const dx = P.pos.x - u.pos.x, dz = P.pos.z - u.pos.z, d = Math.hypot(dx, dz) || 1; let sp = 0;
     u.g.visible = d < 170; if (d > 170 && u.kind === 'ped') return;
@@ -190,6 +216,7 @@
   function hurtUnit(u, dmg) {
     if (u.dead) return; u.hp -= dmg; A.burst(u.pos.clone().setY(u.pos.y + 1.2), 22, 0.6, 0, 0, 5); splat(u.pos);
     for (const o of units) if (o.kind === 'ped' && near(o.pos, u.pos, 30)) o.flee = 6;
+    if (u.fight) { if (u.hp <= 0) { u.dead = 3; if (!u.victim) { A.P.gold += 50; A.msg('Attacker down. +50', 1.5); } } return; }
     crime(u.kind === 'soldier' ? 4 : u.kind === 'cop' ? Math.max(2, wanted + (u.hp <= 0 ? 1 : 0)) : 1);
     if (u.hp <= 0) { u.dead = 3; if (u.kind !== 'ped') A.P.gold += 15; }
   }
@@ -228,6 +255,8 @@
     if (type === 'car' || type === 'police' || type === 'ambulance') { const c = G.makeCar(color, envMap); g.clear(); g.add(c.g); v.wheels = c.wheels; v.car = c;
       if (type === 'police') v.lights = [B(g, 0.55, 0.18, 0.4, M(0xff2222, { emissive: 0xff0000 }), -0.35, 2.18, -0.4), B(g, 0.55, 0.18, 0.4, M(0x2244ff, { emissive: 0x0022ff }), 0.35, 2.18, -0.4)];
       if (type === 'ambulance') B(g, 1.5, 0.45, 1, 0xffffff, 0, 2.3, -0.6); }
+    if (type === 'tank' || type === 'heli' || type === 'plane') { const c = G.makeCraft(type, color, envMap); g.clear(); g.add(c.g); v.spin = c.spin; v.turret = c.turret; }
+    if (type === 'car') { const n = vehicle.n = (vehicle.n || 0) + 1, [sx, sy, sz] = [[1, 1, 1], [1.04, 0.84, 1.02], [1.06, 1.24, 0.96], [1.08, 1.45, 1.1]][n === 1 ? 1 : n % 4]; v.car.g.scale.set(sx, sy, sz); }
     g.position.copy(v.pos); g.rotation.y = v.face; S.add(g); cars.push(v); return v;
   }
   function fleet() {
@@ -254,7 +283,7 @@
   }
   function wreck(v, dmg) { v.hp -= dmg; if (v.hp > 0) return; S.remove(v.g); cars.splice(cars.indexOf(v), 1); crime(2); explode(v.pos.clone().setY(v.pos.y + 1), 6, 60, true); }
   function damage(d) {
-    if (A.P.dead) return;
+    if (A.P.dead || G.god) return;
     if (!veh) return A.hurtPlayer(d, 0, 0);
     veh.hp -= veh.type === 'tank' ? d * 0.3 : d;
     if (veh.hp <= 0) { const v = veh; leave(true); S.remove(v.g); cars.splice(cars.indexOf(v), 1); explode(v.pos.clone(), 7, 70, true); A.hurtPlayer(40, 0, 0); }
@@ -415,7 +444,7 @@
     for (const u of [...units]) updUnit(u, dt);
     for (const v of cars) {
       if (v.ai && v.ai.ring) {
-        const a = v.ai; a.t += a.dir * a.sp * dt / a.r; const x = Math.cos(a.t) * a.r, z = 150 + Math.sin(a.t) * a.r; v.pos.set(x, ground(x, z) + 0.3, z); v.face = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir); v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.sp / 0.46 * dt;
+        const a = v.ai; a.t += a.dir * a.sp * dt / a.r; const x = Math.cos(a.t) * a.r, z = 150 + Math.sin(a.t) * a.r; let px = x, pz = z; for (const [rx, rz] of G.RB) { const q = Math.hypot(x - rx, z - rz); if (q < 14) { const ux = x - rx, uz = z - rz, o = (ux * Math.cos(a.t) + uz * Math.sin(a.t)) || 1, s = Math.sign(o) * a.dir * a.dir, side = Math.sqrt(Math.max(0, 196 - q * q)) * (s || 1); px += Math.cos(a.t) * side; pz += Math.sin(a.t) * side; } } v.pos.set(px, ground(px, pz) + 0.4, pz); v.face = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir); v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.sp / 0.46 * dt;
       } else if (v.ai) {
         const a = v.ai, hx = Math.sin(v.face), hz = Math.cos(v.face), alongZ = Math.abs(hz) > 0.7, green = (G.uTime.value % 16 < 8) === alongZ;
         const along = alongZ ? (v.pos.z - CITY.z) * Math.sign(hz) : (v.pos.x - CITY.x) * Math.sign(hx), gap = ((-along % 40) + 40) % 40;
@@ -440,7 +469,7 @@
     }
     for (const { l, axis } of lamps) { const go = (G.uTime.value % 16 < 8) === !axis, c = go ? 0x22ff44 : 0xff2222; if (l.userData.c !== c) { l.userData.c = c; l.material = M(c, { emissive: c }); } }
     if (veh && Math.abs(veh.sp) > 6) for (const u of units) if (u.kind === 'ped' && near(u.pos, veh.pos, 12)) u.flee = 2;
-    threats(dt); effects(dt);
+    threats(dt); effects(dt); eventT -= dt; if (eventT <= 0) { eventT = rand(25, 45); streetEvent(); }
     const on = veh && veh.lightsOn; beam.intensity = on ? 260 : 0;
     if (on) { const x = Math.sin(veh.face), z = Math.cos(veh.face); beam.position.set(veh.pos.x + x * 2.4, veh.pos.y + 1.1, veh.pos.z + z * 2.4); beam.target.position.set(veh.pos.x + x * 18, veh.pos.y, veh.pos.z + z * 18); }
     for (const v of cars) if (v.car) { v.car.head.emissiveIntensity = v.lightsOn || (v.ai && night > 0.4) ? 3 : 0; const open = v.doorsOpen && Math.abs(v.sp) < 4; for (const o of v.car.doors) o.h.rotation.y = damp(o.h.rotation.y, open ? -o.s * 1.15 : 0, 7, dt); }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+- **Arcadia Wilds:** Resume button at the top of the menu that keeps your position, and an invincible mode.
+- Redesigned tank, helicopter and plane, more car shapes, roundabouts, kerbs and stop lines.
+- Rolling terrain with dirt patches, street fights and muggings. Removed the bloom glow.
+
 ## 0.12.0
 - **Arcadia Wilds visuals:** leafy trees, street and highway trees, textured ground, detailed buildings and rounder aircraft.
 - New cars with glossy paint, opening doors, headlights, brake lights, crash dents and engine smoke.

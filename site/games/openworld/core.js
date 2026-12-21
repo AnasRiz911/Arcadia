@@ -43,6 +43,8 @@ const ROADS = [
 const HIGHWAYS = [HW, [[0, 420], [0, 630]], [[330, 80], [480, 150]], [[-320, 120], [-480, 150]], [[60, -120], [0, -330]]];
 const STREETS = [...[-20, 30, 80].map(z => [[-105, z], [105, z]]), ...[-58, 58].map(x => [[x, -45], [x, 105]])];
 const SEGS = []; for (const [list, hw] of [[ROADS, 5], [HIGHWAYS, 10], [STREETS, 4.5]]) for (const r of list) for (let i = 1; i < r.length; i++) SEGS.push([...r[i - 1], ...r[i], hw]);
+const RB = [[0, 630], [480, 150], [-480, 150], [0, -330], [-58, 30], [58, 30]]; G.RB = RB;
+for (const [x, z] of RB) SEGS.push([x - 0.1, z, x + 0.1, z, Math.abs(x) === 58 ? 14 : 26]);
 /* distance from the nearest road edge */
 function roadD(x, z) { let m = 1e9; for (const [ax, az, bx, bz, w] of SEGS) { const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t) - w; if (d < m) m = d; } return m; }
 Object.assign(G, { ROADS, HIGHWAYS, roadD });
@@ -54,7 +56,7 @@ function terrainH(x, z) {
   const rid = 1 - Math.abs(fbm(wx * 0.0034 + 40, wz * 0.0034 - 11, 5));
   const mt = smooth(0.52, 0.76, fbm(wx * 0.0017 - 30, wz * 0.0017 + 44, 3) * 0.5 + 0.5) * smooth(0.3, 0.7, mask);
   h += mt * Math.pow(rid, 2.5) * 118;
-  h += fbm(x * 0.03, z * 0.03, 3) * 0.6 * mask;
+  h += fbm(x * 0.03, z * 0.03, 3) * 0.6 * mask + fbm(x * 0.012, z * 0.012, 3) * 4 * mask;
   const sp = smooth(140, 30, Math.hypot(x, z));              // a gentle meadow around the start
   h = lerp(h, 7 + fbm(x * 0.01, z * 0.01, 2) * 1.2, sp);
   for (const [cx, cz, hw, hd] of ZONES) { const d = Math.hypot(Math.max(Math.abs(x - cx) - hw, 0), Math.max(Math.abs(z - cz) - hd, 0)); if (d < 70) h = lerp(h, 7.5, smooth(70, 0, d)); }
