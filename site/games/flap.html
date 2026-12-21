@@ -4,18 +4,18 @@
 <canvas id="c" width="320" height="480"></canvas><div class="bar" style="font-size:.8rem;color:var(--muted)">Tap to flap</div>
 <div class="toast" id="t"><span id="tm"></span><button class="btn" onclick="init()">Play again</button></div>
 <script src="common.js"></script><script>
-const c=document.getElementById('c'),x=c.getContext('2d');let y,v,pipes,score,best=store.get('flap',0),run,f;const G=.38,J=-6.2,GAP=140;
+const c=document.getElementById('c'),x=c.getContext('2d');let y,v,pipes,score,best=store.get('flap',0),run,f;const G=.38,J=-6.2;let GAP=140,SPD=2.4,INT=90,GOALP=10;
 const acc=()=>getComputedStyle(document.documentElement).getPropertyValue('--accent');
-function init(){y=240;v=0;pipes=[];score=0;f=0;run=true;document.getElementById('t').classList.remove('show');hud();cancelAnimationFrame(raf);loop()}
-function hud(){document.getElementById('s').textContent=score;document.getElementById('h').textContent=best}
+function init(){GAP=Math.max(96,150-4*LV.n);SPD=Math.min(4.4,2.2+.12*LV.n);INT=Math.max(55,Math.round(92-2.5*LV.n));GOALP=Math.min(60,5+2*LV.n);y=240;v=0;pipes=[];score=0;f=0;run=true;document.getElementById('t').classList.remove('show');hud();cancelAnimationFrame(raf);loop()}
+function hud(){LV.goal(score+' / '+GOALP);document.getElementById('s').textContent=score;document.getElementById('h').textContent=best}
 function flap(){if(!run)return;v=J;buzz(8);beep(520,.05)}
-let raf;function loop(){if(!run)return;f++;v+=G;y+=v;if(f%90==1)pipes.push({x:330,t:70+Math.random()*(480-140-GAP),p:false});
-pipes.forEach(p=>p.x-=2.4);pipes=pipes.filter(p=>p.x>-60);
-for(const p of pipes){if(!p.p&&p.x+50<80){p.p=true;score++;if(score>best){best=score;store.set('flap',best)}beep(700,.05);hud()}
+let raf;function loop(){if(!run)return;f++;v+=G;y+=v;if(f%INT==1){const t0=70+Math.random()*(480-140-GAP);pipes.push({x:330,t:t0,b:t0,p:false,ph:Math.random()*6,amp:LV.n>=6?Math.min(55,(LV.n-5)*9):0})}
+pipes.forEach(p=>{p.x-=SPD;if(p.amp)p.t=Math.max(40,Math.min(480-40-GAP,p.b+Math.sin(f/30+p.ph)*p.amp))});pipes=pipes.filter(p=>p.x>-60);
+for(const p of pipes){if(!p.p&&p.x+50<80){p.p=true;score++;if(score>best){best=score;store.set('flap',best)}beep(700,.05);hud();if(score>=GOALP){run=false;draw();LV.pass('Passed '+GOALP+' pipes');return}}
 if(80+14>p.x&&80-14<p.x+50&&(y-14<p.t||y+14>p.t+GAP))return die()}
 if(y>480-14||y<-20)return die();draw();raf=requestAnimationFrame(loop)}
 function die(){run=false;buzz(60);beep(120,.3);draw();document.getElementById('tm').textContent='Game over · '+score;document.getElementById('t').classList.add('show')}
 function draw(){x.fillStyle='#1b2340';x.fillRect(0,0,320,480);x.fillStyle='#7BD88F';pipes.forEach(p=>{x.beginPath();x.roundRect(p.x,-10,50,p.t+10,10);x.roundRect(p.x,p.t+GAP,50,480,10);x.fill()});
 x.fillStyle=acc();x.beginPath();x.arc(80,y,14,0,7);x.fill();x.fillStyle='#141318';x.beginPath();x.arc(85,y-4,3,0,7);x.fill()}
-document.body.addEventListener('pointerdown',e=>{if(e.target.tagName!=='BUTTON')flap()});keys(()=>flap());addEventListener('keydown',e=>{if(e.key==' ')flap()});init();
+document.body.addEventListener('pointerdown',e=>{if(e.target.tagName!=='BUTTON')flap()});keys(()=>flap());addEventListener('keydown',e=>{if(e.key==' ')flap()});LV.setup('flap',init,'Flap');
 </script></body></html>

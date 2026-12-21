@@ -6,16 +6,16 @@
 <div id="b"></div><div class="mode"><button id="d" class="on" onclick="md(0)">⛏ Dig</button><button id="f" onclick="md(1)">🚩 Flag</button></div><button class="btn" onclick="init()">New game</button>
 <div class="toast" id="t"><span id="tm"></span><button class="btn" onclick="init()">Play again</button></div>
 <script src="common.js"></script><script>
-const N=9,M=10,CO=['','#9ECAFF','#7BD88F','#FFB4AB','#D0BCFF','#FFD966','#7fe','#fff','#aaa'];let g,flag=0,first,over,t0,best=store.get('mines',0),left;
+let N=9,M=10;const CO=['','#9ECAFF','#7BD88F','#FFB4AB','#D0BCFF','#FFD966','#7fe','#fff','#aaa'];let g,flag=0,first,over,t0,best=store.get('mines',0),left;
 function md(v){flag=v;d.classList.toggle('on',!v);f.classList.toggle('on',!!v)}
-function init(){g=Array.from({length:N*N},()=>({m:0,o:0,f:0,n:0}));first=true;over=false;left=M;t0=0;document.getElementById('t').classList.remove('show');draw()}
+function init(){N=Math.min(12,7+Math.floor((LV.n-1)/2));M=Math.round(N*N*(.11+.01*Math.min(LV.n,10)));document.getElementById('b').style.gridTemplate='repeat('+N+',1fr)/repeat('+N+',1fr)';LV.goal(N+'×'+N+' · '+M+' mines');g=Array.from({length:N*N},()=>({m:0,o:0,f:0,n:0}));first=true;over=false;left=M;t0=0;document.getElementById('t').classList.remove('show');draw()}
 function nb(i){const r=i/N|0,c=i%N,o=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const R=r+a,C=c+b;if(R>=0&&C>=0&&R<N&&C<N)o.push(R*N+C)}return o}
 function place(s){let k=0;while(k<M){const i=Math.random()*N*N|0;if(i==s||nb(s).includes(i)||g[i].m)continue;g[i].m=1;k++}g.forEach((q,i)=>q.n=nb(i).filter(j=>g[j].m).length)}
 function open(i){const q=g[i];if(q.o||q.f)return;q.o=1;if(!q.n&&!q.m)nb(i).forEach(open)}
 function tap(i){if(over)return;const q=g[i];if(flag){if(!q.o){q.f=!q.f;left+=q.f?-1:1;buzz(10)}draw();return}if(q.f||q.o)return;if(first){place(i);first=false;t0=Date.now()}
 if(q.m){over=true;g.forEach(z=>{if(z.m)z.o=1});buzz(80);beep(120,.3);draw();msg('Boom!');return}open(i);beep(500,.04);buzz(6);draw();
-if(g.every(z=>z.o||z.m)){over=true;const s=((Date.now()-t0)/1000|0);if(!best||s<best){best=s;store.set('mines',best)}draw();msg('Cleared in '+s+'s')}}
+if(g.every(z=>z.o||z.m)){over=true;const s=((Date.now()-t0)/1000|0);if(!best||s<best){best=s;store.set('mines',best)}draw();setTimeout(()=>LV.pass('Cleared '+N+'×'+N+' in '+s+'s'),400)}}
 function msg(s){document.getElementById('tm').textContent=s;setTimeout(()=>document.getElementById('t').classList.add('show'),400)}
 function draw(){const B=document.getElementById('b');B.innerHTML='';g.forEach((q,i)=>{const e=document.createElement('button');e.className='q'+(q.o?(q.m?' m':' r'):'');e.textContent=q.o?(q.m?'💣':(q.n||'')):(q.f?'🚩':'');if(q.o&&q.n)e.style.color=CO[q.n];e.onclick=()=>tap(i);B.appendChild(e)});document.getElementById('m').textContent=left;document.getElementById('h').textContent=best?best+'s':'-'}
-init();
+LV.setup('mines',init,'Minesweeper');
 </script></body></html>

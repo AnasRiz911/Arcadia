@@ -4,7 +4,7 @@
 <h1>Connect Four</h1><div class="bar"><div class="pill"><small>YOU</small><span id="w">0</span></div><div class="pill"><small>AI</small><span id="a">0</span></div></div>
 <div id="b"></div><button class="btn" onclick="init()">New round</button>
 <script src="common.js"></script><script>
-const R=6,C=7;let g,sc=store.get('c4',{w:0,a:0}),end,wl;
+const R=6,C=7;let g,sc=store.get('c4',{w:0,a:0}),end,wl,dep=1,rnd=.4;
 function win(b,p){for(let r=0;r<R;r++)for(let c=0;c<C;c++)for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){const cells=[];for(let k=0;k<4;k++){const rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>=R||cc<0||cc>=C||b[rr][cc]!==p)break;cells.push([rr,cc])}if(cells.length==4)return cells}return null}
 function drop(b,c,p){for(let r=R-1;r>=0;r--)if(!b[r][c]){b[r][c]=p;return r}return -1}
 function sco(b){let s=0;const w=[[0,1],[1,0],[1,1],[1,-1]];for(let r=0;r<R;r++)for(let c=0;c<C;c++)for(const[dr,dc]of w){let a=0,p=0;for(let k=0;k<4;k++){const rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>=R||cc<0||cc>=C){a=-9;break}if(b[rr][cc]==2)a++;else if(b[rr][cc]==1)p++}if(a>=0){if(p==0)s+=[0,1,4,30][a]||0;if(a==0)s-=[0,1,4,40][p]||0}}for(let r=0;r<R;r++)if(b[r][3]==2)s+=3;return s}
@@ -12,7 +12,7 @@ function mm(b,d,al,be,max){if(win(b,2))return[1e5+d,-1];if(win(b,1))return[-1e5-
 for(const c of ord){if(b[0][c])continue;const r=drop(b,c,max?2:1);const v=mm(b,d-1,al,be,!max)[0];b[r][c]=0;if(max?v>best:v<best){best=v;bc=c}if(max)al=Math.max(al,v);else be=Math.min(be,v);if(al>=be)break}return[best,bc]}
 function draw(){const B=document.getElementById('b');B.innerHTML='';for(let r=0;r<R;r++)for(let c=0;c<C;c++){const q=document.createElement('div');q.className='q'+(g[r][c]==1?' p':g[r][c]==2?' a':'')+(wl&&wl.some(([a,b])=>a==r&&b==c)?' w':'');q.onclick=()=>play(c);B.appendChild(q)}
 document.getElementById('w').textContent=sc.w;document.getElementById('a').textContent=sc.a}
-function fin(p){const w=win(g,p);if(w){wl=w;end=1;sc[p==1?'w':'a']++;store.set('c4',sc);buzz(40)}else if(g[0].every(Boolean))end=1}
-function play(c){if(end||g[0][c])return;drop(g,c,1);buzz(8);beep(500,.05);fin(1);draw();if(end)return;setTimeout(()=>{const[,ai]=mm(g,5,-1e9,1e9,true);if(ai>=0){drop(g,ai,2);beep(350,.05);fin(2)}draw()},200)}
-function init(){g=Array.from({length:R},()=>Array(C).fill(0));end=0;wl=null;draw()}init();
+function fin(p){const w=win(g,p);if(w){wl=w;end=1;sc[p==1?'w':'a']++;store.set('c4',sc);buzz(40);if(p==1)setTimeout(()=>LV.pass('You beat the AI'),700)}else if(g[0].every(Boolean))end=1}
+function play(c){if(end||g[0][c])return;drop(g,c,1);buzz(8);beep(500,.05);fin(1);draw();if(end)return;setTimeout(()=>{let[,ai]=mm(g,dep,-1e9,1e9,true);if(Math.random()<rnd){const L=[];for(let k=0;k<C;k++)if(!g[0][k])L.push(k);if(L.length)ai=L[Math.random()*L.length|0]}if(ai>=0){drop(g,ai,2);beep(350,.05);fin(2)}draw()},200)}
+function init(){g=Array.from({length:R},()=>Array(C).fill(0));end=0;wl=null;dep=[1,2,3,4,5,5,6,6,7][Math.min(LV.n,9)-1];rnd=Math.max(0,.45-.1*(LV.n-1));LV.goal('Beat the AI · skill '+Math.min(LV.n,9)+'/9');if(LV.n>=8)drop(g,3,2);draw()}LV.setup('connect4',init,'Connect Four');
 </script></body></html>

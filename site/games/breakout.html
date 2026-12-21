@@ -4,20 +4,20 @@
 <canvas id="c" width="320" height="400"></canvas><div class="bar" style="font-size:.8rem;color:var(--muted)">Drag to move the paddle</div>
 <div class="toast" id="t"><span id="tm"></span><button class="btn" onclick="init()">Play again</button></div>
 <script src="common.js"></script><script>
-const c=document.getElementById('c'),x=c.getContext('2d');let px,bx,by,vx,vy,br,score,lives,run,best=store.get('breakout',0),raf;const PW=64;
+const c=document.getElementById('c'),x=c.getContext('2d');let px,bx,by,vx,vy,br,score,lives,run,best=store.get('breakout',0),raf;let PW=64,SP=4;
 const acc=()=>getComputedStyle(document.documentElement).getPropertyValue('--accent');
-function init(){px=128;br=[];for(let r=0;r<5;r++)for(let k=0;k<8;k++)br.push({x:k*40+4,y:r*18+30,a:1,h:r});score=0;lives=3;run=true;serve();document.getElementById('t').classList.remove('show');hud();cancelAnimationFrame(raf);loop()}
-function serve(){bx=160;by=330;const a=-Math.PI/2+(Math.random()-.5);vx=4*Math.cos(a);vy=4*Math.sin(a)}
-function hud(){s.textContent=score;l.textContent=lives;h.textContent=best}
+function init(){PW=Math.max(38,Math.round(72-2.5*LV.n));SP=Math.min(7.5,3.4+.28*LV.n);px=160-PW/2;br=[];const rows=Math.min(8,4+Math.floor(LV.n/2)),tough=Math.min(rows,Math.floor(LV.n/2));for(let r=0;r<rows;r++)for(let k=0;k<8;k++)br.push({x:k*40+4,y:r*18+30,a:1,h:r,hp:r<tough?(LV.n<6?2:3):1});score=0;lives=LV.n>=9?2:3;run=true;serve();document.getElementById('t').classList.remove('show');hud();cancelAnimationFrame(raf);loop()}
+function serve(){bx=160;by=330;const a=-Math.PI/2+(Math.random()-.5);vx=SP*Math.cos(a);vy=SP*Math.sin(a)}
+function hud(){LV.goal(br.filter(b=>b.a).length+' bricks');s.textContent=score;l.textContent=lives;h.textContent=best}
 function loop(){if(!run)return;bx+=vx;by+=vy;if(bx<6||bx>314)vx=-vx;if(by<6)vy=Math.abs(vy);
 if(by>382&&by<396&&bx>px&&bx<px+PW&&vy>0){vy=-Math.abs(vy);vx=((bx-px)/PW-.5)*8;beep(400,.04);buzz(6)}
-for(const b of br)if(b.a&&bx>b.x&&bx<b.x+36&&by>b.y&&by<b.y+14){b.a=0;vy=-vy;score+=10;if(score>best){best=score;store.set('breakout',best)}beep(700+b.h*50,.04);hud();break}
+for(const b of br)if(b.a&&bx>b.x&&bx<b.x+36&&by>b.y&&by<b.y+14){if(--b.hp<=0)b.a=0;vy=-vy;score+=10;if(score>best){best=score;store.set('breakout',best)}beep(700+b.h*50,.04);hud();break}
 if(by>410){lives--;buzz(40);hud();if(lives<=0)return end('Game over');serve()}
-if(br.every(b=>!b.a))return end('You win!');draw();raf=requestAnimationFrame(loop)}
+if(br.every(b=>!b.a)){run=false;draw();LV.pass('Score '+score);return}draw();raf=requestAnimationFrame(loop)}
 function end(m){run=false;draw();document.getElementById('tm').textContent=m+' · '+score;document.getElementById('t').classList.add('show')}
-function draw(){x.clearRect(0,0,320,400);br.forEach(b=>{if(!b.a)return;x.fillStyle=`hsl(${b.h*45+350} 65% 70%)`;x.beginPath();x.roundRect(b.x,b.y,36,14,5);x.fill()});
+function draw(){x.clearRect(0,0,320,400);br.forEach(b=>{if(!b.a)return;x.fillStyle=`hsl(${b.h*45+350} 65% ${b.hp>2?42:b.hp>1?56:70}%)`;x.beginPath();x.roundRect(b.x,b.y,36,14,5);x.fill()});
 x.fillStyle=acc();x.beginPath();x.roundRect(px,386,PW,10,5);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(bx,by,6,0,7);x.fill()}
 function mv(e){const r=c.getBoundingClientRect();const cx=(e.touches?e.touches[0].clientX:e.clientX);px=Math.max(0,Math.min(320-PW,(cx-r.left)/r.width*320-PW/2))}
 document.body.addEventListener('touchmove',mv,{passive:true});document.body.addEventListener('touchstart',mv,{passive:true});document.body.addEventListener('mousemove',mv);keys(d=>{if(d=='left')px=Math.max(0,px-24);if(d=='right')px=Math.min(320-PW,px+24)});
-const s=document.getElementById('s'),l=document.getElementById('l'),h=document.getElementById('h');init();
+const s=document.getElementById('s'),l=document.getElementById('l'),h=document.getElementById('h');LV.setup('breakout',init,'Breakout');
 </script></body></html>

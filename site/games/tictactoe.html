@@ -5,13 +5,13 @@
 <h1>Tic Tac Toe</h1><div class="bar"><div class="pill"><small>YOU</small><span id="w">0</span></div><div class="pill"><small>DRAWS</small><span id="d">0</span></div><div class="pill"><small>AI</small><span id="a">0</span></div></div>
 <div id="b"></div><button class="btn" onclick="init()">New round</button>
 <script src="common.js"></script><script>
-let g,sc=store.get('ttt',{w:0,d:0,a:0}),end;const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let g,sc=store.get('ttt',{w:0,d:0,a:0}),end,mist=0;const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const win=(b)=>{for(const l of L)if(b[l[0]]&&b[l[0]]==b[l[1]]&&b[l[1]]==b[l[2]])return l;return null};
 function mm(b,p){const w=win(b);if(w)return{s:b[w[0]]=='O'?1:-1};if(b.every(Boolean))return{s:0};let best=null;
 for(let i=0;i<9;i++)if(!b[i]){b[i]=p;const r=mm(b,p=='O'?'X':'O');b[i]='';const s=r.s;if(best===null||(p=='O'?s>best.s:s<best.s))best={s,i}}return best}
 function draw(){const B=document.getElementById('b');B.innerHTML='';const w=win(g);g.forEach((v,i)=>{const q=document.createElement('button');q.className='q'+(v=='O'?' o':'')+(w&&w.includes(i)?' w':'');q.textContent=v;q.onclick=()=>play(i);B.appendChild(q)});
 for(const k of['w','d','a'])document.getElementById(k).textContent=sc[k]}
-function fin(){const w=win(g);if(w){end=1;sc[g[w[0]]=='X'?'w':'a']++}else if(g.every(Boolean)){end=1;sc.d++}if(end){store.set('ttt',sc);buzz(40)}}
-function play(i){if(end||g[i])return;g[i]='X';buzz(8);beep(500,.05);fin();if(!end){const m=mm(g,'O');if(m&&m.i!==undefined){g[m.i]='O';beep(350,.05);fin()}}draw()}
-function init(){g=Array(9).fill('');end=0;draw()}init();
+function fin(){const w=win(g);if(w){end=1;const who=g[w[0]];sc[who=='X'?'w':'a']++;if(who=='X')setTimeout(()=>LV.pass('You beat the AI'),600)}else if(g.every(Boolean)){end=1;sc.d++;if(LV.n>=8)setTimeout(()=>LV.pass('You held the perfect AI to a draw'),600)}if(end){store.set('ttt',sc);buzz(40)}}
+function play(i){if(end||g[i])return;g[i]='X';buzz(8);beep(500,.05);fin();if(!end){let m=mm(g,'O');if(Math.random()<mist){const e=g.map((v,i)=>v?-1:i).filter(i=>i>=0);m={i:e[Math.random()*e.length|0]}}if(m&&m.i!==undefined){g[m.i]='O';beep(350,.05);fin()}}draw()}
+function init(){g=Array(9).fill('');end=0;mist=Math.max(0,.75-.11*(LV.n-1));LV.goal(LV.n<8?'Beat the AI':'Hold a draw');if(LV.n>=8){const m=mm(g,'O');g[m.i]='O'}draw()}LV.setup('tictactoe',init,'Tic Tac Toe');
 </script></body></html>

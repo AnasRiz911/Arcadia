@@ -4,13 +4,13 @@
 <h1>Simon</h1><div class="bar"><div class="pill"><small>ROUND</small><span id="r">0</span></div><div class="pill"><small>BEST</small><span id="h">0</span></div></div>
 <div id="b"></div><div id="m" class="bar" style="color:var(--muted)">Press start</div><button class="btn" onclick="start()">Start</button>
 <script src="common.js"></script><script>
-const COL=['#FFB4AB','#7BD88F','#9ECAFF','#FFD966'],F=[330,415,495,590];let seq=[],i=0,busy=true,best=store.get('simon',0);const PADS=[];
+const COL=['#FFB4AB','#7BD88F','#9ECAFF','#FFD966'],F=[330,415,495,590];let gap=600,fl=350,target=5,seq=[],i=0,busy=true,best=store.get('simon',0);const PADS=[];
 const B=document.getElementById('b');COL.forEach((c,k)=>{const b=document.createElement('button');b.className='p';b.style.background=c;b.onpointerdown=()=>press(k);B.appendChild(b);PADS.push(b)});
 function lit(k,ms){PADS[k].classList.add('on');beep(F[k],ms/1000);buzz(8);setTimeout(()=>PADS[k].classList.remove('on'),ms)}
-function hud(){r.textContent=Math.max(0,seq.length-(busy?1:0));h.textContent=best}
-function start(){seq=[];next()}
-function next(){seq.push(Math.random()*4|0);i=0;busy=true;m.textContent='Watch…';hud();seq.forEach((k,j)=>setTimeout(()=>lit(k,350),600+j*600));setTimeout(()=>{busy=false;m.textContent='Your turn';hud()},600+seq.length*600)}
+function hud(){LV.goal(Math.max(0,seq.length-(busy?1:0))+' / '+target);r.textContent=Math.max(0,seq.length-(busy?1:0));h.textContent=best}
+function start(){gap=Math.max(240,620-28*LV.n);fl=Math.max(140,350-14*LV.n);target=Math.min(30,4+LV.n);seq=[];for(let k=0,m=Math.min(5,Math.floor((LV.n-1)/3));k<m;k++)seq.push(Math.random()*4|0);next()}
+function next(){seq.push(Math.random()*4|0);i=0;busy=true;m.textContent='Watch…';hud();seq.forEach((k,j)=>setTimeout(()=>lit(k,fl),600+j*gap));setTimeout(()=>{busy=false;m.textContent='Your turn';hud()},600+seq.length*gap)}
 function press(k){if(busy||!seq.length)return;lit(k,200);if(seq[i]!==k){busy=true;buzz(80);beep(110,.4);m.textContent='Wrong! You reached round '+(seq.length-1);return}
-i++;if(i==seq.length){const sc=seq.length;if(sc>best){best=sc;store.set('simon',best)}busy=true;hud();setTimeout(next,700)}}
-const r=document.getElementById('r'),h=document.getElementById('h'),m=document.getElementById('m');hud();
+i++;if(i==seq.length){const sc=seq.length;if(sc>best){best=sc;store.set('simon',best)}busy=true;hud();if(sc>=target){LV.pass('Reached round '+target);return}setTimeout(next,700)}}
+const r=document.getElementById('r'),h=document.getElementById('h'),m=document.getElementById('m');LV.setup('simon',start,'Simon');hud();
 </script></body></html>

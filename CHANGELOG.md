@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+- **Levels in every game.** Pick any level on a level screen (tap the LEVEL pill to change it), and clear a level to unlock a harder, more advanced one. Cleared levels are saved.
+- 2048: the target tile climbs from 64 to 4096 and 4s spawn more often. Snake: more food to eat, faster, with walls. Memory Match: up to 36 cards with a move limit. Tic Tac Toe: the AI blunders less and less, then plays perfectly and moves first. Whack-a-Mole: faster moles, bombs and several moles at once. Flap: narrower gaps, faster, moving pipes. Minesweeper: bigger boards with more mines. Connect Four: a smarter AI each level. Breakout: more and tougher bricks, faster ball, smaller paddle. Simon: longer goal, longer start and faster playback. Blocks: faster falling, junk rows and a line goal.
+- Arcadia Wilds: choose a world level. Enemies get tougher and more numerous, and restoring all 7 shards unlocks the next level.
+
 ## 0.3.0
 - New game: **Arcadia Wilds**, a 3D open-world adventure. A large island with day and night, forests, mountains and coast. Fight wolves, bandits and brutes with a 3-hit sword combo and a roll, level up, and restore 7 crystal shards guarded by enemies. Keyboard and mouse or touch controls, graphics quality setting, automatic resolution scaling, saved progress (12 games in total).
 

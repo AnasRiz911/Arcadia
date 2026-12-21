@@ -1,19 +1,20 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Memory Match</title><link rel="stylesheet" href="common.css">
 <style>#b{--s:min(88vw,56vh,400px);width:var(--s);height:var(--s);display:grid;grid-template:repeat(4,1fr)/repeat(4,1fr);gap:10px}
 .k{perspective:600px}.k>div{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .35s cubic-bezier(.34,1.3,.64,1)}
-.k.f>div{transform:rotateY(180deg)}.k i{position:absolute;inset:0;border-radius:16px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;font-style:normal;font-size:calc(var(--s)/7)}
+.k.f>div{transform:rotateY(180deg)}.k i{position:absolute;inset:0;border-radius:16px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;font-style:normal;font-size:calc(var(--s)/var(--fz,7))}
 .k i:first-child{background:var(--tonal)}.k i:last-child{background:var(--card);border:2px solid var(--accent);transform:rotateY(180deg)}.k.d i:last-child{background:var(--accent)}</style></head><body>
 <h1>Memory Match</h1><div class="bar"><div class="pill"><small>MOVES</small><span id="m">0</span></div><div class="pill"><small>BEST</small><span id="h">-</span></div></div>
 <div id="b"></div><button class="btn" onclick="init()">New game</button>
 <div class="toast" id="t"><span id="tm"></span><button class="btn" onclick="init()">Play again</button></div>
 <script src="common.js"></script><script>
-const E=['🍎','🚀','🎧','🌵','🐙','⚡','🎲','🍕'];let open=[],moves,done,lock,best=store.get('memory',0);
-function init(){const d=[...E,...E].sort(()=>Math.random()-.5);moves=0;done=0;lock=false;open=[];const B=document.getElementById('b');B.innerHTML='';
+const E=['🍎','🚀','🎧','🌵','🐙','⚡','🎲','🍕','🦊','🌈','🎸','🍩','🐳','🔮','🪐','🍄','🎯','🦄'];let open=[],moves,done,lock,best=store.get('memory',0),pairs=8,lim=0;const LAY=[[3,4,6],[4,4,8],[4,5,10],[4,6,12],[5,6,15],[6,6,18]];
+function init(){const L=LAY[Math.min(LV.n,6)-1];pairs=L[2];lim=LV.n<3?0:Math.ceil(pairs*(3.4-Math.min(1.5,.15*LV.n)));const Es=E.slice(0,pairs);const d=[...Es,...Es].sort(()=>Math.random()-.5);moves=0;done=0;lock=false;open=[];const B=document.getElementById('b');B.innerHTML='';B.style.gridTemplate='repeat('+L[0]+',1fr)/repeat('+L[1]+',1fr)';B.style.setProperty('--fz',L[1]+2);
 d.forEach(e=>{const k=document.createElement('div');k.className='k';k.innerHTML=`<div><i></i><i>${e}</i></div>`;k.dataset.e=e;k.onclick=()=>flip(k);B.appendChild(k)});
 document.getElementById('t').classList.remove('show');hud()}
-function hud(){document.getElementById('m').textContent=moves;document.getElementById('h').textContent=best||'-'}
+function hud(){LV.goal(done+' / '+pairs+(lim?' · '+Math.max(0,lim-moves)+' moves left':''));document.getElementById('m').textContent=moves;document.getElementById('h').textContent=best||'-'}
 function flip(k){if(lock||k.classList.contains('f'))return;k.classList.add('f');buzz(8);beep(500,.05);open.push(k);if(open.length<2)return;moves++;hud();const[a,b]=open;open=[];
-if(a.dataset.e===b.dataset.e){a.classList.add('d');b.classList.add('d');beep(800,.1);if(++done==8){if(!best||moves<best){best=moves;store.set('memory',best)}hud();document.getElementById('tm').textContent='Done in '+moves+' moves';setTimeout(()=>document.getElementById('t').classList.add('show'),500)}}
-else{lock=true;setTimeout(()=>{a.classList.remove('f');b.classList.remove('f');lock=false},700)}}
-init();
+if(a.dataset.e===b.dataset.e){a.classList.add('d');b.classList.add('d');beep(800,.1);if(++done==pairs){if(!best||moves<best){best=moves;store.set('memory',best)}hud();setTimeout(()=>LV.pass('Done in '+moves+' moves'),500)}else chk()}
+else{lock=true;setTimeout(()=>{a.classList.remove('f');b.classList.remove('f');lock=false;chk()},Math.max(300,700-40*LV.n))}}
+function chk(){if(lim&&moves>=lim&&done<pairs){lock=true;document.getElementById('tm').textContent='Out of moves';document.getElementById('t').classList.add('show')}}
+LV.setup('memory',init,'Memory Match');
 </script></body></html>

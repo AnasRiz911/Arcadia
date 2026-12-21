@@ -4,15 +4,15 @@
 <canvas id="c" width="400" height="400"></canvas><div class="bar" style="font-size:.8rem;color:var(--muted)">Swipe to steer</div>
 <div class="toast" id="t"><span id="tm"></span><button class="btn" onclick="init()">Play again</button></div>
 <script src="common.js"></script><script>
-const c=document.getElementById('c'),x=c.getContext('2d'),N=20,S=20;let sn,dir,nd,food,score,best=store.get('snake',0),tm,speed;
+const c=document.getElementById('c'),x=c.getContext('2d'),N=20,S=20;let sn,dir,nd,food,score,best=store.get('snake',0),tm,speed,obs=[],goal=10;
 const acc=()=>getComputedStyle(document.documentElement).getPropertyValue('--accent');
-function init(){sn=[[10,10],[9,10],[8,10]];dir=nd='right';score=0;speed=130;put();document.getElementById('t').classList.remove('show');clearInterval(tm);tm=setInterval(tick,speed);hud()}
-function put(){do{food=[Math.random()*N|0,Math.random()*N|0]}while(sn.some(p=>p[0]==food[0]&&p[1]==food[1]))}
-function hud(){document.getElementById('s').textContent=score;document.getElementById('h').textContent=best}
+function init(){sn=[[10,10],[9,10],[8,10]];dir=nd='right';score=0;goal=Math.min(40,5+2*LV.n);speed=Math.max(70,150-6*LV.n);obs=[];for(let k=0,m=Math.min(30,2*(LV.n-1));k<m;){const o=[Math.random()*N|0,Math.random()*N|0];if(o[1]>=8&&o[1]<=12&&o[0]>=2&&o[0]<=17)continue;if(obs.some(p=>p[0]==o[0]&&p[1]==o[1]))continue;obs.push(o);k++}put();document.getElementById('t').classList.remove('show');clearInterval(tm);tm=setInterval(tick,speed);hud()}
+function put(){do{food=[Math.random()*N|0,Math.random()*N|0]}while(sn.some(p=>p[0]==food[0]&&p[1]==food[1])||obs.some(p=>p[0]==food[0]&&p[1]==food[1]))}
+function hud(){LV.goal(score+' / '+goal);document.getElementById('s').textContent=score;document.getElementById('h').textContent=best}
 function turn(d){const o={left:'right',right:'left',up:'down',down:'up'};if(o[d]!==dir)nd=d}
 function tick(){dir=nd;const h=[...sn[0]];if(dir=='left')h[0]--;if(dir=='right')h[0]++;if(dir=='up')h[1]--;if(dir=='down')h[1]++;
-if(h[0]<0||h[1]<0||h[0]>=N||h[1]>=N||sn.some(p=>p[0]==h[0]&&p[1]==h[1])){clearInterval(tm);buzz(60);beep(120,.3);document.getElementById('tm').textContent='Game over · '+score;document.getElementById('t').classList.add('show');return}
-sn.unshift(h);if(h[0]==food[0]&&h[1]==food[1]){score++;if(score>best){best=score;store.set('snake',best)}buzz(10);beep(600,.06);put();hud();if(speed>60){speed-=3;clearInterval(tm);tm=setInterval(tick,speed)}}else sn.pop();draw()}
-function draw(){x.clearRect(0,0,400,400);x.fillStyle='#ff6b6b';x.beginPath();x.arc(food[0]*S+10,food[1]*S+10,8,0,7);x.fill();x.fillStyle=acc();sn.forEach((p,i)=>{x.globalAlpha=i?.75:1;x.beginPath();x.roundRect(p[0]*S+1,p[1]*S+1,S-2,S-2,6);x.fill()});x.globalAlpha=1}
-swipe(document.body,turn);keys(turn);init();
+if(h[0]<0||h[1]<0||h[0]>=N||h[1]>=N||sn.some(p=>p[0]==h[0]&&p[1]==h[1])||obs.some(p=>p[0]==h[0]&&p[1]==h[1])){clearInterval(tm);buzz(60);beep(120,.3);document.getElementById('tm').textContent='Game over · '+score;document.getElementById('t').classList.add('show');return}
+sn.unshift(h);if(h[0]==food[0]&&h[1]==food[1]){score++;if(score>best){best=score;store.set('snake',best)}buzz(10);beep(600,.06);put();hud();if(score>=goal){clearInterval(tm);draw();LV.pass('Ate '+goal+' food');return}if(speed>50){speed-=2;clearInterval(tm);tm=setInterval(tick,speed)}}else sn.pop();draw()}
+function draw(){x.clearRect(0,0,400,400);x.fillStyle='#ff6b6b';x.beginPath();x.arc(food[0]*S+10,food[1]*S+10,8,0,7);x.fill();x.fillStyle='#6b6675';obs.forEach(p=>{x.beginPath();x.roundRect(p[0]*S+1,p[1]*S+1,S-2,S-2,4);x.fill()});x.fillStyle=acc();sn.forEach((p,i)=>{x.globalAlpha=i?.75:1;x.beginPath();x.roundRect(p[0]*S+1,p[1]*S+1,S-2,S-2,6);x.fill()});x.globalAlpha=1}
+swipe(document.body,turn);keys(turn);LV.setup('snake',init,'Snake');
 </script></body></html>

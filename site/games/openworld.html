@@ -38,7 +38,7 @@ html,body{background:#000;padding:0;display:block}body{position:fixed;inset:0}
 <p>An open-world adventure. Explore a huge island of forests, mountains and coast through a full day and night. Fight wolves, bandits and brutes, level up and restore the <b>7 crystal shards</b> shown by the beams of light and the map.</p>
 <div class="row" id="q"><button data-q="low">Low</button><button data-q="med">Medium</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div>
 <p style="text-align:center;font-size:.72rem">Graphics quality. It also lowers the resolution automatically if your device struggles. The first load needs a few seconds.</p>
-<div class="row"><button class="btn" id="play" style="background:var(--accent);color:#1f1f1f">Play</button><button id="fresh" style="display:none">New game</button></div>
+<div class="row"><button class="btn" id="lvl2" style="background:var(--tonal);color:#fff">🎚 Choose level</button><button class="btn" id="play" style="background:var(--accent);color:#1f1f1f">Play</button><button id="fresh" style="display:none">New game</button></div>
 <p id="help"><b>Keyboard + mouse:</b> WASD move · Shift sprint · Space jump · click attack (3-hit combo) · right-click or Q roll · Esc menu.<br><b>Touch:</b> left stick to move (push far to sprint), drag the right side to look, ⚔️ attack, 🌀 roll, ⤒ jump.</p></div></div>
 <script src="common.js"></script><script src="lib/three.min.js"></script><script src="openworld/core.js"></script><script src="openworld/env.js"></script><script src="openworld/world.js"></script><script src="openworld/game.js"></script>
 <script>
@@ -46,7 +46,10 @@ let Q=store.get('wildsQ',(matchMedia('(pointer:coarse)').matches?'med':'high'));
 const qs=[...document.querySelectorAll('#q button')];function selq(){qs.forEach(b=>b.classList.toggle('on',b.dataset.q===Q))}selq();
 qs.forEach(b=>b.onclick=()=>{Q=b.dataset.q;store.set('wildsQ',Q);selq()});
 const sv=store.get('wilds',{});if(sv.lvl){document.getElementById('play').textContent='Continue';document.getElementById('fresh').style.display=''}
-let started=false;
-document.getElementById('play').onclick=()=>{if(started)return G.test.setPaused(false);started=true;document.getElementById('play').textContent='Loading…';setTimeout(()=>{try{G.start(Q,false)}catch(e){document.getElementById('play').textContent='This device could not start 3D';console.error(e)}},60)};
-document.getElementById('fresh').onclick=()=>{if(started)return;started=true;setTimeout(()=>G.start(Q,true),60)};
+let started=false;const myLv=store.get('wildsLv',1);
+function go(fresh){started=true;G.level=LV.n;document.getElementById('play').textContent='Loading…';setTimeout(()=>{try{G.start(Q,fresh)}catch(e){document.getElementById('play').textContent='This device could not start 3D';console.error(e)}},60)}
+LV.setup('openworld',()=>{store.set('wildsLv',LV.n);if(started){store.set('wilds',{});store.set('wildsAuto',1);location.reload();return}go(true)},'Arcadia Wilds',{pill:false,manual:true});LV.n=myLv;
+document.getElementById('lvl2').onclick=()=>{if(!started)LV.pick(false)};
+document.getElementById('play').onclick=()=>{if(started)return G.test.setPaused(false);go(false)};if(false){setTimeout(()=>{try{G.start(Q,false)}catch(e){document.getElementById('play').textContent='This device could not start 3D';console.error(e)}},60)};
+document.getElementById('fresh').onclick=()=>{if(started)return;go(true)};if(store.get('wildsAuto',0)){store.set('wildsAuto',0);setTimeout(()=>document.getElementById('play').click(),100)}
 </script></body></html>

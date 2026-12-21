@@ -78,7 +78,7 @@
     return g;
   }
   function spawnEnemy(type, x, z, guard) {
-    const T = TYPES[type], g = buildEnemy(type), lv = 1 + Math.floor(Math.hypot(x, z) / 260), e = { type, T, g, hp: T.hp * (1 + 0.18 * (lv - 1)), max: T.hp * (1 + 0.18 * (lv - 1)), lv,
+    const T = TYPES[type], g = buildEnemy(type), lv = 1 + Math.floor(Math.hypot(x, z) / 260), e = { type, T, g, hp: T.hp * (1 + 0.18 * (lv - 1)) * (1 + 0.25 * ((G.level || 1) - 1)), max: T.hp * (1 + 0.18 * (lv - 1)) * (1 + 0.25 * ((G.level || 1) - 1)), lv,
       pos: new V3(x, terrainH(x, z), z), vx: 0, vz: 0, face: Math.random() * 6.28, atkT: 0, wind: 0, hurt: 0, dying: 0, wander: Math.random() * 6, wdir: Math.random() * 6.28, guard: guard === undefined ? -1 : guard, phase: Math.random() * 6 };
     g.position.copy(e.pos); G.scene.add(g); ents.push(e); return e;
   }
@@ -105,7 +105,7 @@
       const ang = Math.atan2(dx, dz); e.face += angDiff(e.face, ang) * Math.min(1, dt * 9);
       if (d > T.rng * 0.85) { mx = dx / d; mz = dz / d; sp = T.spd; if (e.type === 'wolf' && d < 9) sp *= 1.15; } 
       if (e.wind > 0) { e.wind -= dt; sp = 0; if (g.userData.arm) g.userData.arm.rotation.x = -2.2 + (0.35 - e.wind) * 7; 
-        if (e.wind <= 0) { e.atkT = T.cd; if (d < T.rng * 1.35 && P.inv <= 0) hurtPlayer(T.dmg * (1 + 0.15 * (e.lv - 1)), dx / d, dz / d); } }
+        if (e.wind <= 0) { e.atkT = T.cd; if (d < T.rng * 1.35 && P.inv <= 0) hurtPlayer(T.dmg * (1 + 0.15 * (e.lv - 1)) * (1 + 0.12 * ((G.level || 1) - 1)), dx / d, dz / d); } }
       else if (d <= T.rng && e.atkT <= 0) { e.wind = e.type === 'brute' ? 0.55 : 0.35; }
       e.atkT -= dt;
     } else { e.wander -= dt; if (e.wander < 0) { e.wander = 2 + Math.random() * 4; e.wdir = Math.random() * 6.28; e.idle = Math.random() < 0.4; }
@@ -152,9 +152,9 @@
     let near = null, nd = 1e9;
     for (const s of shards) { if (s.got) continue; s.core.rotation.y += dt * 1.4; s.core.position.y = 3 + Math.sin(G.uTime.value * 2 + s.i) * 0.3;
       const d = Math.hypot(P.pos.x - s.x, P.pos.z - s.z); if (d < nd) { nd = d; near = s; }
-      if (d < 55 && !s.summoned) { s.summoned = true; const n = 3 + Math.floor(s.i / 2); for (let k = 0; k < n; k++) { const a = k / n * 6.283 + Math.random(), r = 12 + Math.random() * 6; spawnEnemy(k === 0 && s.i >= 2 ? 'brute' : (k % 3 === 2 ? 'wolf' : 'bandit'), s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, s.i); } msg('Guardians surround the crystal!', 3); beep(120, 0.3); }
+      if (d < 55 && !s.summoned) { s.summoned = true; const n = 3 + Math.floor(s.i / 2) + Math.floor(((G.level || 1) - 1) / 3); for (let k = 0; k < n; k++) { const a = k / n * 6.283 + Math.random(), r = 12 + Math.random() * 6; spawnEnemy(k === 0 && s.i >= 2 ? 'brute' : (k % 3 === 2 ? 'wolf' : 'bandit'), s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, s.i); } msg('Guardians surround the crystal!', 3); beep(120, 0.3); }
       if (d < 3.2 && !P.dead) { if (ents.some(e => e.guard === s.i && !e.dying)) { if (msgT <= 0) msg('Defeat the guardians first', 1.6); } else { s.got = true; s.g.visible = false; P.shards++; burst(new V3(s.x, s.h + 3, s.z), 80, 0.4, 0.95, 1, 12); beep(988, 0.4); buzz(60); P.hp = P.maxHp; P.st = P.maxSt;
-        msg(P.shards >= 7 ? 'ALL SHARDS RESTORED. The Wilds are saved!' : 'Shard restored  ' + P.shards + ' / 7', 4); save(); } } }
+        if (P.shards >= 7 && !G.won) { G.won = 1; setTimeout(() => LV.pass('All 7 shards restored'), 2800); } msg(P.shards >= 7 ? 'ALL SHARDS RESTORED. The Wilds are saved!' : 'Shard restored  ' + P.shards + ' / 7', 4); save(); } } }
     G.nearShard = near; G.nearShardD = nd;
   }
 
@@ -212,7 +212,7 @@
 
   /* ---------- spawning ---------- */
   function trySpawn() {
-    const max = G.Q.enemies; if (ents.filter(e => e.guard < 0).length >= max) return;
+    const max = G.Q.enemies + Math.min(14, (G.level || 1) - 1); if (ents.filter(e => e.guard < 0).length >= max) return;
     for (let k = 0; k < 8; k++) { const a = Math.random() * 6.283, d = 55 + Math.random() * 55, x = P.pos.x + Math.cos(a) * d, z = P.pos.z + Math.sin(a) * d, h = terrainH(x, z), fromHome = Math.hypot(x, z);
       if (h < 2 || slopeAt(x, z) > 0.8 || fromHome < 55 || fromHome > WR * 0.9) continue; const r = Math.random(), far = Math.min(1, fromHome / 600), nt = G.night;
       const type = r < 0.18 + far * 0.2 + nt * 0.1 && P.lvl >= 2 ? 'brute' : r < 0.55 ? 'wolf' : 'bandit'; const lone = type === 'wolf' ? 2 + (Math.random() < 0.5) : 1;
@@ -241,7 +241,7 @@
     hudT -= dt; if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').classList.remove('on'); } $('vig').style.opacity = Math.max(0, hurtT) * 1.6 + (P.hp / P.maxHp < 0.3 ? 0.25 : 0); hurtT -= dt;
     if (hudT > 0) return; hudT = 0.06;
     $('hp').style.width = P.hp / P.maxHp * 100 + '%'; $('st').style.width = P.st / P.maxSt * 100 + '%'; $('xp').style.width = P.xp / xpNeed(P.lvl) * 100 + '%'; $('hpt').textContent = Math.ceil(P.hp) + ' / ' + P.maxHp;
-    $('lvl').textContent = 'Lv ' + P.lvl; $('gold').textContent = '🪙 ' + P.gold; $('shards').textContent = '💎 ' + P.shards + ' / 7'; $('clock').textContent = (G.night > 0.5 ? '🌙 ' : '☀️ ') + G.hourText();
+    $('lvl').textContent = 'Lv ' + P.lvl; $('gold').textContent = '🪙 ' + P.gold; $('shards').textContent = '💎 ' + P.shards + ' / 7'; $('clock').textContent = (G.night > 0.5 ? '🌙 ' : '☀️ ') + G.hourText() + ' · World ' + (G.level || 1);
     const s = G.nearShard; $('obj').textContent = P.shards >= 7 ? 'The Wilds are restored. Roam freely.' : s ? 'Nearest shard: ' + Math.round(G.nearShardD) + ' m' : ''; drawMini();
   }
 
