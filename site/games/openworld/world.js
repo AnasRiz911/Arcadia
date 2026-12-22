@@ -99,7 +99,8 @@
       rock: std(), flower: sway(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.35, 'flower'),
       grass: sway(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.55, 'grass'),
     };
-    for (const [key, name, h] of [['oak', 'tree1', 7], ['palm', 'palm', 7.5], ['rock', 'rock', 1.6]]) { const a = G.asset(name, h); geos[key] = a.geo; mats[key] = a.mats; }
+    for (const [key, name, h] of [['oak', 'tree1', 7], ['palm', 'palm', 7.5], ['rock', G.assetData.nat_rock1 ? 'nat_rock1' : 'rock', G.assetData.nat_rock1 ? 1.2 : 1.6]]) { const a = G.asset(name, h); geos[key] = a.geo; mats[key] = a.mats; }
+    if (G.assetData.nat_shrub1) { const b = G.asset('nat_shrub1', 1.2); geos.bush = b.geo; mats.bush = b.mats; }
     mats.terrain.map = G.groundTex(); const tr = G.trees(); for (const k in tr) { geos[k] = tr[k].geo; mats[k] = tr[k].mats; }
     G.mats = mats; G.geos = geos;
   }

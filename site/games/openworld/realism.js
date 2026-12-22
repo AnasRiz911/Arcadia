@@ -26,6 +26,13 @@
     };
     return { oak: tree(false), pine: tree(true) };
   };
+  /* the supplied tree models replace the procedural ones when they are loaded; the procedural trees stay as a fallback */
+  const procTrees = G.trees;
+  G.trees = function () {
+    const A = G.assetData;
+    if (A && A.nat_oak1 && A.nat_spruce1) return G.trees._n || (G.trees._n = { oak: G.asset('nat_oak1', 8.5), pine: G.asset('nat_spruce1', 10) });
+    return procTrees();
+  };
 
   /* ---- cars ---- */
   let K, env;
