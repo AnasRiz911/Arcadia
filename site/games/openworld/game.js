@@ -8,7 +8,7 @@
   const cam = { yaw: 0.4, pitch: 0.46, dist: 7.5, pos: new V3() };
   const IN = { mx: 0, my: 0, sprint: false, atk: false, dodge: false, jump: false, lx: 0, ly: 0 };
   const ents = G.ents = [], orbs = [], shards = [];
-  let running = false, paused = true, last = 0, spawnT = 0, saveT = 0, msgT = 0, hurtT = 0, shake = 0, fpsAcc = 0, fpsN = 0, scale = 1, hero, slash, parts, pLife = [], pVel = [], pCursor = 0, mini, miniCtx, miniBase;
+  let running = false, paused = true, last = 0, spawnT = 0, saveT = 0, msgT = 0, hurtT = 0, shake = 0, scale = 1, hero, slash, parts, pLife = [], pVel = [], pCursor = 0, mini, miniCtx, miniBase;
 
   /* ---------- helpers ---------- */
   const mat = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, flatShading: true, roughness: 0.85 }, o || {}));
@@ -45,7 +45,7 @@
     hero.armL.position.set(-0.47, 1.5, 0); hero.armL.add(box(0.2, 0.7, 0.22, tun, 0, -0.32, 0)); g.add(hero.armL);
     hero.armR.position.set(0.47, 1.5, 0); hero.armR.add(box(0.2, 0.7, 0.22, tun, 0, -0.32, 0));
     const sw = new THREE.Group(); sw.position.set(0, -0.62, 0.1); sw.rotation.x = Math.PI / 2; sw.add(box(0.1, 0.1, 0.34, dark, 0, 0, 0)); sw.add(box(0.34, 0.07, 0.07, dark, 0, 0, 0.17)); sw.add(box(0.07, 0.04, 1.15, steel, 0, 0, 0.8));
-    hero.armR.add(sw); g.add(hero.armR); { const m = G.human({ top: 0x2f4156, pants: 0x3b3f4a, skin: 0xb9825c, hair: 0x1c130d, shoe: 0xe8e8e8 }); g.clear(); m.g.scale.setScalar(1.18); g.add(m.g); [hero.legL, hero.legR] = m.legs; [hero.armL, hero.armR] = m.arms; } G.scene.add(g);
+    hero.armR.add(sw); g.add(hero.armR); { const R = G.rig && G.rig.make('player'), m = R || G.human({ top: 0x2f4156, pants: 0x3b3f4a, skin: 0xb9825c, hair: 0x1c130d, shoe: 0xe8e8e8 }); g.clear(); if (R) R.keep = true; else m.g.scale.setScalar(1.18); g.add(m.g); [hero.legL, hero.legR] = m.legs; [hero.armL, hero.armR] = m.arms; } G.scene.add(g);
     slash = new THREE.Mesh(new THREE.RingGeometry(1.2, 3.3, 24, 1, -0.9, 1.8), new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     slash.rotation.x = -Math.PI / 2; G.scene.add(slash);
   }
@@ -275,17 +275,56 @@
     btn('bAtk', () => IN.atk = IN.hold = true); for (const ev of ['touchend', 'touchcancel']) $('bAtk').addEventListener(ev, () => IN.hold = false); btn('bRoll', () => IN.dodge = true); btn('bJump', () => IN.jump = true);
   }
 
+  /* ---------- frame pacing ----------
+     Find the display's refresh rate, then keep the whole frame inside one refresh period. When the device cannot keep up it sheds
+     work in the least visible order (shadow redraw rate, then resolution, then an even half/third rate) and gives it back when there is headroom. */
+  G.hz = 60;
+  (function probe() {
+    const d = []; let prev = 0;
+    const f = t => { if (prev) d.push(t - prev); prev = t; if (d.length < 45) requestAnimationFrame(f); else { d.sort((a, b) => a - b); const hz = 1000 / (d[Math.floor(d.length * 0.2)] || 16.7); let best = 60; for (const o of [30, 48, 60, 72, 90, 100, 120, 144, 165, 240]) if (Math.abs(o - hz) < Math.abs(best - hz)) best = o; G.hz = best; } };
+    requestAnimationFrame(f);
+  })();
+  const gov = G.pace = { t: 0, n: 0, sum: 0, cpu: 0, good: 0, cool: 0, div: 1, shadowSkip: 1, shadowTick: 0, tick: 0, lock: 0 };
+  function govern(ft, cpu) {
+    gov.t += ft; gov.n++; gov.sum += ft; gov.cpu += cpu;
+    if (gov.t < 700) return;
+    const avg = gov.sum / gov.n, c = gov.cpu / gov.n, budget = 1000 * gov.div / G.hz;
+    gov.t = gov.n = gov.sum = gov.cpu = 0; if (gov.cool > 0) gov.cool--; if (gov.lock > 0) gov.lock--;
+    if (avg > budget * 1.2) {                                   // missing the refresh: shed work
+      gov.good = 0; const steps = avg > budget * 1.6 ? 2 : 1;
+      for (let i = 0; i < steps; i++) {
+        if (G.renderer.shadowMap.enabled && gov.shadowSkip < 3) gov.shadowSkip++;
+        else if (scale > 0.55) { scale = Math.max(0.55, scale - 0.08); resize(); }
+        else if (gov.div < 3 && G.hz / (gov.div + 1) >= 30) { gov.div++; gov.lock = 40; }
+      }
+      gov.cool = 2;
+    } else if (avg < budget * 1.08 && c < budget * 0.7 && gov.cool === 0) {   // headroom: give detail back
+      if (++gov.good >= 3) {
+        gov.good = 0;
+        if (scale < 1) { scale = Math.min(1, scale + 0.05); resize(); }
+        else if (gov.shadowSkip > 1) gov.shadowSkip--;
+        else if (gov.div > 1 && gov.lock === 0 && c < 1000 * (gov.div - 1) / G.hz * 0.55) gov.div--;
+      }
+    } else gov.good = 0;
+  }
+  G.govern = govern;
+
   /* ---------- lifecycle ---------- */
   function resize() { const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, G.Q.pr) * scale; G.renderer.setPixelRatio(pr); G.renderer.setSize(w, h, false); if (G.composer) G.composer.setSize(w, h); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); }
   function setPaused(p) { paused = p; $('menu').classList.toggle('on', p); if (p && document.pointerLockElement) document.exitPointerLock(); if (!p) { last = performance.now(); $('play').textContent = 'Resume'; } else save(); }
   function frame(now) {
-    requestAnimationFrame(frame); if (!running) return; const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; if (paused || G.mapOpen) return;
+    requestAnimationFrame(frame); if (!running) return;
+    gov.tick++; if (gov.div > 1 && gov.tick % gov.div) return;          // even pacing at a fraction of the refresh rate
+    const t0 = performance.now(), raw = now - last || 16.7, dt = Math.min(0.05, raw / 1000); last = now; if (paused || G.mapOpen) return;
+    G.shadowStep = gov.shadowTick++ % gov.shadowSkip === 0;
     if (!G.city.drive(dt)) updPlayer(dt); G.city.held(); G.city.update(dt); G.env.update(dt); for (const e of [...ents]) updEnemy(e, dt); updOrbs(dt); updShards(dt); updParts(dt);
     spawnT -= dt; if (spawnT <= 0) { spawnT = 1.6 - 0.5 * G.night; cull(); } G.world.update(P.pos.x, P.pos.z, 4);
     if (slash.userData.t > 0) { slash.userData.t -= dt; slash.material.opacity = Math.max(0, slash.userData.t / 0.22) * 0.8; slash.position.set(P.pos.x, P.pos.y + 1.1, P.pos.z); }
     updCamera(dt); updHud(dt); saveT -= dt; if (saveT <= 0) { saveT = 15; save(); }
+    G.rig.update(G.camera);
+    if (G.shadowStep && G.renderer.shadowMap.enabled) G.renderer.shadowMap.needsUpdate = true;
     if (G.composer) G.composer.render(); else G.renderer.render(G.scene, G.camera);
-    fpsAcc += dt; fpsN++; if (fpsAcc > 3) { const fps = fpsN / fpsAcc; if (fps < 26 && scale > 0.55) { scale -= 0.12; resize(); } else if (fps > 58 && scale < 1) { scale = Math.min(1, scale + 0.06); resize(); } fpsAcc = fpsN = 0; }
+    govern(raw, performance.now() - t0);
   }
   G.start = function (q, fresh) {
     if (!running) {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.0
+- **Arcadia Wilds physics:** cars lean, squat and dive with weight transfer, tyres lose grip when you slide (handbrake drifts), crashes exchange momentum so heavy vehicles shove light ones, and you scrape along walls instead of stopping dead.
+- People hit by vehicles are thrown and tumble.
+- **New characters:** the player, pedestrians, police and soldiers now use the supplied skinned models (about 235 MB of source models shrunk to 7.6 MB). Models without animation clips are posed from code on their own skeleton. The old procedural people remain as a fallback.
+- **Smoother frame rate:** the game finds the display's refresh rate and keeps each frame inside it, shedding shadow updates, then resolution, then pacing evenly at half rate when the device cannot keep up, and restoring detail when it can. The Android app now asks for the display's fastest mode (90/120/144 Hz). Lighter default pixel ratios, and no MSAA on very dense screens.
+- Removed the unused, broken-textured raw NPC models.
+
 ## 0.17.0
 - **Arcadia Wilds:** traffic stops at stop signs, goes round roundabouts and overtakes obstacles. Road rage, carjacking and police who chase you on foot.
 - Rounder cars and bigger characters.

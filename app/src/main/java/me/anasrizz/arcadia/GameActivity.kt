@@ -20,12 +20,31 @@ import androidx.core.view.WindowInsetsCompat
 class GameActivity : ComponentActivity() {
     private var web: WebView? = null
 
+    /** Ask the system for the display's fastest mode (90, 120, 144 Hz...) so the game is not held to 60 Hz. */
+    @Suppress("DEPRECATION")
+    private fun useFastestDisplayMode() {
+        try {
+            val d = (if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) display else windowManager.defaultDisplay) ?: return
+            val cur = d.mode
+            val best = d.supportedModes
+                .filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
+                .maxByOrNull { it.refreshRate } ?: return
+            val lp = window.attributes
+            lp.preferredDisplayModeId = best.modeId
+            lp.preferredRefreshRate = best.refreshRate
+            window.attributes = lp
+        } catch (e: Exception) {
+            // keep the default mode if the device refuses
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.load(this)
         val id = intent.getStringExtra("id") ?: return finish()
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        useFastestDisplayMode()
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false }

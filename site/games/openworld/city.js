@@ -183,14 +183,17 @@
   const SHIRTS = [0xe85d75, 0x3fa7d6, 0xf2b134, 0x7bc950, 0x9b5de5, 0xf0f0f0];
   function person(kind, x, z) {
     const g = new THREE.Group(), c = kind === 'cop' ? 0x1d3f8f : kind === 'soldier' ? 0x55662f : SHIRTS[(Math.random() * SHIRTS.length) | 0], legs = [];
+    const R = G.rig && G.rig.make(kind, { swing: true });
+    if (R) { g.add(R.g); legs.push(...R.legs); } else {
     B(g, 0.7, 0.8, 0.4, c, 0, 1.15, 0); B(g, 0.4, 0.4, 0.4, 0xe3b48c, 0, 1.76, 0); B(g, 0.46, 0.15, 0.46, kind === 'ped' ? 0x4a2f1b : c, 0, 2.0, 0);
     for (const s of [-0.18, 0.18]) { const p = new THREE.Group(); p.position.set(s, 0.8, 0); B(p, 0.26, 0.8, 0.28, 0x2c2c34, 0, -0.4, 0); g.add(p); legs.push(p); }
     if (kind !== 'ped') B(g, 0.14, 0.14, 0.9, 0x15151a, 0.44, 1.25, 0.4);
     { const pick = a => a[(Math.random() * a.length) | 0], skin = pick([0xe3b48c, 0xc68e66, 0x8d5a3b, 0xf0c8a4]);
       const m = G.human({ top: kind === 'ped' || kind === 'thug' ? pick(SHIRTS) : c, pants: kind === 'soldier' ? 0x434d27 : pick([0x2c2c34, 0x34496b, 0x5a5148]), skin, hair: kind === 'soldier' ? 0x465226 : kind === 'cop' ? 0x14265c : pick([0x1c130d, 0x4a2f1b, 0xb58a4a, 0x55555a]), shoe: 0x17171a, swing: true });
       g.clear(); m.g.scale.setScalar(1.12); g.add(m.g); legs.length = 0; legs.push(...m.legs); if (kind === 'cop' || kind === 'soldier') B(m.arms[1], 0.07, 0.34, 0.11, 0x101014, 0, -0.68, 0.05); }
+    }
     const u = { kind, g, legs, pos: new V3(x, ground(x, z), z), hp: kind === 'soldier' ? 90 : kind === 'cop' ? 60 : 30, face: 0, cd: rand(0.5, 2), flee: 0, dead: 0, ph: rand(0, 9), t: rand(0, 4) };
-    G.smooth(g); g.position.copy(u.pos); S.add(g); units.push(u); return u;
+    if (!R) G.smooth(g); g.position.copy(u.pos); S.add(g); units.push(u); return u;
   }
   function loopPoint(t, cx, cz, hw, hd) { // clockwise rectangle, t in [0,4)
     const k = t | 0, f = t - k;
@@ -211,6 +214,26 @@
   }
   const posts = [];
   const SIZE = { tank: [1.9, 3], plane: [1, 4.8], heli: [1.3, 2.4] };
+  const tank0 = v => v.type === 'tank' || v.type === 'heli' || v.type === 'plane';
+  const MASS = { car: 1, police: 1.15, ambulance: 1.8, tank: 6, heli: 1.5, plane: 1.5 };
+  /* body suspension: a spring and damper for pitch and roll, driven by acceleration (weight transfer) */
+  function suspend(v, aL, aY, dt) {
+    dt = Math.min(dt, 0.04); const tp = clamp(-aL * 0.0032, -0.06, 0.06), tr = clamp(aY * 0.0036, -0.1, 0.1);
+    v.pv = (v.pv || 0) + (70 * (tp - (v.dp || 0)) - 9 * (v.pv || 0)) * dt; v.dp = (v.dp || 0) + v.pv * dt;
+    v.rv = (v.rv || 0) + (70 * (tr - (v.dr || 0)) - 9 * (v.rv || 0)) * dt; v.dr = (v.dr || 0) + v.rv * dt;
+  }
+  /* people hit hard are thrown, tumble, bounce and slide to a stop */
+  function launch(u, vx, vz, power) {
+    if (u.rag || power < 5) return;
+    u.rag = { vx: vx * 0.8 + (Math.random() - 0.5) * 2, vz: vz * 0.8 + (Math.random() - 0.5) * 2, vy: 2.5 + Math.min(power, 30) * 0.14, rx: (Math.random() - 0.3) * 8, rz: (Math.random() - 0.5) * 8, ax: 0, az: 0, t: 0 };
+  }
+  function ragdoll(u, dt) {
+    const r = u.rag; r.t += dt; r.vy -= 20 * dt; u.pos.x += r.vx * dt; u.pos.z += r.vz * dt; u.pos.y += r.vy * dt;
+    const gy = ground(u.pos.x, u.pos.z) + 0.2; G.world.collide(u.pos, 0.4);
+    if (u.pos.y <= gy) { u.pos.y = gy; if (r.vy < -3) { r.vy *= -0.3; r.vx *= 0.6; r.vz *= 0.6; } else { r.vy = 0; const f = Math.exp(-5 * dt); r.vx *= f; r.vz *= f; r.rx *= f; r.rz *= f; } }
+    r.ax += r.rx * dt; r.az += r.rz * dt; u.g.position.copy(u.pos); u.g.rotation.set(r.ax, u.face, r.az, 'YXZ');
+    if (r.t > 0.6 && r.vy === 0 && Math.hypot(r.vx, r.vz) < 0.6) { u.rag = null; u.g.rotation.set(-1.45, u.face, 0, 'YXZ'); if (!u.dead) u.down = 1.6; }
+  }
   function inCar(v, p, r) { const [w, l] = SIZE[v.type] || [1.2, 2.5], dx = p.x - v.pos.x, dz = p.z - v.pos.z, c = Math.cos(v.face), s = Math.sin(v.face), x = dx * c - dz * s, z = dx * s + dz * c, ox = w + r - Math.abs(x), oz = l + r - Math.abs(z); return ox > 0 && oz > 0 ? { x, z, ox, oz, c, s } : null; }
   function solid(p, r) {
     if (r < 1) for (const v of cars) { if (Math.abs(p.y - v.pos.y) > 1.9) continue; const h = inCar(v, p, r); if (!h) continue; const lx = h.ox < h.oz ? (h.x < 0 ? -h.ox : h.ox) : 0, lz = lx ? 0 : (h.z < 0 ? -h.oz : h.oz); p.x += lx * h.c + lz * h.s; p.z += lz * h.c - lx * h.s; }
@@ -218,6 +241,7 @@
   }
   function updUnit(u, dt) {
     const P = A.P;
+    if (u.rag) return ragdoll(u, dt);
     if (u.fight && !u.dead) return brawl(u, dt);
     if (u.angry !== undefined && !u.dead) return angry(u, dt);
     if (u.down > 0 && !u.dead) { u.down -= dt; u.g.position.copy(u.pos); u.g.rotation.set(-Math.min(1.45, u.down * 2), u.face, 0, 'YXZ'); return; }
@@ -355,7 +379,7 @@
     IN.jump = IN.dodge = false;
     v.steer = damp(v.steer, turn, turn ? 4.5 : 10, dt);
     let gy = ground(v.pos.x, v.pos.z) + 0.2, fx = Math.sin(v.face), fz = Math.cos(v.face);
-    let fwd = v.vx * fx + v.vz * fz, lat = v.vx * fz - v.vz * fx, roll = 0;
+    let fwd = v.vx * fx + v.vz * fz, lat = v.vx * fz - v.vz * fx, roll = 0, yaw = 0, f0 = fwd;
     if (air) for (const b of boxes) if (v.pos.y >= b.top - 1 && Math.abs(v.pos.x - b.x) < b.w + 2 && Math.abs(v.pos.z - b.z) < b.d + 2) gy = Math.max(gy, b.top + 0.2);
     const high = v.pos.y - gy;
     if (t === 'heli') {
@@ -381,11 +405,21 @@
       else if (gas < 0) fwd += (fwd > 0 ? 34 : fwd > -10 ? 9 : 0) * gas * dt;
       else fwd = damp(fwd, 0, 0.5, dt);
       fwd -= slope * 9 * dt;
-      if (hand) fwd = damp(fwd, 0, 1.3, dt);
-      lat = damp(lat, 0, hand ? 1.6 : tank ? 20 : 12, dt);
-      v.face -= v.steer * dt * (tank ? 1.1 : clamp(fwd / 7, -1, 1) * (hand ? 2.6 : 1.9) / (1 + Math.abs(fwd) / 38));
+      if (hand) fwd = damp(fwd, 0, 0.7, dt);
+      if (tank) { lat = damp(lat, 0, 20, dt); yaw = v.steer * 1.1; }
+      else {
+        /* tyres: steering lock shrinks with speed, cornering is limited by grip, and grip fades once the car slides */
+        const sp = Math.abs(fwd), slip = Math.abs(lat), sat = clamp((slip - 4) / 9, 0, 1);
+        lat = damp(lat, 0, (hand ? 1.8 : 12) * (1 - 0.65 * sat), dt);
+        const want = fwd * Math.tan(v.steer * 0.52 / (1 + sp * sp / 500)) / 2.8 * (hand ? 1.5 : 1);
+        const cap = 30 * (1 - 0.35 * sat) * (hand ? 1.8 : 1) / Math.max(sp, 5);
+        yaw = clamp(want, -cap, cap);
+        fwd -= Math.sign(fwd) * Math.min(slip, 12) * 0.25 * dt;
+        if (sat > 0.25 && sp > 8 && !hand) A.burst(new V3(v.pos.x - fx * 2, gy + 0.2, v.pos.z - fz * 2), 2, 0.6, 0.6, 0.6, 2.5);
+      }
+      v.face -= yaw * dt;
       if (hand && Math.abs(fwd) > 10) A.burst(new V3(v.pos.x - fx * 2, gy + 0.2, v.pos.z - fz * 2), 2, 0.5, 0.5, 0.5, 2);
-      v.pos.y = gy; v.pitch = -Math.atan(slope); roll = tank ? 0 : clamp(v.steer * fwd * 0.003, -0.09, 0.09);
+      v.pos.y = gy; v.pitch = -Math.atan(slope); roll = 0;
     }
     // keep momentum in world space (the old heading), so a turning car can slide
     v.vx = fx * fwd + fz * lat; v.vz = fz * fwd - fx * lat; v.sp = fwd;
@@ -395,19 +429,31 @@
     let other = null; for (const o of cars) if (o !== v && Math.abs(o.pos.y - v.pos.y) < 2.5 && hit(o.pos, 3.2)) other = o;
     const impact = Math.hypot(v.vx, v.vz);
     if (other || !near(before, v.pos, 0.05)) {
-      if (impact > 14) { damage((impact - 14) * 1.5); A.shake(0.3); A.burst(v.pos.clone().setY(v.pos.y + 1), 14, 1, 0.8, 0.4, 7); A.beep(90, 0.15); if (other) wreck(other, impact * 3); }
+      const px = v.pos.x - before.x, pz = v.pos.z - before.z, pl = Math.hypot(px, pz) || 1, nx = px / pl, nz = pz / pl;
+      const oa = other && other.ai && !other.rage ? other.ai.v || 0 : 0, ovx = other ? Math.sin(other.face) * oa + (other.kx || 0) : 0, ovz = other ? Math.cos(other.face) * oa + (other.kz || 0) : 0;
+      const vn = (v.vx - ovx) * nx + (v.vz - ovz) * nz, closing = Math.max(0, -vn);
+      if (closing > 11) { damage((closing - 11) * 1.5); A.shake(Math.min(0.6, 0.1 + closing * 0.012)); A.burst(v.pos.clone().setY(v.pos.y + 1), 14, 1, 0.8, 0.4, 7); A.beep(90, 0.15); if (other) wreck(other, closing * 3); }
       if (veh !== v) return true;
-      if (other && impact > 4) roadRage(other, impact);
-      if (impact > 9) { const dir = fwd >= 0 ? 1 : -1; G.dent(v.car, dir); if (other) G.dent(other.car, -dir); }
-      v.vx *= -0.25; v.vz *= -0.25;
+      if (other && closing > 4) roadRage(other, closing);
+      if (closing > 8) { const dir = fwd >= 0 ? 1 : -1; G.dent(v.car, dir); if (other) G.dent(other.car, -dir); }
+      if (vn < 0) {
+        /* momentum exchange: heavier vehicles shove lighter ones; walls only bounce a little and let you scrape along */
+        const mv = MASS[v.type] || 1, mo = other ? MASS[other.type] || 1 : 0, j = -(1 + 0.25) * vn / (1 / mv + (other ? 1 / mo : 0));
+        v.vx += j / mv * nx; v.vz += j / mv * nz;
+        if (other) { other.kx = (other.kx || 0) - j / mo * nx; other.kz = (other.kz || 0) - j / mo * nz; }
+        const tx = -nz, tz = nx, vt = v.vx * tx + v.vz * tz; v.vx -= vt * 0.05 * tx; v.vz -= vt * 0.05 * tz;
+        /* contact torque: the car swings round to run parallel to what it hit instead of crabbing sideways */
+        if (!tank0(v) && Math.hypot(v.vx, v.vz) > 3) { const dir = fwd >= 0 ? 1 : -1; v.face += angDiff(v.face, Math.atan2(dir * v.vx, dir * v.vz)) * Math.min(1, dt * 7); }
+        v.pv = (v.pv || 0) + clamp(-(nx * fx + nz * fz) * closing * 0.03, -0.5, 0.5); v.rv = (v.rv || 0) + clamp((nx * fz - nz * fx) * closing * 0.03, -0.5, 0.5);
+      }
     }
     const nowY = air ? gy : ground(v.pos.x, v.pos.z) + 0.2;
     if (t === 'plane' && high > 3 && v.pos.y <= nowY && v.pitch > 0.25) { damage(999); return true; }
     const R = Math.hypot(v.pos.x, v.pos.z); if (R > WORLD_R * 0.97) { v.pos.x *= WORLD_R * 0.97 / R; v.pos.z *= WORLD_R * 0.97 / R; }
-    if (impact > 6 && v.pos.y - nowY < 2) { for (const u of units) if (!u.dead && inCar(v, u.pos, 0.9)) { hurtUnit(u, impact * 6); u.pos.x += v.vx * 0.12; u.pos.z += v.vz * 0.12; } for (const e of [...A.ents]) if (near(e.pos, v.pos, 2.4)) A.hurtEnemy(e, impact * 5, 0, 0); }
+    if (impact > 6 && v.pos.y - nowY < 2) { for (const u of units) if (!u.dead && inCar(v, u.pos, 0.9)) { hurtUnit(u, impact * 6); launch(u, v.vx, v.vz, impact); if (!u.rag) { u.pos.x += v.vx * 0.12; u.pos.z += v.vz * 0.12; } } for (const e of [...A.ents]) if (near(e.pos, v.pos, 2.4)) A.hurtEnemy(e, impact * 5, 0, 0); }
     for (const w of v.wheels) { w.roll.rotation.x += fwd / 0.46 * dt; if (w.front) w.w.rotation.y = -v.steer * 0.5; }
     if (v.turret) v.turret.rotation.y = angDiff(v.face, A.cam.yaw + Math.PI);
-    v.g.position.copy(v.pos); v.g.rotation.set(v.pitch, v.face, roll, 'YXZ');
+    v.g.position.copy(v.pos); if (v.car) suspend(v, (fwd - f0) / Math.max(dt, 0.001), yaw * fwd, dt); v.g.rotation.set(v.pitch + (v.dp || 0), v.face, roll + (v.dr || 0), 'YXZ');
     P.pos.copy(v.pos); P.face = v.face; P.vx = P.vz = P.vy = 0; P.swim = false;
     if (t !== 'tank') A.cam.yaw += angDiff(A.cam.yaw, v.face + Math.PI + (fwd < -3 && !air ? Math.PI : 0)) * Math.min(1, dt * 2.5);
     gauges(v, Math.abs(fwd), v.pos.y - nowY);
@@ -513,8 +559,14 @@
     lampMat.emissiveIntensity = 0.2 + night * 2.5;
     for (const u of [...units]) updUnit(u, dt);
     for (const v of cars) {
+      if (v === veh) v.kx = v.kz = 0;
+      else if (v.kx || v.kz) {
+        const k = Math.exp(-2.2 * dt);
+        if (v.ai) { v.ai.sx = (v.ai.sx || 0) + v.kx * dt; v.ai.sz = (v.ai.sz || 0) + v.kz * dt; } else { v.pos.x += v.kx * dt; v.pos.z += v.kz * dt; G.world.collide(v.pos, 1.6); v.g.position.copy(v.pos); }
+        v.kx *= k; v.kz *= k; if (Math.hypot(v.kx, v.kz) < 0.05) v.kx = v.kz = 0;
+      }
       if (v.ai && v.ai.ring) {
-        const a = v.ai; a.t += a.dir * a.sp * dt / a.r; const x = Math.cos(a.t) * a.r, z = 150 + Math.sin(a.t) * a.r; let px = x, pz = z; for (const [rx, rz] of G.RB) { const q = Math.hypot(x - rx, z - rz); if (q < 14) { const ux = x - rx, uz = z - rz, o = (ux * Math.cos(a.t) + uz * Math.sin(a.t)) || 1, s = Math.sign(o) * a.dir * a.dir, side = Math.sqrt(Math.max(0, 196 - q * q)) * (s || 1); px += Math.cos(a.t) * side; pz += Math.sin(a.t) * side; } } v.pos.set(px, ground(px, pz) + 0.4, pz); v.face = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir); v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.sp / 0.46 * dt;
+        const a = v.ai; a.t += a.dir * a.sp * dt / a.r; const x = Math.cos(a.t) * a.r, z = 150 + Math.sin(a.t) * a.r; let px = x, pz = z; for (const [rx, rz] of G.RB) { const q = Math.hypot(x - rx, z - rz); if (q < 14) { const ux = x - rx, uz = z - rz, o = (ux * Math.cos(a.t) + uz * Math.sin(a.t)) || 1, s = Math.sign(o) * a.dir * a.dir, side = Math.sqrt(Math.max(0, 196 - q * q)) * (s || 1); px += Math.cos(a.t) * side; pz += Math.sin(a.t) * side; } } const dk = Math.exp(-0.7 * dt); a.sx = Math.max(-10, Math.min(10, a.sx || 0)) * dk; a.sz = Math.max(-10, Math.min(10, a.sz || 0)) * dk; px += a.sx; pz += a.sz; v.pos.set(px, ground(px, pz) + 0.4, pz); v.face = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir); v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.sp / 0.46 * dt;
       } else if (v.rage) rageDrive(v, dt);
       else if (v.ai) {
         const a = v.ai, hx = Math.sin(v.face), hz = Math.cos(v.face), town = a.cx === 0, alongZ = Math.abs(hz) > 0.7, green = (G.uTime.value % 16 < 8) === alongZ;
@@ -529,8 +581,10 @@
         const blocked = (!town && !green && gap > 6 && gap < 10) || a.wait > 0 || queue || (obstacle && !a.pass);
         a.v = damp(a.v || 0, blocked ? 0 : a.pass ? 5 : a.sp, blocked ? 9 : 1.5, dt); a.t = (a.t + a.v * dt / (2 * a.hw)) % 4; for (const w of v.wheels) w.roll.rotation.x += a.v / 0.46 * dt;
         let [x, z, f] = loopPoint(a.t, a.cx, a.cz, a.hw, a.hd); x += Math.cos(f) * a.off; z -= Math.sin(f) * a.off; [x, z] = around(x, z);
+        const sm = Math.hypot(a.sx || 0, a.sz || 0); if (sm > 10) { a.sx *= 10 / sm; a.sz *= 10 / sm; } x += a.sx || 0; z += a.sz || 0; const dk = Math.exp(-0.7 * dt); a.sx = (a.sx || 0) * dk; a.sz = (a.sz || 0) * dk;
         const mx = x - v.pos.x, mz = z - v.pos.z, head = Math.hypot(mx, mz) > 0.03 && Math.hypot(mx, mz) < 4 ? Math.atan2(mx, mz) : f;
-        v.pos.set(x, ground(x, z) + 0.15, z); v.face += angDiff(v.face, head) * Math.min(1, dt * 8); v.g.position.copy(v.pos); v.g.rotation.y = v.face;
+        v.pos.set(x, ground(x, z) + 0.15, z); if (sm > 0.3) G.world.collide(v.pos, 1.6); const f0 = v.face; v.face += angDiff(v.face, head) * Math.min(1, dt * 8); v.g.position.copy(v.pos);
+        if (v.car) { suspend(v, (a.v - (a.lv === undefined ? a.v : a.lv)) / Math.max(dt, 0.001), -angDiff(f0, v.face) / Math.max(dt, 0.001) * a.v, dt); a.lv = a.v; v.g.rotation.set(v.dp || 0, v.face, v.dr || 0, 'YXZ'); } else v.g.rotation.y = v.face;
       }
       v.g.visible = near(v.pos, A.P.pos, v.type === 'car' ? 180 : 320);
       for (const s of v.spin) s.rotation.y += dt * (v === veh ? 28 : 2);

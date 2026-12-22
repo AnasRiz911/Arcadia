@@ -2,8 +2,8 @@
 /* Arcadia Wilds: renderer, lights, sky (sun, moon, stars, clouds), water and the day/night cycle. */
 const QUALITY = {
   low:   { R: 2, seg: 24, shadow: 0,    pr: 1.0,  grass: 0,   cells: 9,  bloom: false, aa: false, enemies: 12 },
-  med:   { R: 2, seg: 32, shadow: 1024, pr: 1.75, grass: 220, cells: 11, bloom: false, aa: true, enemies: 18 },
-  high:  { R: 3, seg: 48, shadow: 2048, pr: 2.0, grass: 340, cells: 12, bloom: false,  aa: true,  enemies: 24 },
+  med:   { R: 2, seg: 32, shadow: 1024, pr: 1.5,  grass: 220, cells: 11, bloom: false, aa: true, enemies: 18 },
+  high:  { R: 3, seg: 48, shadow: 2048, pr: 1.75,grass: 340, cells: 12, bloom: false,  aa: true,  enemies: 24 },
   ultra: { R: 3, seg: 48, shadow: 2048, pr: 2.0,  grass: 440, cells: 14, bloom: false,  aa: true,  enemies: 30 },
 };
 G.QUALITY = QUALITY; G.CHUNK = 96; G.DAY_SECONDS = 420;
@@ -57,9 +57,9 @@ void main(){
 
 G.initGfx = function (canvas, qname) {
   const Q = G.Q = QUALITY[qname] || QUALITY.med; G.qname = qname;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.aa, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.aa && (devicePixelRatio || 1) < 2, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
-  renderer.shadowMap.enabled = Q.shadow > 0; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = Q.shadow > 0; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x9ed0f5, 60, 260);
   const camera = new THREE.PerspectiveCamera(62, 1, 0.2, 1800);
   const hemi = new THREE.HemisphereLight(0xaad0ff, 0x3a3f2a, 1.0); scene.add(hemi);
@@ -115,8 +115,10 @@ G.env = {
     G.hemi.intensity = 1.1 + 0.9 * day;
     const f = G.focus || G.camera.position;
     const sx = Math.round(f.x / 3) * 3, sz = Math.round(f.z / 3) * 3, sy = Math.round((f.y || 0) / 3) * 3;
-    G.sun.target.position.set(sx, sy, sz); G.sun.position.set(sx + G.sunDir.x * 140, sy + G.sunDir.y * 140, sz + G.sunDir.z * 140);
-    G.moon.target.position.set(sx, sy, sz); G.moon.position.set(sx - G.sunDir.x * 100, sy - G.sunDir.y * 100 + 40, sz - G.sunDir.z * 100);
+    if (G.shadowStep !== false) { // the lights only move on frames where the shadow map is redrawn, so shadows never swim
+      G.sun.target.position.set(sx, sy, sz); G.sun.position.set(sx + G.sunDir.x * 140, sy + G.sunDir.y * 140, sz + G.sunDir.z * 140);
+      G.moon.target.position.set(sx, sy, sz); G.moon.position.set(sx - G.sunDir.x * 100, sy - G.sunDir.y * 100 + 40, sz - G.sunDir.z * 100);
+    }
     G.sky.position.copy(G.camera.position);
     G.water.position.set(Math.round(G.camera.position.x / 20) * 20, 0, Math.round(G.camera.position.z / 20) * 20);
     G.watU.uCam.value.copy(G.camera.position);
