@@ -3,6 +3,7 @@
 (function () {
   const V3 = THREE.Vector3, TAU = Math.PI * 2, rand = (a, b) => a + Math.random() * (b - a);
   const CITY = { x: 0, z: 260 }, HOSP = { x: -60, z: 200 };
+  const WEAPONS = { cop: ['m9', 'g18', 'm9', 'mini004'], soldier: ['m4a1', 'scarl', 'ak47', 'g36', 'mini002', 'mini005'], thug: ['miniuzi', 'm1917', 'deserteagle', 'm1014', 'mini001', 'mini003', 'mini006'] };
   const units = [], cars = [], boxes = [], shots = [], jets = [];
   let A, S, weapon = 0, cd = 0, veh = null, wanted = 0, heat = 0, raidT = 90, copT = 0, gunship = null, lampMat, prompt, wbtn;
   const GUNS = [{ n: '⚔️ Sword' }, { n: '🔫 Pistol', dmg: 28, rate: 0.32, rng: 70 }, { n: '💥 Rifle', dmg: 17, rate: 0.1, rng: 90 }, { n: '🚀 Rocket', dmg: 160, rate: 1.1 }];
@@ -183,7 +184,7 @@
   const SHIRTS = [0xe85d75, 0x3fa7d6, 0xf2b134, 0x7bc950, 0x9b5de5, 0xf0f0f0];
   function person(kind, x, z) {
     const g = new THREE.Group(), c = kind === 'cop' ? 0x1d3f8f : kind === 'soldier' ? 0x55662f : SHIRTS[(Math.random() * SHIRTS.length) | 0], legs = [];
-    const R = G.rig && G.rig.make(kind, { swing: true });
+    const R = G.rig && G.rig.make(kind, { swing: true, weapon: (WEAPONS[kind] || [null])[Math.random() * (WEAPONS[kind] ? WEAPONS[kind].length : 1) | 0] });
     if (R) { g.add(R.g); legs.push(...R.legs); } else {
     B(g, 0.7, 0.8, 0.4, c, 0, 1.15, 0); B(g, 0.4, 0.4, 0.4, 0xe3b48c, 0, 1.76, 0); B(g, 0.46, 0.15, 0.46, kind === 'ped' ? 0x4a2f1b : c, 0, 2.0, 0);
     for (const s of [-0.18, 0.18]) { const p = new THREE.Group(); p.position.set(s, 0.8, 0); B(p, 0.26, 0.8, 0.28, 0x2c2c34, 0, -0.4, 0); g.add(p); legs.push(p); }
@@ -317,11 +318,11 @@
       if (type === 'police') { v.lights = [B(g, 0.6, 0.25, 0.4, M(0xff2222, { emissive: 0xff0000 }), -0.35, 2.15, -0.3), B(g, 0.6, 0.25, 0.4, M(0x2244ff, { emissive: 0x0022ff }), 0.35, 2.15, -0.3)]; }
       if (type === 'ambulance') { B(g, 1.96, 0.8, 2.2, 0xffffff, 0, 1.8, -0.9); B(g, 2, 0.2, 0.8, 0xe03030, 0, 1.9, -0.9); }
     }
-    if (type === 'car' || type === 'police' || type === 'ambulance') { const c = G.makeCar(color, envMap); g.clear(); g.add(c.g); v.wheels = c.wheels; v.car = c;
-      if (type === 'police') v.lights = [B(g, 0.55, 0.18, 0.4, M(0xff2222, { emissive: 0xff0000 }), -0.35, 2.18, -0.4), B(g, 0.55, 0.18, 0.4, M(0x2244ff, { emissive: 0x0022ff }), 0.35, 2.18, -0.4)];
+    if (type === 'car' || type === 'police' || type === 'ambulance') { const c = G.makeCar(color, envMap, type === 'ambulance', type); g.clear(); g.add(c.g); v.wheels = c.wheels; v.car = c;
+      if (type === 'police') { const ry = c.imported ? c.roofY + 0.06 : 2.18, rz = c.imported ? c.roofZ : -0.4; v.lights = [B(g, 0.5, 0.14, 0.3, M(0xff2222, { emissive: 0xff0000 }), -0.3, ry, rz), B(g, 0.5, 0.14, 0.3, M(0x2244ff, { emissive: 0x0022ff }), 0.3, ry, rz)]; }
       if (type === 'ambulance') B(g, 1.5, 0.45, 1, 0xffffff, 0, 2.3, -0.6); }
     if (type === 'tank' || type === 'heli' || type === 'plane') { const c = G.makeCraft(type, color, envMap); g.clear(); g.add(c.g); v.spin = c.spin; v.turret = c.turret; }
-    if (type === 'car') { const n = vehicle.n = (vehicle.n || 0) + 1, [sx, sy, sz] = [[1, 1, 1], [1.04, 0.84, 1.02], [1.06, 1.24, 0.96], [1.08, 1.45, 1.1]][n === 1 ? 1 : n % 4]; v.car.g.scale.set(sx, sy, sz); }
+    if (type === 'car' && !v.car.imported) { const n = vehicle.n = (vehicle.n || 0) + 1, [sx, sy, sz] = [[1, 1, 1], [1.04, 0.84, 1.02], [1.06, 1.24, 0.96], [1.08, 1.45, 1.1]][n === 1 ? 1 : n % 4]; v.car.g.scale.set(sx, sy, sz); }
     g.position.copy(v.pos); g.rotation.y = v.face; S.add(g); cars.push(v); return v;
   }
   function fleet() {
@@ -451,7 +452,7 @@
     if (t === 'plane' && high > 3 && v.pos.y <= nowY && v.pitch > 0.25) { damage(999); return true; }
     const R = Math.hypot(v.pos.x, v.pos.z); if (R > WORLD_R * 0.97) { v.pos.x *= WORLD_R * 0.97 / R; v.pos.z *= WORLD_R * 0.97 / R; }
     if (impact > 6 && v.pos.y - nowY < 2) { for (const u of units) if (!u.dead && inCar(v, u.pos, 0.9)) { hurtUnit(u, impact * 6); launch(u, v.vx, v.vz, impact); if (!u.rag) { u.pos.x += v.vx * 0.12; u.pos.z += v.vz * 0.12; } } for (const e of [...A.ents]) if (near(e.pos, v.pos, 2.4)) A.hurtEnemy(e, impact * 5, 0, 0); }
-    for (const w of v.wheels) { w.roll.rotation.x += fwd / 0.46 * dt; if (w.front) w.w.rotation.y = -v.steer * 0.5; }
+    for (const w of v.wheels) { w.roll.rotation.x += fwd / (w.r || 0.46) * dt; if (w.front) w.w.rotation.y = -v.steer * 0.5; }
     if (v.turret) v.turret.rotation.y = angDiff(v.face, A.cam.yaw + Math.PI);
     v.g.position.copy(v.pos); if (v.car) suspend(v, (fwd - f0) / Math.max(dt, 0.001), yaw * fwd, dt); v.g.rotation.set(v.pitch + (v.dp || 0), v.face, roll + (v.dr || 0), 'YXZ');
     P.pos.copy(v.pos); P.face = v.face; P.vx = P.vz = P.vy = 0; P.swim = false;
@@ -579,7 +580,7 @@
         a.stuck = obstacle ? (a.stuck || 0) + dt : 0; if (a.stuck > 1.2) a.pass = 3.5; a.pass = Math.max(0, (a.pass || 0) - dt);
         a.off = damp(a.off || 0, a.pass ? 3.8 : 0, 2.5, dt);
         const blocked = (!town && !green && gap > 6 && gap < 10) || a.wait > 0 || queue || (obstacle && !a.pass);
-        a.v = damp(a.v || 0, blocked ? 0 : a.pass ? 5 : a.sp, blocked ? 9 : 1.5, dt); a.t = (a.t + a.v * dt / (2 * a.hw)) % 4; for (const w of v.wheels) w.roll.rotation.x += a.v / 0.46 * dt;
+        a.v = damp(a.v || 0, blocked ? 0 : a.pass ? 5 : a.sp, blocked ? 9 : 1.5, dt); a.t = (a.t + a.v * dt / (2 * a.hw)) % 4; for (const w of v.wheels) w.roll.rotation.x += a.v / (w.r || 0.46) * dt;
         let [x, z, f] = loopPoint(a.t, a.cx, a.cz, a.hw, a.hd); x += Math.cos(f) * a.off; z -= Math.sin(f) * a.off; [x, z] = around(x, z);
         const sm = Math.hypot(a.sx || 0, a.sz || 0); if (sm > 10) { a.sx *= 10 / sm; a.sz *= 10 / sm; } x += a.sx || 0; z += a.sz || 0; const dk = Math.exp(-0.7 * dt); a.sx = (a.sx || 0) * dk; a.sz = (a.sz || 0) * dk;
         const mx = x - v.pos.x, mz = z - v.pos.z, head = Math.hypot(mx, mz) > 0.03 && Math.hypot(mx, mz) < 4 ? Math.atan2(mx, mz) : f;
@@ -646,7 +647,7 @@
         for (const b of boxes) { if (p.y > b.top) continue; const dx = p.x - b.x, dz = p.z - b.z, ox = b.w + r - Math.abs(dx), oz = b.d + r - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) p.x += dx < 0 ? -ox : ox; else p.z += dz < 0 ? -oz : oz; } }
         solid(p, r);
       };
-      G.IN = A.IN; beam = new THREE.SpotLight(0xfff1d0, 0, 70, 0.55, 0.5, 1.3); S.add(beam, beam.target); buildCity(); details(); dressing(); fleet(); highwayTraffic(); ui();
+      G.IN = A.IN; beam = new THREE.SpotLight(0xfff1d0, 0, 70, 0.55, 0.5, 1.3); S.add(beam, beam.target); buildCity(); details(); dressing(); fleet(); highwayTraffic(); ui(); if (G.districts) G.districts.build(S, boxes);
       for (let i = 0; i < (G.qname === 'low' ? 24 : 70); i++) ped();
       for (const [x, z] of [[-325, 70], [-325, 165], [-365, 120], [-280, 120]]) person('soldier', x, z).post = true;
     },

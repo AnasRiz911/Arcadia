@@ -31,8 +31,8 @@ function fbm(x, y, oct) { let sum = 0, amp = 1, f = 1, tot = 0; for (let i = 0; 
 
 /* ---- the world: one island in the sea (sea level is y = 0) ---- */
 const WORLD_R = 950;
-/* flat ground for the city, airport and military base: [x, z, halfWidth, halfDepth] */
-const ZONES = [[0, 260, 170, 170], [345, 80, 50, 190], [-335, 120, 90, 100]];
+/* flat ground for the city, airport (with its rail line), military base and old quarter: [x, z, halfWidth, halfDepth] */
+const ZONES = [[0, 260, 170, 170], [360, 80, 65, 190], [-335, 120, 90, 100], [-520, 225, 74, 52]];
 G.inZone = (x, z, m) => ZONES.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + (m || 0) && Math.abs(z - cz) < hd + (m || 0));
 /* road network: terrain is graded flat under every road, so none climbs a mountain */
 const HW = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2; HW.push([Math.cos(a) * 480, 150 + Math.sin(a) * 480]); }

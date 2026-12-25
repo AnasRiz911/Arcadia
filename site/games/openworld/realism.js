@@ -87,8 +87,8 @@
   /* crash damage: push in the panel that was hit (geometry is copied on the first dent) */
   G.dent = function (car, dir) {
     if (!car) return; if (!car.own) { car.body.geometry = car.body.geometry.clone(); car.own = 1; }
-    const p = car.body.geometry.attributes.position, z = dir * 2.3;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), k = 1 - Math.abs(p.getZ(i) - z) / 1.1; if (k > 0) { const n = Math.sin(x * 9.1 + y * 13.7); p.setZ(i, p.getZ(i) - dir * k * (0.2 + 0.08 * n)); p.setY(i, y + k * 0.05 * n); } }
+    const p = car.body.geometry.attributes.position, z = dir * (car.halfLen || 2.3), rad = car.dentR || 1.1;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), k = 1 - Math.abs(p.getZ(i) - z) / rad; if (k > 0) { const n = Math.sin(x * 9.1 + y * 13.7); p.setZ(i, p.getZ(i) - dir * k * (0.2 + 0.08 * n)); p.setY(i, y + k * 0.05 * n); } }
     p.needsUpdate = true; car.body.geometry.computeVertexNormals();
   };
 })();

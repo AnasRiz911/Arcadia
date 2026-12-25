@@ -102,6 +102,8 @@
     for (const [key, name, h] of [['oak', 'tree1', 7], ['palm', 'palm', 7.5], ['rock', G.assetData.nat_rock1 ? 'nat_rock1' : 'rock', G.assetData.nat_rock1 ? 1.2 : 1.6]]) { const a = G.asset(name, h); geos[key] = a.geo; mats[key] = a.mats; }
     if (G.assetData.nat_shrub1) { const b = G.asset('nat_shrub1', 1.2); geos.bush = b.geo; mats.bush = b.mats; }
     mats.terrain.map = G.groundTex(); const tr = G.trees(); for (const k in tr) { geos[k] = tr[k].geo; mats[k] = tr[k].mats; }
+    if (G.assetData.nat_oak1) for (const [key, name, h] of [['oak2', 'nat_oak2', 8.5], ['oak3', 'nat_oak3', 8.5], ['pine2', 'forest_tree', 10], ['pine3', 'nat_spruce3', 10]]) { const a = G.asset(name, h); geos[key] = a.geo; mats[key] = a.mats; }
+    G.treeVariants = { pine: ['pine', 'pine2', 'pine3'].filter(k => geos[k]), oak: ['oak', 'oak2', 'oak3'].filter(k => geos[k]) };
     G.mats = mats; G.geos = geos;
   }
 
@@ -137,7 +139,7 @@
 
   function scatter(ch) {
     const S = G.CHUNK, cells = G.Q.cells, cs = S / cells, ox = ch.cx * S, oz = ch.cz * S, rnd = mulberry32((ch.cx * 73856093 ^ ch.cz * 19349663 ^ SEED) >>> 0);
-    const L = { pine: [], oak: [], palm: [], rock: [], bush: [], flower: [], grass: [] }, fc = [], gc = [], cols = [];
+    const L = { pine: [], pine2: [], pine3: [], oak: [], oak2: [], oak3: [], palm: [], rock: [], bush: [], flower: [], grass: [] }, fc = [], gc = [], cols = [];
     const put = (arr, x, y, z, sc, rot, sy) => { tmpP.set(x, y, z); tmpQ.setFromAxisAngle(up, rot); tmpS.set(sc, sy || sc, sc); arr.push(new M4().compose(tmpP, tmpQ, tmpS)); };
     for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
       const x = ox + (i + rnd()) * cs, z = oz + (j + rnd()) * cs, h = terrainH(x, z), r = rnd(), r2 = rnd();
@@ -151,7 +153,7 @@
       const dens = (0.1 + f * 0.82) * 0.3;
       if (r < dens) {
         const pine = h > 24 || m < 0.38 || r2 < 0.35, s = pine ? 0.85 + r2 * 0.75 : 0.85 + r2 * 0.6;
-        put(pine ? L.pine : L.oak, x, h - 0.15, z, s, rnd() * 6.28); cols.push(x, z, 0.55 * s);
+        { const vl = G.treeVariants[pine ? 'pine' : 'oak']; put(L[vl[Math.floor(rnd() * vl.length)]], x, h - 0.15, z, s, rnd() * 6.28); } cols.push(x, z, 0.55 * s);
       } else if (r < dens + 0.09) { const s = 0.7 + r2 * 1.8; put(L.rock, x, h - 0.25, z, s, rnd() * 6.28, s * (0.7 + rnd() * 0.5)); cols.push(x, z, s * 0.95); }
       else if (r < dens + 0.18) put(L.bush, x, h - 0.1, z, 0.7 + r2 * 0.8, rnd() * 6.28);
     }
@@ -165,7 +167,7 @@
       const m = moistAt(x, z); const s = 0.8 + rnd() * 1.1; put(L.grass, x, h - 0.05, z, s, rnd() * 6.28, s * (0.8 + rnd() * 0.7));
       gc.push(new C().setRGB(0.55 + (1 - m) * 0.3 + rnd() * 0.12, 0.82 + rnd() * 0.15, 0.3 + rnd() * 0.12)); made++;
     }
-    for (const n of ['pine', 'oak', 'palm', 'rock', 'bush']) addInst(ch, n, L[n], n === 'pine' || n === 'oak' || n === 'rock' || n === 'palm');
+    for (const n of ['pine', 'pine2', 'pine3', 'oak', 'oak2', 'oak3', 'palm', 'rock', 'bush']) if (geos[n]) addInst(ch, n, L[n], n.startsWith('pine') || n.startsWith('oak') || n === 'rock' || n === 'palm');
     addInst(ch, 'flower', L.flower, false, fc); addInst(ch, 'grass', L.grass, false, gc);
     ch.cols = new Float32Array(cols);
   }
