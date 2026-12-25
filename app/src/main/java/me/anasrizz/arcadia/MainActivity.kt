@@ -167,13 +167,12 @@ fun SettingsScreen() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var msg by remember { mutableStateOf<String?>(null) }
-    var url by remember { mutableStateOf<String?>(null) }
-    var tagName by remember { mutableStateOf("") }
+    var latest by remember { mutableStateOf<Latest?>(null) }
     var checking by remember { mutableStateOf(false) }
     var bug by remember { mutableStateOf(false) }
-    fun check() { checking = true; msg = null; url = null
+    fun check() { checking = true; msg = null; latest = null
         scope.launch { runCatching { latestRelease() }
-            .onSuccess { if (isNewer(it.tag, ctx)) { msg = "Version ${it.tag} is available"; url = it.apkUrl; tagName = it.tag } else msg = "You are up to date" }
+            .onSuccess { if (isNewer(it.tag, ctx)) { msg = "Version ${it.tag} is available"; latest = it } else msg = "You are up to date" }
             .onFailure { msg = "Could not check: ${it.message}" }
             checking = false } }
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
@@ -195,11 +194,8 @@ fun SettingsScreen() {
         msg?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp)) }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
             Button(enabled = !checking, onClick = { check() }) { Text(if (checking) "Checking…" else "Check for updates") }
-            url?.let { u -> FilledTonalButton(enabled = Updater.progress < 0f || Updater.progress >= 1f && Updater.file == null, onClick = { scope.launch { Updater.download(ctx, u, tagName) } }) { Text("Download") } }
-            if (Updater.file != null) FilledTonalButton(onClick = { Updater.install(ctx) }) { Text("Install") }
         }
-        if (Updater.progress in 0f..0.999f) LinearProgressIndicator(progress = { Updater.progress }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-        Updater.status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
+        latest?.let { l -> UpdateCard(l, onLater = { latest = null; msg = null }, onDownload = { scope.launch { Updater.download(ctx, l.apkUrl, l.tag, l.size) } }) }
         SectionTitle("Help")
         Button(onClick = { bug = true }, colors = ButtonDefaults.filledTonalButtonColors()) { Icon(Icons.Default.BugReport, null); Spacer(Modifier.width(8.dp)); Text("Report a bug") }
         SectionTitle("About")

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.20.0 (2026-12-25)
+- New update screen: release notes, download size, and a wavy download bar with live percent, amount, speed, time left and time elapsed. Install and Retry buttons.
+
 ## 0.19.0
 - **Most of the supplied model packs are now in the game** (see `CREDITS.md` for what is used and what is not): 21 cars with spinning, steering wheels and per-car lights; a police car; a Helicopter, Apache, Mirage jet and Trident airliner with spinning rotors; an airport with a runway, terminals, control tower, hangar, cafe, containers and vehicles; a shuttle train on a rail line with sleepers; an old-quarter district from the HK and town building packs; textured road signs (stop, speed limit, pedestrian, roundabout, rail crossing, one way, highway guide); more than 35 weapons held by police, soldiers and thugs; and more tree variety.
 - The larger model packs load in the background while the menu is showing.

@@ -8,6 +8,7 @@ import androidx.core.content.FileProvider
 import java.io.File
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -66,7 +67,7 @@ fun isNewer(tag: String, c: Context): Boolean {
     return false
 }
 
-class Latest(val tag: String, val apkUrl: String, val pageUrl: String)
+class Latest(val tag: String, val apkUrl: String, val pageUrl: String, val notes: String = "", val size: Long = 0L)
 
 /** Reads the newest public release of this app. */
 suspend fun latestRelease(): Latest = withContext(Dispatchers.IO) {
@@ -78,7 +79,8 @@ suspend fun latestRelease(): Latest = withContext(Dispatchers.IO) {
         if (c.responseCode !in 200..299) throw Exception("GitHub answered ${c.responseCode}")
         val o = JSONObject(c.inputStream.bufferedReader().readText())
         val a = o.getJSONArray("assets")
-        Latest(o.getString("tag_name"), if (a.length() > 0) a.getJSONObject(0).getString("browser_download_url") else o.getString("html_url"), o.getString("html_url"))
+        Latest(o.getString("tag_name"), if (a.length() > 0) a.getJSONObject(0).getString("browser_download_url") else o.getString("html_url"), o.getString("html_url"),
+            o.optString("body").replace("\r", "").trim(), if (a.length() > 0) a.getJSONObject(0).optLong("size") else 0L)
     } finally { c.disconnect() }
 }
 
@@ -89,21 +91,43 @@ object Updater {
     var progress by mutableFloatStateOf(-1f)
     var status by mutableStateOf<String?>(null)
     var file by mutableStateOf<File?>(null)
+    var done by mutableLongStateOf(0L)
+    var total by mutableLongStateOf(0L)
+    var speed by mutableLongStateOf(0L)
+    var elapsedSec by mutableLongStateOf(0L)
+    var failed by mutableStateOf(false)
+    var running by mutableStateOf(false)
 
-    suspend fun download(ctx: Context, url: String, tag: String) = withContext(Dispatchers.IO) {
-        progress = 0f; status = "Downloading $tag…"; file = null
+    suspend fun download(ctx: Context, url: String, tag: String, expected: Long = 0L) = withContext(Dispatchers.IO) {
+        if (running) return@withContext
+        running = true; failed = false
+        progress = 0f; status = "Downloading $tag…"; file = null; done = 0; total = expected; speed = 0; elapsedSec = 0
         try {
             val dir = File(ctx.cacheDir, "updates").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
             val out = File(dir, "update-$tag.apk")
             val c = URL(url).openConnection() as HttpURLConnection
             c.connectTimeout = 15000; c.readTimeout = 30000
-            val total = c.contentLengthLong
+            if (c.contentLengthLong > 0) total = c.contentLengthLong
+            val t0 = System.nanoTime(); var lastT = t0; var lastB = 0L; var sp = 0.0
             c.inputStream.use { i -> out.outputStream().use { o ->
-                val buf = ByteArray(16384); var done = 0L
-                while (true) { val n = i.read(buf); if (n < 0) break; o.write(buf, 0, n); done += n; if (total > 0) progress = done.toFloat() / total }
+                val buf = ByteArray(16384); var got = 0L
+                while (true) {
+                    val n = i.read(buf); if (n < 0) break
+                    o.write(buf, 0, n); got += n
+                    val now = System.nanoTime()
+                    if (now - lastT >= 300_000_000L) {
+                        val inst = (got - lastB) * 1e9 / (now - lastT)
+                        sp = if (sp == 0.0) inst else sp * 0.7 + inst * 0.3
+                        lastT = now; lastB = got
+                        done = got; speed = sp.toLong(); elapsedSec = (now - t0) / 1_000_000_000L
+                        if (total > 0) progress = (got.toFloat() / total).coerceIn(0f, 1f)
+                    }
+                }
+                done = got
             } }
-            file = out; progress = 1f; status = "Downloaded. Tap Install."
-        } catch (e: Exception) { progress = -1f; status = "Download failed: ${e.message}" }
+            file = out; progress = 1f; speed = 0; status = "Downloaded. Tap Install."
+        } catch (e: Exception) { progress = -1f; failed = true; status = "Download failed: ${e.message}" }
+        finally { running = false }
     }
 
     fun install(ctx: Context) {
