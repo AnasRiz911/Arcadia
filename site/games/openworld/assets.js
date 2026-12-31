@@ -13,5 +13,5 @@ G.asset=(n,h)=>{const key=n+h;if(C[key])return C[key];const P=[],U=[],I=[],CL=[]
 G.assetData=D;
 G.parts=(d,h)=>{D._one=[d];delete C['_one'+h];const r=G.asset('_one',h);return{geo:r.geo,mat:r.mats[0]}};
 G.scatter=(scene,n,h,list,ground)=>{const a=G.asset(n,h),m=new THREE.InstancedMesh(a.geo,a.mats,list.length),o=new THREE.Object3D();
- list.forEach(([x,z,r],k)=>{o.position.set(x,ground(x,z),z);o.rotation.y=r||0;o.updateMatrix();m.setMatrixAt(k,o.matrix)});m.frustumCulled=false;m.castShadow=m.receiveShadow=true;scene.add(m)};
+ list.forEach(([x,z,r],k)=>{o.position.set(x,ground(x,z),z);o.rotation.y=r||0;o.updateMatrix();m.setMatrixAt(k,o.matrix)});m.frustumCulled=false;m.castShadow=m.receiveShadow=true;scene.add(m);if(G.knock)G.knock.register(n,h,m,list,ground);return m};
 })();

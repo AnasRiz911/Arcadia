@@ -467,6 +467,7 @@
         v.pv = (v.pv || 0) + clamp(-(nx * fx + nz * fz) * closing * 0.03, -0.5, 0.5); v.rv = (v.rv || 0) + clamp((nx * fz - nz * fx) * closing * 0.03, -0.5, 0.5);
       }
     }
+    if (!air && G.knock) G.knock.hit(v.pos.x, v.pos.z, v.vx, v.vz, 1.7);
     const nowY = air ? gy : ground(v.pos.x, v.pos.z) + 0.2;
     if (t === 'plane' && high > 3 && v.pos.y <= nowY && v.pitch > 0.25) { damage(999); return true; }
     const R = Math.hypot(v.pos.x, v.pos.z); if (R > WORLD_R * 0.97) { v.pos.x *= WORLD_R * 0.97 / R; v.pos.z *= WORLD_R * 0.97 / R; }
@@ -574,6 +575,7 @@
   }
   function step(u, dt, sp) { u.ph += dt * sp * 2.2; u.legs[0].rotation.x = Math.sin(u.ph) * (sp ? 0.8 : 0); u.legs[1].rotation.x = -u.legs[0].rotation.x; u.punch = Math.max(0, (u.punch || 0) - dt); u.g.position.copy(u.pos); u.g.rotation.set(u.punch ? 0.25 : 0, u.face, 0, 'YXZ'); }
   function update(dt) {
+    if (G.knock) G.knock.update(dt);
     cd -= dt; const night = G.night || 0;
     uNight.value = night; for (const k in paintMats) paintMats[k].envMapIntensity = 1 - night * 0.8;
     lampMat.emissiveIntensity = 0.2 + night * 2.5;

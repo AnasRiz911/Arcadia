@@ -2,7 +2,7 @@
 /* Arcadia Wilds: Rapier physics. Fixed 60 Hz step with interpolation; capsule controller for the player
    against building boxes and a terrain patch. If Rapier fails to load, game.js keeps its old movement. */
 (function () {
-  const STEP = 1 / 60, GRAV = 24, R = 0.35, HALF = 0.55, MID = R + HALF, N = 24, CELL = 2;
+  const STEP = 1 / 60, GRAV = G.GRAVITY || 24, R = 0.35, HALF = 0.55, MID = R + HALF, N = 24, CELL = 2;
   const F = G.phys = { ready: false };
   let world, body, col, kcc, terrain, train, trainCol, tx = 1e9, tz = 1e9, acc = 0, boxes, props = [];
   const sim = { x: 0, y: 0, z: 0 }, prev = { x: 0, y: 0, z: 0 }, shown = { x: NaN, y: 0, z: 0 };

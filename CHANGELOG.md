@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.25.0
+- Physics, part 5: bins, barrels, benches, plants and signs are knocked over by vehicles and fall under the shared gravity (24 m/s2, now one setting in `scale.js` used by the player, vehicles, ragdolls, pickups and props).
+
 ## 0.24.0
 - Physics, first part: Rapier 0.14.0 with a fixed 60 Hz step and interpolation; the player is a capsule that collides with buildings, climbs small steps, can stand on roofs, and falls back to the old movement if Rapier fails to load.
 - Driven vehicles now fall under the same gravity: they leave crests, drop off ledges and take damage on hard landings.

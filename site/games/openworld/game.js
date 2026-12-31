@@ -128,7 +128,7 @@
     orbs.push({ m, type, t: 60, vy: 4 + Math.random() * 2, y: m.position.y, ph: Math.random() * 6 }); }
   function updOrbs(dt) {
     for (let i = orbs.length - 1; i >= 0; i--) { const o = orbs[i]; o.t -= dt; o.ph += dt * 4; const gy = terrainH(o.m.position.x, o.m.position.z) + 0.8;
-      o.vy -= 16 * dt; o.y += o.vy * dt; if (o.y < gy) { o.y = gy; o.vy = 0; } o.m.position.y = o.y + Math.sin(o.ph) * 0.1; o.m.rotation.y += dt * 3;
+      o.vy -= G.GRAVITY * dt; o.y += o.vy * dt; if (o.y < gy) { o.y = gy; o.vy = 0; } o.m.position.y = o.y + Math.sin(o.ph) * 0.1; o.m.rotation.y += dt * 3;
       const dx = P.pos.x - o.m.position.x, dz = P.pos.z - o.m.position.z, dy = P.pos.y + 1 - o.m.position.y, d = Math.hypot(dx, dy, dz);
       if (d < 6 && !P.dead) { const k = (7 + (6 - d) * 3) * dt / Math.max(d, 0.1); o.m.position.x += dx * k; o.m.position.z += dz * k; o.y += dy * k; }
       if (d < 1.2 && !P.dead) { if (o.type === 'gold') { P.gold += 5 + Math.floor(Math.random() * 6); beep(880, 0.05); } else { P.hp = Math.min(P.maxHp, P.hp + 22); beep(520, 0.08); buzz(8); } burst(o.m.position, 6, o.type === 'gold' ? 1 : 0.3, o.type === 'gold' ? 0.85 : 1, 0.3, 3); G.scene.remove(o.m); orbs.splice(i, 1); }
