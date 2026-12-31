@@ -83,16 +83,21 @@
       }
     } };
     r.pose(); live.push(r);
-    if (o && o.weapon) holdWeapon(r, body, bones, tpl, o.weapon);
+    const hb = tpl.plan.hands && bones[tpl.plan.hands[-1]];
+    if (hb) { g.updateMatrixWorld(true); r.hand = { bone: hb, q: hb.getWorldQuaternion(new Q()), s: hb.getWorldScale(new V()).x || 1 }; }   // rest-pose calibration
+    if (o && o.weapon) equip(r, o.weapon);
     return r;
   }
 
   /* ---------- weapons: parented to the right hand and calibrated against the rest pose ---------- */
-  function holdWeapon(r, body, bones, tpl, name) {
-    const P = G.propPack && G.propPack.props && G.propPack.props['w_' + name], hb = tpl.plan.hands && bones[tpl.plan.hands[-1]];
-    if (!P || !hb || !G.baked) return;
-    r.g.updateMatrixWorld(true);
-    const hq = hb.getWorldQuaternion(new Q()), hs = hb.getWorldScale(new V()).x || 1, want = new Q().setFromAxisAngle(AX, 0.3);   // barrel forward, tipped slightly down
+  /* put a weapon model in the right hand, or clear it with name = '' */
+  function equip(r, name) {
+    if (!r || !r.hand || (r.held || '') === name) return;
+    if (r.weapon) { r.weapon.parent.remove(r.weapon); r.weapon = null; r.held = ''; }
+    const P = name && G.propPack && G.propPack.props && G.propPack.props['w_' + name];
+    if (!P || !G.baked) return;   // not loaded yet: try again next frame
+    r.held = name;
+    const hb = r.hand.bone, hq = r.hand.q, hs = r.hand.s, want = new Q().setFromAxisAngle(AX, 0.3);   // barrel forward, tipped slightly down
     const holder = new T.Object3D(); holder.quaternion.copy(hq).invert().multiply(want);
     const off = new V(0, -0.07, 0.04).applyQuaternion(hq.clone().invert()).multiplyScalar(1 / hs); holder.position.copy(off);
     holder.scale.setScalar(1.15 / hs);
@@ -103,6 +108,7 @@
   /* ---------- loading ---------- */
   const single = {};
   G.rig = {
+    equip,
     ready: false,
     load() {
       if (this.promise) return this.promise;

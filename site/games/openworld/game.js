@@ -45,7 +45,7 @@
     hero.armL.position.set(-0.47, 1.5, 0); hero.armL.add(box(0.2, 0.7, 0.22, tun, 0, -0.32, 0)); g.add(hero.armL);
     hero.armR.position.set(0.47, 1.5, 0); hero.armR.add(box(0.2, 0.7, 0.22, tun, 0, -0.32, 0));
     const sw = new THREE.Group(); sw.position.set(0, -0.62, 0.1); sw.rotation.x = Math.PI / 2; sw.add(box(0.1, 0.1, 0.34, dark, 0, 0, 0)); sw.add(box(0.34, 0.07, 0.07, dark, 0, 0, 0.17)); sw.add(box(0.07, 0.04, 1.15, steel, 0, 0, 0.8));
-    hero.armR.add(sw); g.add(hero.armR); { const R = G.rig && G.rig.make('player'), m = R || G.human({ top: 0x2f4156, pants: 0x3b3f4a, skin: 0xb9825c, hair: 0x1c130d, shoe: 0xe8e8e8 }); g.clear(); if (R) R.keep = true; else m.g.scale.setScalar(1.18); g.add(m.g); [hero.legL, hero.legR] = m.legs; [hero.armL, hero.armR] = m.arms; } G.scene.add(g);
+    hero.armR.add(sw); g.add(hero.armR); { const R = G.rig && G.rig.make('player'), m = R || G.human({ top: 0x2f4156, pants: 0x3b3f4a, skin: 0xb9825c, hair: 0x1c130d, shoe: 0xe8e8e8 }); g.clear(); if (R) { R.keep = true; hero.rig = R; } else m.g.scale.setScalar(1.18); g.add(m.g); [hero.legL, hero.legR] = m.legs; [hero.armL, hero.armR] = m.arms; } G.scene.add(g);
     slash = new THREE.Mesh(new THREE.RingGeometry(1.2, 3.3, 24, 1, -0.9, 1.8), new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     slash.rotation.x = -Math.PI / 2; G.scene.add(slash);
   }
@@ -315,7 +315,7 @@
     const t0 = performance.now(), raw = now - last || 16.7, dt = Math.max(0, Math.min(0.05, raw / 1000)); last = now; if (paused || G.mapOpen) return;
     G.shadowStep = gov.shadowTick++ % gov.shadowSkip === 0;
     const PR = G.prof; let _t = PR.s();
-    if (!G.city.drive(dt)) updPlayer(dt); G.city.held(); PR.e('player', _t); _t = PR.s();
+    if (!G.city.drive(dt)) updPlayer(dt); G.city.held(); if (G.rig && hero.rig) G.rig.equip(hero.rig, G.city.weaponModel()); PR.e('player', _t); _t = PR.s();
     G.city.update(dt); PR.e('city', _t); _t = PR.s();
     G.env.update(dt); for (const e of [...ents]) updEnemy(e, dt); updOrbs(dt); updShards(dt); updParts(dt); PR.e('env+misc', _t);
     _t = PR.s(); spawnT -= dt; if (spawnT <= 0) { spawnT = 1.6 - 0.5 * G.night; cull(); } G.world.update(P.pos.x, P.pos.z, 4); PR.e('world', _t);

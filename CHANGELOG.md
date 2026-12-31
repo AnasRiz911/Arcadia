@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.0
+- The player now visibly holds the pistol and rifle.
+- Police: a crime counts only if someone sees it, officers need line of sight to shoot and search where you were last seen, and breaking sight lets you escape.
+
 ## 0.24.0
 - Physics, first part: Rapier 0.14.0 with a fixed 60 Hz step and interpolation; the player is a capsule that collides with buildings, climbs small steps, can stand on roofs, and falls back to the old movement if Rapier fails to load.
 - Driven vehicles now fall under the same gravity: they leave crests, drop off ledges and take damage on hard landings.
