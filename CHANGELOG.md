@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.21.0 (2026-12-31)
+- **Arcadia Wilds looks far more realistic** (Medium quality and above; Low is unchanged). New HDR rendering pipeline with automatic fallback to the old renderer if a device can't run it:
+  - procedural PBR surfaces: roughness variation, bump mapping and cavity occlusion on every material, no image files needed
+  - HDR bloom on emissive lights, volumetric haze, sun shafts
+  - screen-space reflections on glossy surfaces and planar reflections on water, puddles and wet roads when it rains
+  - filmic tone mapping, high-contrast grading and vignette
+  - drifting dust, rain showers that wet the world, handheld camera sway and subtle motion blur
+
 ## 0.20.0 (2026-12-25)
 - New update screen: release notes, download size, and a wavy download bar with live percent, amount, speed, time left and time elapsed. Install and Retry buttons.
 

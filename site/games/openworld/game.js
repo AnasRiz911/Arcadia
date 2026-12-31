@@ -324,6 +324,7 @@
     if (G.districts) G.districts.update(dt, G.camera);
     G.rig.update(G.camera);
     if (G.shadowStep && G.renderer.shadowMap.enabled) G.renderer.shadowMap.needsUpdate = true;
+    G.shakeAmt = shake;
     if (G.composer) G.composer.render(); else G.renderer.render(G.scene, G.camera);
     govern(raw, performance.now() - t0);
   }

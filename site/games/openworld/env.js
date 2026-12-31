@@ -1,10 +1,10 @@
 'use strict';
 /* Arcadia Wilds: renderer, lights, sky (sun, moon, stars, clouds), water and the day/night cycle. */
 const QUALITY = {
-  low:   { R: 2, seg: 24, shadow: 0,    pr: 1.0,  grass: 0,   cells: 9,  bloom: false, aa: false, enemies: 12 },
-  med:   { R: 2, seg: 32, shadow: 1024, pr: 1.5,  grass: 220, cells: 11, bloom: false, aa: true, enemies: 18 },
-  high:  { R: 3, seg: 48, shadow: 2048, pr: 1.75,grass: 340, cells: 12, bloom: false,  aa: true,  enemies: 24 },
-  ultra: { R: 3, seg: 48, shadow: 2048, pr: 2.0,  grass: 440, cells: 14, bloom: false,  aa: true,  enemies: 30 },
+  low:   { R: 2, seg: 24, shadow: 0,    pr: 1.0,  grass: 0,   cells: 9,  bloom: false, aa: false, fx: 0, enemies: 12 },
+  med:   { R: 2, seg: 32, shadow: 1024, pr: 1.5,  grass: 220, cells: 11, bloom: false, aa: true, fx: 1, enemies: 18 },
+  high:  { R: 3, seg: 48, shadow: 2048, pr: 1.75,grass: 340, cells: 12, bloom: false,  aa: true, fx: 2,  enemies: 24 },
+  ultra: { R: 3, seg: 48, shadow: 2048, pr: 2.0,  grass: 440, cells: 14, bloom: false,  aa: true, fx: 3,  enemies: 30 },
 };
 G.QUALITY = QUALITY; G.CHUNK = 96; G.DAY_SECONDS = 420;
 G.uTime = { value: 0 };
@@ -80,7 +80,13 @@ G.initGfx = function (canvas, qname) {
   Object.assign(G, { renderer, scene, camera, hemi, sun, moon, sky, skyU, water, watU });
   G.setFog();
   G.composer = null;
-  if (Q.bloom && THREE.EffectComposer) {
+  if (G.cinema) {
+    try {
+      const c = G.cinema.init(renderer, scene, camera, Q);
+      if (c && G.cinema.preflight(renderer, scene, camera)) G.composer = c; else if (c) { console.warn('[cinema] disabled:', G.cinema.fail); G.cinema.disable(); }
+    } catch (err) { console.warn('[cinema] disabled:', err); G.cinema.fail = String(err); G.cinema.disable(); }
+  }
+  if (!G.composer && Q.bloom && THREE.EffectComposer) {
     const comp = new THREE.EffectComposer(renderer); comp.addPass(new THREE.RenderPass(scene, camera));
     const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(512, 512), 0.35, 0.6, 0.9); comp.addPass(bloom); comp.addPass(new THREE.OutputPass());
     G.composer = comp; G.bloom = bloom;
