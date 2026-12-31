@@ -16,7 +16,7 @@ float pbrH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5
 float pbrN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(pbrH(i), pbrH(i + vec3(1,0,0)), f.x), mix(pbrH(i + vec3(0,1,0)), pbrH(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(pbrH(i + vec3(0,0,1)), pbrH(i + vec3(1,0,1)), f.x), mix(pbrH(i + vec3(0,1,1)), pbrH(i + vec3(1,1,1)), f.x), f.y), f.z); }
-float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) * 0.28 * (1.0 - smoothstep(10.0, 30.0, d)) + pbrN(p * 21.0) * 0.1 * (1.0 - smoothstep(4.0, 14.0, d)); return h; }
+float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) * 0.28 * (1.0 - smoothstep(10.0, 30.0, d)) + pbrN(p * 21.0) * 0.06 * (1.0 - smoothstep(2.0, 7.0, d)); return h; }
 `;
   const wrapObc = (mat, user) => function (sh, r) {
     if (cine.pbr && G.Q && G.Q.fx > 0 && mat.isMeshStandardMaterial && !mat.userData.noPBR) {
@@ -42,7 +42,7 @@ float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) *
           { float hh = pbrBump(vPbrW, pbrD); vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);
             float dhx = dFdx(hh), dhy = dFdy(hh); vec3 r1 = cross(q1, normal), r2 = cross(normal, q0); float det = dot(q0, r1);
             vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
-            float amt = 0.36 * (1.0 - pbrPud) * (1.0 - smoothstep(25.0, 70.0, pbrD));
+            float amt = 0.24 * (1.0 - pbrPud) * (1.0 - smoothstep(25.0, 70.0, pbrD));
             normal = normalize(abs(det) * normal - amt * grad); }`);
       f = f.replace('#include <aomap_fragment>', `#include <aomap_fragment>
           { float cav = mix(0.62, 1.0, smoothstep(0.1, 0.8, pbrBump(vPbrW, 99.0) * 0.9 + 0.12));
@@ -92,7 +92,7 @@ float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) *
       gl_FragColor = vec4(a / 16.0 + texture2D(tPrev, vUv).rgb * uMix, 1.0); }`;
   const COMP = `precision highp float;
     uniform sampler2D tScene; uniform sampler2D tDepth; uniform sampler2D tBloom; uniform vec2 uRes;
-    uniform mat4 uInvVP; uniform mat4 uVP; uniform mat4 uPrevVP; uniform vec3 uCam; uniform vec2 uNF;
+    uniform mat4 uInvVP; uniform mat4 uVP; uniform mat4 uPrevVP; uniform mat4 uBaseVP; uniform vec4 uFocus; uniform vec3 uCam; uniform vec2 uNF;
     uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec2 uSunUv; uniform float uSunVis;
     uniform vec3 uHor; uniform vec3 uZen; uniform vec3 uFog; uniform float uFogN; uniform float uFogF;
     uniform float uExp; uniform float uNight; uniform float uWet; uniform float uBloomK; uniform float uMB; uniform float uTime; uniform float uDayF;
@@ -125,8 +125,10 @@ float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) *
       vec3 P = wpos(uv, d0); vec3 rd = normalize(P - uCam); float dist = length(P - uCam);
       #ifdef MB
       if (uMB > 0.0) {
-        vec4 pc = uPrevVP * vec4(P, 1.0); vec2 puv = pc.xy / pc.w * 0.5 + 0.5; vec2 v = (uv - puv) * uMB;
-        float vl = length(v); if (vl > 0.02) v *= 0.02 / vl;
+        vec4 pc = uPrevVP * vec4(P, 1.0), cc = uBaseVP * vec4(P, 1.0);
+        vec2 v = (cc.xy / cc.w - pc.xy / pc.w) * 0.5 * uMB;
+        float keep = smoothstep(uFocus.w, uFocus.w + 2.0, length(P - uFocus.xyz));   /* the followed player / vehicle stays sharp */
+        v *= keep; float vl = length(v); if (vl > 0.018) v *= 0.018 / vl;
         vec3 acc = vec3(0.0); float jit = hash(gl_FragCoord.xy) - 0.5;
         for (int i = 0; i < MB; i++) { float t = (float(i) + jit) / float(MB - 1) - 0.5; acc += texture2D(tScene, clamp(uv + v * t, 0.001, 0.999)).rgb; }
         gl_FragColor.rgb = acc / float(MB);
@@ -218,6 +220,8 @@ float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) *
   const sm = (fs, vs, uniforms, defines) => new T.ShaderMaterial({ vertexShader: vs || FS_QUAD, fragmentShader: fs, uniforms, defines: defines || {}, depthTest: false, depthWrite: false });
 
   cine.disable = () => { cine.on = false; cine.pbr = false; };
+  cine.mb = (function () { try { return localStorage.getItem('arcadia.mb') !== '0'; } catch (e) { return true; } })();
+  cine.setMB = function (v) { cine.mb = !!v; try { localStorage.setItem('arcadia.mb', v ? '1' : '0'); } catch (e) { } const b = document.getElementById('mbBtn'); if (b) b.textContent = 'Motion blur: ' + (cine.mb ? 'On' : 'Off'); };
   cine.uWet = { value: 0 }; cine.uNight = { value: 0 };
 
   /* called once by initGfx after the renderer exists */
@@ -243,11 +247,11 @@ float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) *
         tScene: { value: null }, tDepth: { value: null }, tBloom: { value: null }, uRes: { value: new T.Vector2() }, uInvVP: { value: new T.Matrix4() }, uVP: { value: new T.Matrix4() }, uPrevVP: { value: new T.Matrix4() },
         uCam: { value: new T.Vector3() }, uNF: { value: new T.Vector2(0.2, 1800) }, uSunDir: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color() }, uSunUv: { value: new T.Vector2(0.5, 0.5) }, uSunVis: { value: 0 },
         uHor: { value: new T.Color() }, uZen: { value: new T.Color() }, uFog: { value: new T.Color() }, uFogN: { value: 60 }, uFogF: { value: 260 },
-        uExp: { value: 1 }, uNight: cine.uNight, uWet: cine.uWet, uBloomK: { value: 0.45 }, uMB: { value: 0 }, uTime: { value: 0 }, uDayF: { value: 1 },
+        uExp: { value: 1 }, uNight: cine.uNight, uWet: cine.uWet, uBloomK: { value: 0.45 }, uMB: { value: 0 }, uBaseVP: { value: new T.Matrix4() }, uFocus: { value: new T.Vector4(0, 0, 0, 4) }, uTime: { value: 0 }, uDayF: { value: 1 },
       },
     };
     const mBright = sm(BRIGHT, null, U.bright), mDown = sm(DOWN, null, U.down), mUp = sm(UP, null, U.up);
-    const cdef = {}; if (fx >= 2) cdef.SSR = fx >= 3 ? 22 : 14; if (fx >= 2) cdef.RAYS = fx >= 3 ? 20 : 12; if (fx >= 2) cdef.MB = fx >= 3 ? 8 : 5;
+    const off = G.cinemaOff || '', cdef = {}; if (fx >= 2 && !/ssr/.test(off)) cdef.SSR = fx >= 3 ? 22 : 14; if (fx >= 2 && !/rays/.test(off)) cdef.RAYS = fx >= 3 ? 20 : 12; if (fx >= 2 && !/mb/.test(off)) cdef.MB = fx >= 3 ? 8 : 5;
     const mComp = sm(COMP, null, U.comp, cdef);
     const pass = (mat, target) => { qMesh.material = mat; renderer.setRenderTarget(target); renderer.render(qScene, qCam); };
 
@@ -275,7 +279,7 @@ float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) *
       U.comp.uRes.value.set(w, h);
     };
 
-    const tmpV = new T.Vector3(), vp = new T.Matrix4(), prevVP = new T.Matrix4(), lastPos = new T.Vector3(), basePos = new T.Vector3(), baseQ = new T.Quaternion(), qz = new T.Quaternion(), ez = new T.Vector3(0, 0, 1);
+    const tmpV = new T.Vector3(), vp = new T.Matrix4(), prevVP = new T.Matrix4(), baseVP = new T.Matrix4(), prevQ = new T.Quaternion(), lastPos = new T.Vector3(), basePos = new T.Vector3(), baseQ = new T.Quaternion(), qz = new T.Quaternion(), ez = new T.Vector3(0, 0, 1);
     let first = true, lastT = performance.now(), clock = 0, frames = 0, spd = 0, checked = false, weatherT = 40 + Math.random() * 60, rainTarget = 0;
 
     const comp = {
@@ -298,14 +302,16 @@ float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) *
         basePos.copy(camera.position); baseQ.copy(camera.quaternion);
         const moved2 = basePos.distanceToSquared(lastPos), mv = Math.sqrt(moved2) / Math.max(dt, 1e-3); lastPos.copy(basePos); spd += (Math.min(mv, 60) - spd) * Math.min(1, dt * 3);
         const amp = 0.0016 + Math.min(spd, 40) * 0.00006 + Math.min(G.shakeAmt || 0, 0.6) * 0.02;
+        camera.updateMatrixWorld(true); baseVP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        const dq = Math.abs(baseQ.dot(prevQ));
         camera.position.x += vn(clock * 1.7) * amp * 6; camera.position.y += vn(clock * 2.1 + 9) * amp * 5;
         qz.setFromAxisAngle(ez, vn(clock * 1.3 + 3) * amp * 1.6); camera.quaternion.multiply(qz);
         camera.updateMatrixWorld(true);
-        const jump = moved2 > 400 || first;
+        const cut = moved2 > 100 || dq < 0.985 || dt > 0.09 || first;
 
         const pr = camera.projectionMatrix; vp.multiplyMatrices(pr, camera.matrixWorldInverse);
         const c = U.comp; c.uVP.value.copy(vp); c.uInvVP.value.copy(vp).invert();
-        c.uPrevVP.value.copy(first ? vp : prevVP); prevVP.copy(vp);
+        c.uPrevVP.value.copy(first ? baseVP : prevVP); prevVP.copy(baseVP); prevQ.copy(baseQ);
         c.uCam.value.copy(camera.position); c.uNF.value.set(camera.near, camera.far); c.uTime.value = clock % 1000;
         const sd = G.sunDir || tmpV.set(0, 1, 0); c.uSunDir.value.copy(sd);
         c.uSunCol.value.copy(G.skyU.uSunColor.value).multiplyScalar(1.2);
@@ -315,7 +321,9 @@ float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) *
         c.uSunVis.value = smooth(0.0, 0.35, fwd) * smooth(-0.05, 0.12, sd.y) * (1 - cine.wet * 0.7);
         c.uHor.value.copy(G.skyU.uHorizon.value); c.uZen.value.copy(G.skyU.uZenith.value); c.uFog.value.copy(scene.fog.color);
         c.uExp.value = renderer.toneMappingExposure * (1.0 + 0.1 * (G.night || 0)); c.uDayF.value = dayF;
-        c.uBloomK.value = 0.42 + 0.25 * (G.night || 0); c.uMB.value = (hiq && !jump) ? 0.55 : 0;
+        c.uBloomK.value = 0.42 + 0.25 * (G.night || 0);
+        c.uMB.value = (hiq && cine.mb && !cut) ? Math.min(1, Math.max(0.1, 0.0083 / Math.max(dt, 1e-3))) * 0.9 : 0;
+        c.uBaseVP.value.copy(baseVP); const fp = G.focus || camera.position; c.uFocus.value.set(fp.x, fp.y + 1, fp.z, G.focusR || 4);
         U.bright.uThr.value = 1.05 - 0.3 * (G.night || 0);
 
         /* 1. scene into the HDR target */
@@ -334,7 +342,7 @@ float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) *
         c.tScene.value = st.scene.texture; c.tDepth.value = st.scene.depthTexture; c.tBloom.value = st.up[0].texture;
         pass(mComp, null);
         first = false; frames++;
-        if (!checked && frames === 3) { checked = true; verify(); }
+        if (cine.on && (frames === 3 || frames % 240 === 0)) verify();
       },
     };
     const tmpC = new T.Color(), tmpD = new T.Vector3();

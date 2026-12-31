@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.1 (2026-12-31)
+- Motion blur fixed: the character or vehicle you follow stays sharp, handheld sway no longer adds blur, strength no longer depends on frame rate, camera cuts skip the blur, and there is a Motion blur On/Off button in the start menu.
+- Procedural bump is finer and weaker so roads and grass look less grainy.
+- Shader health check now repeats during play and falls back to the plain renderer if anything fails to compile.
+
 ## 0.21.0 (2026-12-31)
 - **Arcadia Wilds looks far more realistic** (Medium quality and above; Low is unchanged). New HDR rendering pipeline with automatic fallback to the old renderer if a device can't run it:
   - procedural PBR surfaces: roughness variation, bump mapping and cavity occlusion on every material, no image files needed
