@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.27.0
+- Police: a crime counts only if someone sees it, officers need line of sight to shoot and search where you were last seen, and breaking sight lets you escape.
+
 ## 0.26.0
 - Animation: the supplied characters contain no animation clips, so idle, walk, run, sprint, jump, fall, swim, attack, aim, hit and get-up clips are now generated from each rig's joints and played through AnimationMixer with blending; walk/run/sprint playback speed follows ground speed so feet match the ground. Used by the player, pedestrians, police and soldiers.
 - The player now holds a supplied weapon model in the hand (katana, M9 pistol, M4A1 rifle, M82B for the rocket slot) with per-weapon grip offsets in `scale.js`; bullets start at the barrel tip.

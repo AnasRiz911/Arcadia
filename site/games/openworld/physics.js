@@ -68,6 +68,21 @@
     return { y: (a + b + d + e) / 4 + 0.2, pitch: -Math.atan((a + b - d - e) / (4 * L)), roll: Math.atan((a + d - b - e) / (4 * W)) };
   };
 
+  /* Line of sight: false if a building taller than eye height crosses the line from a to b. */
+  F.sees = function (a, b, list) {
+    const eye = Math.min(a.y, b.y) + 1.5, dx = b.x - a.x, dz = b.z - a.z;
+    for (const q of list) {
+      if (q.top < eye) continue;
+      let lo = 0, hi = 1;
+      for (const [o, v, c, h] of [[a.x, dx, q.x, q.w], [a.z, dz, q.z, q.d]]) {
+        if (Math.abs(v) < 1e-9) { if (Math.abs(o - c) > h) hi = -1; continue; }
+        const t1 = (c - h - o) / v, t2 = (c + h - o) / v; lo = Math.max(lo, Math.min(t1, t2)); hi = Math.min(hi, Math.max(t1, t2));
+      }
+      if (lo <= hi) return false;
+    }
+    return true;
+  };
+
   /* Advances the player; P.pos is left at the interpolated position for drawing. */
   F.move = function (P, dt, limit, onLand) {
     if (!world) init();

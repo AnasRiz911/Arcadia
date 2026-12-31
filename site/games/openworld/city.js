@@ -277,13 +277,17 @@
     if (u.down > 0 && !u.dead) { u.down -= dt; if (u.down < 0.9 && !u._g && u.rig && u.rig.anim) { u._g = true; u.rig.once('getup', u.down + 0.1); } if (u.down <= 0) u._g = false; u.g.position.copy(u.pos); u.g.rotation.set(-Math.min(1.45, u.down * 2), u.face, 0, 'YXZ'); return; }
     if (u.dead) { u.dead -= dt; u.g.rotation.x = Math.max(-1.55, u.g.rotation.x - dt * 6); if (u.dead <= 0) { S.remove(u.g); units.splice(units.indexOf(u), 1); if (u.kind === 'ped') ped(); } return; }
     const dx = P.pos.x - u.pos.x, dz = P.pos.z - u.pos.z, d = Math.hypot(dx, dz) || 1; let sp = 0;
+    const seen = u.kind !== 'ped' && wanted > 0 && spots(u.pos, 70); if (seen) lastSeen.copy(P.pos);
     u.g.visible = d < 100; if (d > 170 && u.kind === 'ped') return;
     if (u.kind === 'ped') {
       if (u.flee > 0) { u.flee -= dt; sp = 6; u.face = Math.atan2(-dx, -dz); u.pos.x += Math.sin(u.face) * sp * dt; u.pos.z += Math.cos(u.face) * sp * dt; }
       else { u.t = (u.t + dt * 0.05) % 4; const [x, z, f] = loopPoint(u.t, u.block[0], u.block[1], 13, 13), k = Math.min(1, dt * 2); u.pos.x += (x - u.pos.x) * k; u.pos.z += (z - u.pos.z) * k; u.face = f; sp = 1.5; }
     } else {
       if (!wanted && !u.post) { u.dead = 0.4; return; }
-      if (wanted && d < 90 && u.kind === 'cop' && !veh) {
+      if (wanted && d < 90 && !seen) {   // search where the player was last seen
+        const sx = lastSeen.x - u.pos.x, sz = lastSeen.z - u.pos.z, q = Math.hypot(sx, sz);
+        if (q > 3) { sp = 4; u.face = Math.atan2(sx, sz); u.pos.x += sx / q * sp * dt; u.pos.z += sz / q * sp * dt; }
+      } else if (wanted && d < 90 && u.kind === 'cop' && !veh) {
         u.face = Math.atan2(dx, dz); if (d > 1.7) { sp = 6.6; u.pos.x += dx / d * sp * dt; u.pos.z += dz / d * sp * dt; }
         u.cd -= dt; if (d <= 1.9 && u.cd <= 0 && !P.dead) { u.cd = 1.1; damage(7); A.beep(130, 0.08); }
       } else if (wanted && d < 90) {
@@ -295,7 +299,11 @@
     u.ph += dt * sp * 2.2; u.legs[0].rotation.x = Math.sin(u.ph) * (sp ? 0.8 : 0); u.legs[1].rotation.x = -u.legs[0].rotation.x;
     u.g.position.copy(u.pos); u.g.rotation.y = u.face;
   }
-  function crime(n) { const w = Math.min(5, Math.max(wanted, Math.ceil(n))); if (w > wanted) A.msg('Wanted ' + '★'.repeat(w), 2); wanted = w; heat = 22; }
+  const lastSeen = new V3();
+  const spots = (p, range) => near(p, A.P.pos, range) && G.phys.sees(p, A.P.pos, boxes);
+  function crime(n) {
+    if (!wanted && !units.some(u => !u.dead && !u.down && spots(u.pos, 60)) && !cars.some(v => v.type === 'police' && spots(v.pos, 80))) return;   // nobody saw it
+    lastSeen.copy(A.P.pos); const w = Math.min(5, Math.max(wanted, Math.ceil(n))); if (w > wanted) A.msg('Wanted ' + '★'.repeat(w), 2); wanted = w; heat = 22; }
   const fx3 = []; let beam;
   const disc = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), ball = new THREE.SphereGeometry(1, 16, 12);
   function glow(geom, color, p, size, life, grow, add) {
@@ -566,7 +574,7 @@
       if (n < wanted * 2) for (let k = 0; k < 8; k++) { const a = rand(0, TAU), x = P.x + Math.cos(a) * 45, z = P.z + Math.sin(a) * 45; if (terrainH(x, z) > 0.5 && clearSpot(x, z, 1, 30)) { person(wanted >= 4 ? 'soldier' : 'cop', x, z); break; } }
     }
     if (near(P, { x: -340, z: 120 }, 75) && wanted < 3) { A.msg('Restricted military area!', 2); crime(3); }
-    if (wanted) { if (units.some(u => u.kind !== 'ped' && !u.dead && near(u.pos, P, 55))) heat = Math.max(heat, 12); heat -= dt; if (heat <= 0) { wanted--; heat = 10; if (!wanted) A.msg('You lost them', 2); } }
+    if (wanted) { if (units.some(u => u.kind !== 'ped' && !u.dead && spots(u.pos, 55))) heat = Math.max(heat, 12); heat -= dt; if (heat <= 0) { wanted--; heat = 10; if (!wanted) A.msg('You lost them', 2); } }
   }
 
   /* ---------- frame ---------- */
