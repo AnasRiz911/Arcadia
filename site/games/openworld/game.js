@@ -212,13 +212,6 @@
   }
 
   /* ---------- spawning ---------- */
-  function trySpawn() {
-    const max = G.Q.enemies + Math.min(14, (G.level || 1) - 1); if (ents.filter(e => e.guard < 0).length >= max) return;
-    for (let k = 0; k < 8; k++) { const a = Math.random() * 6.283, d = 55 + Math.random() * 55, x = P.pos.x + Math.cos(a) * d, z = P.pos.z + Math.sin(a) * d, h = terrainH(x, z), fromHome = Math.hypot(x, z);
-      if (G.inZone(x, z, 30) || h < 2 || slopeAt(x, z) > 0.8 || fromHome < 55 || fromHome > WR * 0.9) continue; const r = Math.random(), far = Math.min(1, fromHome / 600), nt = G.night;
-      const type = r < 0.18 + far * 0.2 + nt * 0.1 && P.lvl >= 2 ? 'brute' : r < 0.55 ? 'wolf' : 'bandit'; const lone = type === 'wolf' ? 2 + (Math.random() < 0.5) : 1;
-      for (let i = 0; i < lone; i++) spawnEnemy(type, x + i * 2, z + i * 1.5); return; }
-  }
   function cull() { for (const e of [...ents]) if (e.guard < 0 && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) > 190) removeEnemy(e); }
 
   /* ---------- HUD ---------- */

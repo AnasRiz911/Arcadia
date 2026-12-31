@@ -66,13 +66,14 @@
       // military green paint and the grey/blue plane get the military models, everything else the civil ones
       const military = type === 'heli' ? color === 0x55662f || color === 0x39451f : color !== 0xf2f2f2;
       const d = list.find(c => c.name === (type === 'heli' ? (military ? 'apache' : 'chopper') : (military ? 'mirage' : 'trident'))) || list[0];
-      const g = new T.Group(); g.add(mesh(d.name, d.parts, env)); const spin = [];
+      const g = new T.Group(); g.add(mesh(d.name, d.parts, env)); const spin = [], want = G.SCALE.craftLen[d.name];
       d.rotors.forEach((r, ri) => {
         const outer = new T.Group(), sp = new T.Group(), m = mesh(d.name + ':r' + ri, r.parts, env); outer.position.set(r.pivot[0], r.pivot[1], r.pivot[2]);
         if (r.axis === 'x') { outer.rotation.z = -Math.PI / 2; m.rotation.z = Math.PI / 2; }   // spin about the model's X axis (tail rotor)
         sp.add(m); outer.add(sp); g.add(outer); spin.push(sp);
       });
-      return { g, spin, turret: undefined, imported: true, name: d.name, size: d.size };
+      const k = want ? want / d.size[2] : 1; if (k !== 1) g.scale.setScalar(k);
+      return { g, spin, turret: undefined, imported: true, name: d.name, size: d.size.map(x => x * k), k };
     },
   };
   const procCraft = G.makeCraft;

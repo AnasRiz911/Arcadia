@@ -111,7 +111,7 @@
         for (const { n, gl } of list) {
           try {
             if (n === 'peds') splitPack(gl.scene);
-            else { const h = { player: 2.1, cop: 2.0, soldier: 2.0, civ3: 1.95 }[n] || 1.95; const t = prepare(gl.scene, h); if (t.plan) { single[n] = t; if (n === 'cop') tpls.cop.push(t); if (n === 'civ3') { tpls.ped.push(t); tpls.thug.push(t); } } }
+            else { const S = G.SCALE, h = { player: S.player, cop: S.cop, soldier: S.soldier, civ3: S.civ }[n] || S.civ; const t = prepare(gl.scene, h); if (t.plan) { single[n] = t; if (n === 'cop') tpls.cop.push(t); if (n === 'civ3') { tpls.ped.push(t); tpls.thug.push(t); } } }
           } catch (e) { console.error('character', n, e); }
         }
         this.ready = !!single.player; return this.ready;
@@ -148,7 +148,7 @@
     scene.updateMatrixWorld(true);
     const groups = new Map();
     scene.traverse(m => { if (m.isSkinnedMesh) { let b = m.skeleton.bones[0]; while (b.parent && b.parent.isBone) b = b.parent; if (!groups.has(b.name)) groups.set(b.name, { root: b.name, meshes: [] }); groups.get(b.name).meshes.push(m.name); } });
-    const REF = 1.95 / 1.83;   // the pack's tallest figure is 1.83 units: scale everyone alike so heights stay varied
+    const REF = G.SCALE.adult.max / 1.83;   // the pack's tallest figure is 1.83 units: scale everyone alike so heights stay varied (tallest = max adult height)
     for (const grp of groups.values()) {
       const body = grp.meshes.find(n => /^(casual|doctor|elder|little|police)/i.test(n)) || grp.meshes[0];
       if (/little|boy|kid|child/i.test(body)) continue;

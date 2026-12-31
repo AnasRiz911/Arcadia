@@ -200,7 +200,21 @@
     const k = t | 0, f = t - k;
     return k === 0 ? [cx - hw + 2 * hw * f, cz - hd, Math.PI / 2] : k === 1 ? [cx + hw, cz - hd + 2 * hd * f, 0] : k === 2 ? [cx + hw - 2 * hw * f, cz + hd, -Math.PI / 2] : [cx - hw, cz + hd - 2 * hd * f, Math.PI];
   }
-  function ped() { const bx = CITY.x - 140 + ((Math.random() * 8) | 0) * 40, bz = CITY.z - 140 + ((Math.random() * 8) | 0) * 40, u = person('ped', bx, bz); u.block = [bx, bz]; }
+  /* spawn rules: never inside a building, never on top of another person or car, never right in front of the camera */
+  function clearSpot(x, z, r, camMin) {
+    for (const b of boxes) if (Math.abs(x - b.x) < b.w + r && Math.abs(z - b.z) < b.d + r) return false;
+    for (const u of units) if (Math.abs(u.pos.x - x) < 1.2 && Math.abs(u.pos.z - z) < 1.2) return false;
+    for (const v of cars) if (Math.abs(v.pos.x - x) < 3.5 && Math.abs(v.pos.z - z) < 3.5) return false;
+    if (camMin && G.camera && A && A.P) { const p = A.P.pos, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < camMin) return false; const f = G.camera.getWorldDirection(new V3()); if (d < 80 && (dx * f.x + dz * f.z) / (d || 1) > 0.55) return false; }
+    return true;
+  }
+  function ped() {
+    for (let k = 0; k < 14; k++) {
+      const bx = CITY.x - 140 + ((Math.random() * 8) | 0) * 40, bz = CITY.z - 140 + ((Math.random() * 8) | 0) * 40, t = rand(0, 4), [x, z] = loopPoint(t, bx, bz, 13, 13);
+      if (!clearSpot(x, z, 0.9, units.length > 30 ? 28 : 0)) continue;
+      const u = person('ped', x, z); u.block = [bx, bz]; u.t = t; return u;
+    }
+  }
   let eventT = 12;
   function streetEvent() {
     if (units.filter(u => u.fight && !u.dead).length > 3) return;
@@ -321,7 +335,7 @@
     if (type === 'car' || type === 'police' || type === 'ambulance') { const c = G.makeCar(color, envMap, type === 'ambulance', type); g.clear(); g.add(c.g); v.wheels = c.wheels; v.car = c;
       if (type === 'police') { const ry = c.imported ? c.roofY + 0.06 : 2.18, rz = c.imported ? c.roofZ : -0.4; v.lights = [B(g, 0.5, 0.14, 0.3, M(0xff2222, { emissive: 0xff0000 }), -0.3, ry, rz), B(g, 0.5, 0.14, 0.3, M(0x2244ff, { emissive: 0x0022ff }), 0.3, ry, rz)]; }
       if (type === 'ambulance') B(g, 1.5, 0.45, 1, 0xffffff, 0, 2.3, -0.6); }
-    if (type === 'tank' || type === 'heli' || type === 'plane') { const c = G.makeCraft(type, color, envMap); g.clear(); g.add(c.g); v.spin = c.spin; v.turret = c.turret; }
+    if (type === 'tank' || type === 'heli' || type === 'plane') { const c = G.makeCraft(type, color, envMap); g.clear(); g.add(c.g); v.spin = c.spin; v.turret = c.turret; v.k = c.k || 1; }
     if (type === 'car' && !v.car.imported) { const n = vehicle.n = (vehicle.n || 0) + 1, [sx, sy, sz] = [[1, 1, 1], [1.04, 0.84, 1.02], [1.06, 1.24, 0.96], [1.08, 1.45, 1.1]][n === 1 ? 1 : n % 4]; v.car.g.scale.set(sx, sy, sz); }
     g.position.copy(v.pos); g.rotation.y = v.face; S.add(g); cars.push(v); return v;
   }
@@ -330,10 +344,12 @@
     vehicle('car', 7, 12, 0xd9352c); vehicle('heli', -16, 16, 0xe8742c); vehicle('plane', 330, -60, 0xf2f2f2); vehicle('plane', 318, 200, 0x3f78c4, Math.PI);
     vehicle('heli', -300, 170, 0x55662f); vehicle('tank', -340, 80, 0x66703c, 1.57); vehicle('tank', -340, 130, 0x66703c, 1.57); vehicle('ambulance', HOSP.x + 8, HOSP.z + 12, 0xffffff);
     vehicle('police', 62, 196, 0xf4f4f4);
+    const slots = [];
     for (let i = 0; i < (G.qname === 'low' ? 18 : 34); i++) {
       const v = vehicle(i % 7 === 0 ? 'police' : 'car', 0, 0, i % 7 === 0 ? 0xf4f4f4 : C[i % C.length]);
       const x0 = -160 + 40 * ((Math.random() * 6) | 0), z0 = -160 + 40 * ((Math.random() * 6) | 0), w = 80, d = 80;
       v.ai = i % 3 === 1 ? { cx: 0, cz: 30, hw: 58, hd: 48, t: rand(0, 4), sp: rand(8, 12) } : { cx: CITY.x + x0 + w / 2, cz: CITY.z + z0 + d / 2, hw: w / 2 - 2, hd: d / 2 - 2, t: rand(0, 4), sp: rand(9, 14) };
+      for (let k = 0; k < 20; k++) { const [px, pz] = loopPoint(v.ai.t, v.ai.cx, v.ai.cz, v.ai.hw, v.ai.hd); if (!slots.some(s => Math.hypot(s[0] - px, s[1] - pz) < 14)) { slots.push([px, pz]); break; } v.ai.t = rand(0, 4); }
     }
   }
   function highwayTraffic() { for (let i = 0; i < (G.qname === 'low' ? 8 : 18); i++) { const dir = i % 2 ? 1 : -1, v = vehicle('car', 0, 0, 0xeeeeee); v.ai = { ring: true, dir, r: 480 - dir * (i % 4 < 2 ? 2.6 : 7), t: rand(0, TAU), sp: rand(20, 28) }; } }
@@ -523,7 +539,7 @@
     copT -= dt;
     if (wanted && copT <= 0) {
       copT = 2.5; const n = units.filter(u => u.kind !== 'ped' && !u.dead && !u.post).length;
-      if (n < wanted * 2) { const a = rand(0, TAU), x = P.x + Math.cos(a) * 45, z = P.z + Math.sin(a) * 45; if (terrainH(x, z) > 0.5) person(wanted >= 4 ? 'soldier' : 'cop', x, z); }
+      if (n < wanted * 2) for (let k = 0; k < 8; k++) { const a = rand(0, TAU), x = P.x + Math.cos(a) * 45, z = P.z + Math.sin(a) * 45; if (terrainH(x, z) > 0.5 && clearSpot(x, z, 1, 30)) { person(wanted >= 4 ? 'soldier' : 'cop', x, z); break; } }
     }
     if (near(P, { x: -340, z: 120 }, 75) && wanted < 3) { A.msg('Restricted military area!', 2); crime(3); }
     if (wanted) { if (units.some(u => u.kind !== 'ped' && !u.dead && near(u.pos, P, 55))) heat = Math.max(heat, 12); heat -= dt; if (heat <= 0) { wanted--; heat = 10; if (!wanted) A.msg('You lost them', 2); } }
@@ -639,6 +655,7 @@
   }
   G.city = {
     boxes, units, cars,
+    audit() { let inside = 0, tot = 0; for (const u of units) { if (u.dead) continue; tot++; if (boxes.some(b => u.pos.y < b.top && Math.abs(u.pos.x - b.x) < b.w && Math.abs(u.pos.z - b.z) < b.d)) inside++; } let overlap = 0; for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) if (cars[i].ai && cars[j].ai && Math.hypot(cars[i].pos.x - cars[j].pos.x, cars[i].pos.z - cars[j].pos.z) < 2.5) overlap++; return { units: tot, insideBuildings: inside, overlappingCars: overlap }; },
     init(api) {
       A = api; S = G.scene; reflections(); lampMat = M(0xfff1c0, { emissive: 0xffcc66 });
       const base = G.world.collide;
@@ -655,7 +672,7 @@
     toggle(k) { const v = veh || nearVehicle(); if (!v || !v.car) return; v[k] = !v[k]; if (k === 'doorsOpen' && Math.abs(v.sp) >= 4) A.msg('Stop to open the doors', 1.5); beep(k === 'lightsOn' ? 700 : 240, 0.08); },
     fire() { if (!weapon) return false; shoot(); return true; },
     held() { if ((veh || weapon === 2) && A.IN.hold) shoot(); },
-    camDist() { return !veh ? 0 : (veh.type === 'plane' ? 22 : veh.type === 'heli' ? 17 : 11) * (G.zoom || 1); },
+    camDist() { return !veh ? 0 : (veh.type === 'plane' ? 22 : veh.type === 'heli' ? 17 : 11) * Math.sqrt(veh.k || 1) * (G.zoom || 1); },
     blocked(p) { return boxes.some(b => p.y < b.top && Math.abs(p.x - b.x) < b.w + 0.4 && Math.abs(p.z - b.z) < b.d + 0.4); },
     reset() { wanted = 0; leave(true); },
     respawn() { A.P.pos.set(HOSP.x, ground(HOSP.x, HOSP.z + 10), HOSP.z + 10); A.msg('Patched up at City Hospital', 2.4); },

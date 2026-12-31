@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23.0 (2026-12-31)
+- Real-world scale in one config (`openworld/scale.js`, 1 unit = 1 metre): adults are now 1.65-1.85 m instead of about 2.1 m; aircraft are scaled to believable lengths (airliner 17 m to 35 m, helicopter 8.5 m to 11 m, Apache and Mirage 12.5 m to 15 m).
+- Spawn rules: pedestrians appear on their sidewalk loop, never inside a building, on another person or car, or in front of the camera; police spawn off camera on clear ground; traffic starts spaced apart. In a test run 0 of 74 people were inside buildings (it was 10 of 74).
+- Removed the unused enemy spawner.
+
 ## 0.22.0 (2026-12-31)
 - Performance pass. New debug overlay (F3, `?debug`, or "Stats" in the menu): FPS, worst frame, CPU per system, draw calls, triangles, terrain lookups.
 - Far trees, palms, rocks and cacti switch to low-poly copies; city trees, palms and cacti are split into 100 m cells so they are culled and hidden by distance. Low quality went from about 940k to about 470k triangles per frame.
