@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.29.0
+- Cars no longer drive on the sea: in deep water they splash, lose power and sink, and you bail out and swim.
+
 ## 0.28.0
 - City traffic brakes before junctions and steers through turns on a curve.
 

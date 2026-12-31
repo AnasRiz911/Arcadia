@@ -459,9 +459,14 @@
       }
       const w = G.phys.wheels(v, ground), off = v.pos.y > w.y + 0.35;
       if (off) { fwd = fwd0; lat = lat0; yaw = 0; }   // wheels off the ground: no throttle, braking or steering
+      const bed = terrainH(v.pos.x, v.pos.z), wet = bed < -1.2 && v.pos.y < 0.7;   // deep water under the car
+      if (wet) {
+        if (!v.sunk) { A.msg('Sinking! Get out!', 2.5); A.burst(new V3(v.pos.x, 0.3, v.pos.z), 24, 0.6, 0.75, 0.9, 5); v.sunk = 0; }
+        v.sunk += dt; const drag = Math.exp(-2.5 * dt); fwd = fwd0 * drag; lat = lat0 * drag; yaw = 0;   // the engine is dead
+      } else v.sunk = 0;
       v.face -= yaw * dt;
       if (hand && Math.abs(fwd) > 10) A.burst(new V3(v.pos.x - fx * 2, gy + 0.2, v.pos.z - fz * 2), 2, 0.5, 0.5, 0.5, 2);
-      G.phys.settle(v, w.y, dt, damage);
+      if (wet) { v.pos.y = Math.max(bed + 0.2, 0.2 - v.sunk * 0.4); v.vy = 0; } else G.phys.settle(v, w.y, dt, damage);
       const k = Math.min(1, dt * (off ? 1.5 : 12)); v.pitch += ((off ? v.pitch : w.pitch) - v.pitch) * k; roll = v.roadRoll = (v.roadRoll || 0) + ((off ? 0 : w.roll) - (v.roadRoll || 0)) * k;
     }
     // keep momentum in world space (the old heading), so a turning car can slide
