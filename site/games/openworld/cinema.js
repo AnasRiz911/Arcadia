@@ -137,6 +137,12 @@ float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) *
       gl_FragColor.rgb = texture2D(tScene, uv).rgb;
       #endif
       vec4 sc = texture2D(tScene, uv); vec3 col = gl_FragColor.rgb;
+      #ifdef FXAA
+      { vec2 o = 1.0 / uRes; vec3 n1 = texture2D(tScene, uv + vec2(-o.x, -o.y)).rgb, n2 = texture2D(tScene, uv + vec2(o.x, -o.y)).rgb, n3 = texture2D(tScene, uv + vec2(-o.x, o.y)).rgb, n4 = texture2D(tScene, uv + vec2(o.x, o.y)).rgb;
+        vec3 w = vec3(0.299, 0.587, 0.114); float l0 = dot(min(col, vec3(4.0)), w), a1 = dot(min(n1, vec3(4.0)), w), a2 = dot(min(n2, vec3(4.0)), w), a3 = dot(min(n3, vec3(4.0)), w), a4 = dot(min(n4, vec3(4.0)), w);
+        float mx = max(max(a1, a2), max(max(a3, a4), l0)), mn = min(min(a1, a2), min(min(a3, a4), l0)); float e = smoothstep(0.08, 0.4, (mx - mn) / (mx + 0.1));
+        col = mix(col, (col * 2.0 + n1 + n2 + n3 + n4) / 6.0, e * 0.85); }
+      #endif
       #ifdef SSR
       if (!isSky && uCam.y > 0.2) {
         vec3 dx = dFdx(P), dy = dFdy(P); vec3 N = normalize(cross(dx, dy)); if (dot(N, rd) > 0.0) N = -N;
@@ -251,7 +257,7 @@ float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) *
       },
     };
     const mBright = sm(BRIGHT, null, U.bright), mDown = sm(DOWN, null, U.down), mUp = sm(UP, null, U.up);
-    const off = G.cinemaOff || '', cdef = {}; if (fx >= 2 && !/ssr/.test(off)) cdef.SSR = fx >= 3 ? 22 : 14; if (fx >= 2 && !/rays/.test(off)) cdef.RAYS = fx >= 3 ? 20 : 12; if (fx >= 2 && !/mb/.test(off)) cdef.MB = fx >= 3 ? 8 : 5;
+    const off = G.cinemaOff || '', cdef = {}; if (fx === 2) cdef.FXAA = 1; if (fx >= 2 && !/ssr/.test(off)) cdef.SSR = fx >= 3 ? 22 : 14; if (fx >= 2 && !/rays/.test(off)) cdef.RAYS = fx >= 3 ? 20 : 12; if (fx >= 2 && !/mb/.test(off)) cdef.MB = fx >= 3 ? 8 : 5;
     const mComp = sm(COMP, null, U.comp, cdef);
     const pass = (mat, target) => { qMesh.material = mat; renderer.setRenderTarget(target); renderer.render(qScene, qCam); };
 
@@ -273,7 +279,7 @@ float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) *
       if (st.w === w && st.h === h) return;
       st.w = w; st.h = h;
       [st.scene, ...st.down, ...st.up].forEach(r => r && r.dispose());
-      st.scene = mkRT(w, h, true, hiq && Q.aa ? 4 : 0); st.down = []; st.up = [];
+      st.scene = mkRT(w, h, true, fx >= 3 && Q.aa ? 4 : 0); st.down = []; st.up = [];
       let cw = w, ch = h;
       for (let i = 0; i < LV; i++) { cw = Math.max(2, cw >> 1); ch = Math.max(2, ch >> 1); st.down.push(mkRT(cw, ch, false)); st.up.push(mkRT(cw, ch, false)); }
       U.comp.uRes.value.set(w, h);

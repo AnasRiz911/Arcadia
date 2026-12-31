@@ -88,7 +88,63 @@
     return mat;
   }
 
-  let geos = null, mats = null;
+
+  /* vertex-clustering decimation: a cheap low-poly copy for far trees (keeps material groups, colours and UVs) */
+  function lodGeo(g, div) {
+    g.computeBoundingBox(); const bb = g.boundingBox, sz = bb.getSize(new THREE.Vector3()), cell = Math.max(sz.x, sz.y, sz.z) / div;
+    const P = g.attributes.position, N = g.attributes.normal, Cc = g.attributes.color, U = g.attributes.uv, ix = g.index ? g.index.array : null, cnt = ix ? ix.length : P.count;
+    const groups = g.groups && g.groups.length ? g.groups : [{ start: 0, count: cnt, materialIndex: 0 }];
+    const map = new Map(), pos = [], nor = [], col = [], uv = [], acc = [], outIdx = [], outGroups = [];
+    for (const gr of groups) {
+      const start = outIdx.length;
+      for (let t = gr.start; t < gr.start + gr.count; t += 3) {
+        const tri = [];
+        for (let k = 0; k < 3; k++) {
+          const v = ix ? ix[t + k] : t + k, x = P.getX(v), y = P.getY(v), z = P.getZ(v);
+          const key = gr.materialIndex + '|' + Math.floor((x - bb.min.x) / cell) + '|' + Math.floor((y - bb.min.y) / cell) + '|' + Math.floor((z - bb.min.z) / cell);
+          let id = map.get(key);
+          if (id === undefined) { id = acc.length; map.set(key, id); acc.push(0); pos.push(0, 0, 0); nor.push(0, 0, 0); if (Cc) col.push(0, 0, 0); if (U) uv.push(0, 0); }
+          acc[id]++; pos[id * 3] += x; pos[id * 3 + 1] += y; pos[id * 3 + 2] += z;
+          if (N) { nor[id * 3] += N.getX(v); nor[id * 3 + 1] += N.getY(v); nor[id * 3 + 2] += N.getZ(v); }
+          if (Cc) { col[id * 3] += Cc.getX(v); col[id * 3 + 1] += Cc.getY(v); col[id * 3 + 2] += Cc.getZ(v); }
+          if (U) { uv[id * 2] += U.getX(v); uv[id * 2 + 1] += U.getY(v); }
+          tri.push(id);
+        }
+        if (tri[0] !== tri[1] && tri[1] !== tri[2] && tri[0] !== tri[2]) outIdx.push(tri[0], tri[1], tri[2]);
+      }
+      outGroups.push({ start, count: outIdx.length - start, materialIndex: gr.materialIndex });
+    }
+    const n = acc.length; for (let i = 0; i < n; i++) { const a = acc[i]; pos[i * 3] /= a; pos[i * 3 + 1] /= a; pos[i * 3 + 2] /= a; if (Cc) { col[i * 3] /= a; col[i * 3 + 1] /= a; col[i * 3 + 2] /= a; } if (U) { uv[i * 2] /= a; uv[i * 2 + 1] /= a; }
+      const l = Math.hypot(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]) || 1; nor[i * 3] /= l; nor[i * 3 + 1] /= l; nor[i * 3 + 2] /= l; }
+    const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    if (Cc) o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); if (U) o.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    o.setIndex(outIdx); if (g.groups && g.groups.length) outGroups.forEach(x => o.addGroup(x.start, x.count, x.materialIndex));
+    return outIdx.length < (ix ? ix.length : cnt) * 0.7 && outIdx.length > (ix ? ix.length : cnt) * 0.12 ? o : null;
+  }
+  G.lodGeo = lodGeo;
+  /* static instanced props (city trees, palms, cacti) split into 100 m cells so culling and distance LOD work per cell */
+  const batches = [];
+  G.cellBatch = function (geo, mats) {
+    const items = [];
+    return {
+      setMatrixAt(i, m) { items[i] = m.clone(); },
+      flush(parent, cast) {
+        const cells = new Map(), lo = (() => { try { return lodGeo(geo, 9); } catch (e) { return null; } })();
+        items.forEach(m => { const k = Math.floor(m.elements[12] / 100) + ',' + Math.floor(m.elements[14] / 100); let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(m); });
+        for (const list of cells.values()) {
+          const mesh = new THREE.InstancedMesh(geo, mats, list.length); list.forEach((m, i) => mesh.setMatrixAt(i, m)); mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere();
+          mesh.userData.hi = geo; mesh.userData.lo = lo; mesh.userData.cast = !!cast; mesh.castShadow = !!cast; parent.add(mesh); batches.push(mesh);
+        }
+      },
+    };
+  };
+  G.batchLod = function (px, pz) {
+    for (const m of batches) {
+      const c = m.boundingSphere.center, d = Math.hypot(c.x - px, c.z - pz), r = m.boundingSphere.radius, u = m.userData;
+      m.visible = d - r < 420; const far = d - r > 110; const g = far && u.lo ? u.lo : u.hi; if (m.geometry !== g) m.geometry = g; m.castShadow = u.cast && d - r < 100;
+    }
+  };
+  let geos = null, mats = null, lods = {}, lodTick = 0;
   function ensureAssets() {
     if (geos) return;
     geos = { pine: pineGeo(), oak: oakGeo(), palm: palmGeo(), rock: rockGeo(), bush: bushGeo(), flower: flowerGeo(), grass: grassGeo() };
@@ -104,7 +160,8 @@
     mats.terrain.map = G.groundTex(); const tr = G.trees(); for (const k in tr) { geos[k] = tr[k].geo; mats[k] = tr[k].mats; }
     if (G.assetData.nat_oak1) for (const [key, name, h] of [['oak2', 'nat_oak2', 8.5], ['oak3', 'nat_oak3', 8.5], ['pine2', 'forest_tree', 10], ['pine3', 'nat_spruce3', 10]]) { const a = G.asset(name, h); geos[key] = a.geo; mats[key] = a.mats; }
     G.treeVariants = { pine: ['pine', 'pine2', 'pine3'].filter(k => geos[k]), oak: ['oak', 'oak2', 'oak3'].filter(k => geos[k]) };
-    G.mats = mats; G.geos = geos;
+    lods = {}; for (const k of ['pine', 'pine2', 'pine3', 'oak', 'oak2', 'oak3', 'palm', 'rock', 'bush']) if (geos[k]) { try { const l = lodGeo(geos[k], 9); if (l) lods[k] = l; } catch (e) { } }
+    G.mats = mats; G.geos = geos; G.lods = lods;
   }
 
   /* ---- chunks ---- */
@@ -134,7 +191,7 @@
     const mesh = new THREE.InstancedMesh(geos[name], mats[name], list.length);
     for (let i = 0; i < list.length; i++) { mesh.setMatrixAt(i, list[i]); if (colors) mesh.setColorAt(i, colors[i]); }
     mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere(); mesh.userData.cast = castShadow; mesh.receiveShadow = name !== 'grass' && name !== 'flower'; mesh.castShadow = false; ch.group.add(mesh); ch.insts.push(mesh);
+    mesh.computeBoundingSphere(); mesh.userData.cast = castShadow; mesh.userData.name = name; mesh.receiveShadow = name !== 'grass' && name !== 'flower'; mesh.castShadow = false; ch.group.add(mesh); ch.insts.push(mesh);
   }
 
   function scatter(ch) {
@@ -187,17 +244,22 @@
     reset() { for (const ch of [...chunks.values()]) disposeChunk(ch); queue = []; geos = null; },
     /* keep the chunks around (px, pz) loaded; budgetMs bounds the work done in this call */
     update(px, pz, budgetMs) {
+      if ((lodTick++ & 15) === 0 && G.batchLod) G.batchLod(px, pz);
       const S = G.CHUNK, R = G.Q.R, ccx = Math.floor(px / S), ccz = Math.floor(pz / S);
       for (const ch of [...chunks.values()]) if (Math.max(Math.abs(ch.cx - ccx), Math.abs(ch.cz - ccz)) > R + 1) disposeChunk(ch);
       queue = [];
       for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) { const cx = ccx + dx, cz = ccz + dz; if (!chunks.has(key(cx, cz))) queue.push([cx, cz, dx * dx + dz * dz]); }
       queue.sort((a, b) => a[2] - b[2]);
       const t0 = performance.now(); let n = 0;
-      while (queue.length && (n === 0 || performance.now() - t0 < budgetMs)) { const [cx, cz] = queue.shift(); buildChunk(cx, cz); n++; }
+      while (queue.length && (n === 0 || performance.now() - t0 < budgetMs)) {
+        const [cx, cz] = queue[0], bx = cx * S, bz = cz * S;
+        if (!G.prefetchTiles(bx - 6, bz - 6, bx + S + 6, bz + S + 6, budgetMs > 1000 ? 1e12 : t0 + Math.max(2, budgetMs * 0.5))) break;   // heights are computed a few tiles per frame, never a whole chunk at once
+        queue.shift(); const _t = performance.now(); buildChunk(cx, cz); n++; if (G.prof.on) G.prof.acc.chunk = (G.prof.acc.chunk || 0) + performance.now() - _t;
+      }
       // shadows only from nearby plants, plants and grass only drawn nearby
       for (const ch of chunks.values()) {
         const d = Math.hypot((ch.cx + 0.5) * S - px, (ch.cz + 0.5) * S - pz), near = d < S * 0.95;
-        for (const m of ch.insts) { m.castShadow = G.Q.shadow > 0 && near && m.userData.cast; if (m.geometry === geos.grass || m.geometry === geos.flower) m.visible = d < S * (G.Q.R + 0.1); }
+        const far = d > S * 1.25; for (const m of ch.insts) { m.castShadow = G.Q.shadow > 0 && near && m.userData.cast; const nm = m.userData.name; if (lods[nm]) { const want = far ? lods[nm] : geos[nm]; if (m.geometry !== want) m.geometry = want; } if (m.geometry === geos.grass || m.geometry === geos.flower) m.visible = d < S * (G.Q.R + 0.1); }
       }
       return queue.length;
     },

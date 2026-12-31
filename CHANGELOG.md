@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.0 (2026-12-31)
+- Performance pass. New debug overlay (F3, `?debug`, or "Stats" in the menu): FPS, worst frame, CPU per system, draw calls, triangles, terrain lookups.
+- Far trees, palms, rocks and cacti switch to low-poly copies; city trees, palms and cacti are split into 100 m cells so they are culled and hidden by distance. Low quality went from about 940k to about 470k triangles per frame.
+- Terrain heights are cached on the same 2 m grid as the terrain mesh and computed a few tiles per frame, so walking no longer builds a whole chunk's heights in one frame.
+- High uses a cheap edge-smoothing pass instead of 4x MSAA; Ultra keeps MSAA.
+- Fixed the camera starting at an absurd height for a few seconds (negative frame time on resume).
+
 ## 0.21.1 (2026-12-31)
 - Motion blur fixed: the character or vehicle you follow stays sharp, handheld sway no longer adds blur, strength no longer depends on frame rate, camera cuts skip the blur, and there is a Motion blur On/Off button in the start menu.
 - Procedural bump is finer and weaker so roads and grass look less grainy.

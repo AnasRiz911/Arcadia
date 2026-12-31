@@ -315,17 +315,20 @@
   function frame(now) {
     requestAnimationFrame(frame); if (!running) return;
     gov.tick++; if (gov.div > 1 && gov.tick % gov.div) return;          // even pacing at a fraction of the refresh rate
-    const t0 = performance.now(), raw = now - last || 16.7, dt = Math.min(0.05, raw / 1000); last = now; if (paused || G.mapOpen) return;
+    const t0 = performance.now(), raw = now - last || 16.7, dt = Math.max(0, Math.min(0.05, raw / 1000)); last = now; if (paused || G.mapOpen) return;
     G.shadowStep = gov.shadowTick++ % gov.shadowSkip === 0;
-    if (!G.city.drive(dt)) updPlayer(dt); G.city.held(); G.city.update(dt); G.env.update(dt); for (const e of [...ents]) updEnemy(e, dt); updOrbs(dt); updShards(dt); updParts(dt);
-    spawnT -= dt; if (spawnT <= 0) { spawnT = 1.6 - 0.5 * G.night; cull(); } G.world.update(P.pos.x, P.pos.z, 4);
+    const PR = G.prof; let _t = PR.s();
+    if (!G.city.drive(dt)) updPlayer(dt); G.city.held(); PR.e('player', _t); _t = PR.s();
+    G.city.update(dt); PR.e('city', _t); _t = PR.s();
+    G.env.update(dt); for (const e of [...ents]) updEnemy(e, dt); updOrbs(dt); updShards(dt); updParts(dt); PR.e('env+misc', _t);
+    _t = PR.s(); spawnT -= dt; if (spawnT <= 0) { spawnT = 1.6 - 0.5 * G.night; cull(); } G.world.update(P.pos.x, P.pos.z, 4); PR.e('world', _t);
     if (slash.userData.t > 0) { slash.userData.t -= dt; slash.material.opacity = Math.max(0, slash.userData.t / 0.22) * 0.8; slash.position.set(P.pos.x, P.pos.y + 1.1, P.pos.z); }
     updCamera(dt); updHud(dt); saveT -= dt; if (saveT <= 0) { saveT = 15; save(); }
-    if (G.districts) G.districts.update(dt, G.camera);
-    G.rig.update(G.camera);
+    _t = PR.s(); if (G.districts) G.districts.update(dt, G.camera);
+    G.rig.update(G.camera); PR.e('rig+dist', _t);
     if (G.shadowStep && G.renderer.shadowMap.enabled) G.renderer.shadowMap.needsUpdate = true;
     G.shakeAmt = shake;
-    if (G.composer) G.composer.render(); else G.renderer.render(G.scene, G.camera);
+    _t = PR.s(); if (G.composer) G.composer.render(); else G.renderer.render(G.scene, G.camera); PR.e('render(cpu)', _t); PR.frame(now);
     govern(raw, performance.now() - t0);
   }
   G.start = function (q, fresh) {

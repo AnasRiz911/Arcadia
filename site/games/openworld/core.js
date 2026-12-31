@@ -48,7 +48,9 @@ for (const [x, z] of RB) SEGS.push([x - 0.1, z, x + 0.1, z, Math.abs(x) === 58 ?
 /* distance from the nearest road edge */
 function roadD(x, z) { let m = 1e9; for (const [ax, az, bx, bz, w] of SEGS) { const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t) - w; if (d < m) m = d; } return m; }
 Object.assign(G, { ROADS, HIGHWAYS, roadD });
-function terrainH(x, z) {
+const TC = G.terrainCalls = { raw: 0, cached: 0 };
+function terrainRaw(x, z) {
+  TC.raw++;
   const wx = x + noise2(x * 0.0021 + 5.3, z * 0.0021 - 2.1) * 140, wz = z + noise2(x * 0.0021 - 7.7, z * 0.0021 + 9.4) * 140;
   const d = Math.hypot(wx, wz) / WORLD_R, base = fbm(wx * 0.0024, wz * 0.0024, 5);
   const mask = smooth(1.02, 0.5, d + base * 0.22);
@@ -64,8 +66,36 @@ function terrainH(x, z) {
   if (rd < reach) h = lerp(h, 7.5, smooth(reach, 5, rd));
   return h;
 }
+/* Cached height field: 2 m lattice (the same one the terrain mesh uses), 16x16-cell tiles built on demand, bilinear lookups.
+   terrainRaw stays exact for building the mesh; everything that runs per frame uses terrainH. */
+const TILE = 16, CELL = 2, tiles = new Map();
+function tileOf(ix, iz) {
+  const key = ix * 100003 + iz; let t = tiles.get(key);
+  if (!t) { t = new Float32Array((TILE + 1) * (TILE + 1)); for (let j = 0; j <= TILE; j++) for (let i = 0; i <= TILE; i++) t[j * (TILE + 1) + i] = terrainRaw((ix * TILE + i) * CELL, (iz * TILE + j) * CELL); if (tiles.size > 2400) tiles.delete(tiles.keys().next().value); tiles.set(key, t); }
+  return t;
+}
+function terrainH(x, z) {
+  TC.cached++;
+  const gx = x / CELL, gz = z / CELL, fx = Math.floor(gx), fz = Math.floor(gz), u = gx - fx, v = gz - fz;
+  const ix = Math.floor(fx / TILE), iz = Math.floor(fz / TILE), t = tileOf(ix, iz), W = TILE + 1;
+  const i = fx - ix * TILE, j = fz - iz * TILE;
+  let a, b, c, d;
+  if (i < TILE && j < TILE) { const k = j * W + i; a = t[k]; b = t[k + 1]; c = t[k + W]; d = t[k + W + 1]; }
+  else { a = tileH(fx, fz); b = tileH(fx + 1, fz); c = tileH(fx, fz + 1); d = tileH(fx + 1, fz + 1); }
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+function tileH(fx, fz) { const ix = Math.floor(fx / TILE), iz = Math.floor(fz / TILE); return tileOf(ix, iz)[(fz - iz * TILE) * (TILE + 1) + (fx - ix * TILE)]; }
 function slopeAt(x, z) { const e = 1.5; const dx = terrainH(x + e, z) - terrainH(x - e, z), dz = terrainH(x, z + e) - terrainH(x, z - e); return Math.hypot(dx, dz) / (2 * e); }
 const moistAt = (x, z) => fbm(x * 0.004 + 100, z * 0.004 - 50, 3) * 0.5 + 0.5;
 const forestAt = (x, z) => smooth(0.38, 0.62, fbm(x * 0.006 - 70, z * 0.006 + 20, 3) * 0.5 + 0.5);
-G.terrainH = terrainH; G.slopeAt = slopeAt;
+/* make sure every height tile covering a rectangle exists; stops when the time budget is spent and returns false */
+function prefetchTiles(x0, z0, x1, z1, deadline) {
+  const T2 = TILE * CELL;
+  for (let iz = Math.floor(z0 / T2); iz <= Math.floor(z1 / T2); iz++) for (let ix = Math.floor(x0 / T2); ix <= Math.floor(x1 / T2); ix++) {
+    if (tiles.has(ix * 100003 + iz)) continue; if (performance.now() > deadline) return false; tileOf(ix, iz);
+  }
+  return true;
+}
+G.prefetchTiles = prefetchTiles;
+G.terrainH = terrainH; G.terrainRaw = terrainRaw; G.slopeAt = slopeAt;
 if (typeof module !== 'undefined') module.exports = { terrainH, slopeAt, WORLD_R, fbm, noise2, forestAt, moistAt };
