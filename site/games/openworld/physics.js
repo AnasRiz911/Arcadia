@@ -83,6 +83,18 @@
     return true;
   };
 
+  /* A rectangular traffic loop with rounded corners. Returns [x, z, heading, turning soon]. */
+  F.turn = function (t, loop, R) {
+    const k = Math.floor(t) % 4, f = t - Math.floor(t), a = loop(k), b = loop((k + 1) % 4);
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), done = f * L, left = L - done, slow = left < 14 || done < R;
+    if (done >= R && left >= R) { const q = loop(t); return [q[0], q[1], q[2], slow]; }
+    const end = left < R, i = end ? (k + 1) % 4 : k, C = loop(i), p = loop((i + 3) % 4), n = loop((i + 1) % 4);
+    const li = Math.hypot(C[0] - p[0], C[1] - p[1]), lo = Math.hypot(n[0] - C[0], n[1] - C[1]);
+    const ix = (C[0] - p[0]) / li, iz = (C[1] - p[1]) / li, ox = (n[0] - C[0]) / lo, oz = (n[1] - C[1]) / lo;
+    const u = end ? (R - left) / (2 * R) : 0.5 + done / (2 * R), v = 1 - u;
+    return [C[0] - ix * R * v * v + ox * R * u * u, C[1] - iz * R * v * v + oz * R * u * u, Math.atan2(ix * v + ox * u, iz * v + oz * u), slow];
+  };
+
   /* Advances the player; P.pos is left at the interpolated position for drawing. */
   F.move = function (P, dt, limit, onLand) {
     if (!world) init();

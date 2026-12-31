@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.28.0
+- City traffic brakes before junctions and steers through turns on a curve.
+
 ## 0.27.0
 - Police: a crime counts only if someone sees it, officers need line of sight to shoot and search where you were last seen, and breaking sight lets you escape.
 
