@@ -263,6 +263,11 @@
       }
       return queue.length;
     },
+    /* trunks and boulders in the chunks around (x, z), for the physics colliders */
+    eachCol(x, z, fn) {
+      const S = G.CHUNK, cx = Math.floor(x / S), cz = Math.floor(z / S);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const ch = chunks.get(key(cx + dx, cz + dz)); if (ch) for (let i = 0; i < ch.cols.length; i += 3) fn(ch.cols[i], ch.cols[i + 1], ch.cols[i + 2]); }
+    },
     /* push a circle (pos.x, pos.z, r) out of trunks and boulders nearby */
     collide(pos, r) {
       const S = G.CHUNK, ccx = Math.floor(pos.x / S), ccz = Math.floor(pos.z / S);

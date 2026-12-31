@@ -654,7 +654,7 @@
     for (const id of ['va', 'vb', 'vc']) { const b = $(id), set = on => e => { e.preventDefault(); const k = b.dataset.k; if (k === 'f') A.IN.atk = A.IN.hold = on; else A.IN[k] = on; }; b.addEventListener('pointerdown', set(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, set(false)); }
   }
   G.city = {
-    boxes, units, cars,
+    boxes, posts, units, cars,
     audit() { let inside = 0, tot = 0; for (const u of units) { if (u.dead) continue; tot++; if (boxes.some(b => u.pos.y < b.top && Math.abs(u.pos.x - b.x) < b.w && Math.abs(u.pos.z - b.z) < b.d)) inside++; } let overlap = 0; for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) if (cars[i].ai && cars[j].ai && Math.hypot(cars[i].pos.x - cars[j].pos.x, cars[i].pos.z - cars[j].pos.z) < 2.5) overlap++; return { units: tot, insideBuildings: inside, overlappingCars: overlap }; },
     init(api) {
       A = api; S = G.scene; reflections(); lampMat = M(0xfff1c0, { emissive: 0xffcc66 });

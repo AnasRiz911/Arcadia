@@ -4,7 +4,7 @@
 (function () {
   const STEP = 1 / 60, GRAV = 24, R = 0.35, HALF = 0.55, MID = R + HALF, N = 24, CELL = 2;
   const F = G.phys = { ready: false };
-  let world, body, col, kcc, terrain, train, trainCol, tx = 1e9, tz = 1e9, acc = 0, boxes;
+  let world, body, col, kcc, terrain, train, trainCol, tx = 1e9, tz = 1e9, acc = 0, boxes, props = [];
   const sim = { x: 0, y: 0, z: 0 }, prev = { x: 0, y: 0, z: 0 }, shown = { x: NaN, y: 0, z: 0 };
   const copy = (a, b) => { a.x = b.x; a.y = b.y; a.z = b.z; };
 
@@ -42,6 +42,13 @@
     }
     if (terrain) world.removeCollider(terrain, false);
     terrain = world.createCollider(RAPIER.ColliderDesc.trimesh(v, ix));
+    for (const c of props) world.removeCollider(c, false);
+    props = [];
+    const post = (px, pz, r) => {   // trunks, boulders and street posts close to the player
+      if (Math.abs(px - cx) < 24 && Math.abs(pz - cz) < 24) props.push(world.createCollider(RAPIER.ColliderDesc.cylinder(2, r).setTranslation(px, terrainH(px, pz) + 2, pz)));
+    };
+    if (G.world && G.world.eachCol) G.world.eachCol(cx, cz, post);
+    for (const [px, pz, r] of G.city.posts || []) post(px, pz, r);
   }
 
   /* Ground vehicles: same gravity as the player, so they leave crests and drop off ledges. */
