@@ -22,3 +22,4 @@ and had its textures shrunk to keep the game small. Original file names are give
 Supplied but not used: the "Citizen NPC" pack (static T-pose meshes with no skeleton), the "explosion" file (a compressed point-cloud, not a mesh), the Blender-only road sign models (only their texture atlases are used), `simple-tree`, `lowpoly-trees` (untextured), `the-landscape-is-a-forest-in-the-mountains`, `airport-outside-building-pack` (its buildings duplicate the full airport pack) and the park / vehicles of the full airport pack not listed above.
 
 The older "20 NPC's" pack and the "Scifi Girl v.01" model (CC BY-NC-SA 4.0) are no longer shipped.
+- Rapier physics (@dimforge/rapier3d-compat 0.14.0), Apache-2.0, https://rapier.rs

@@ -1,0 +1,75 @@
+'use strict';
+/* Arcadia Wilds: Rapier physics. Fixed 60 Hz step with interpolation; capsule controller for the player
+   against building boxes and a terrain patch. If Rapier fails to load, game.js keeps its old movement. */
+(function () {
+  const STEP = 1 / 60, GRAV = 24, R = 0.35, HALF = 0.55, MID = R + HALF, N = 24, CELL = 2;
+  const F = G.phys = { ready: false };
+  let world, body, col, kcc, terrain, train, trainCol, tx = 1e9, tz = 1e9, acc = 0, boxes;
+  const sim = { x: 0, y: 0, z: 0 }, prev = { x: 0, y: 0, z: 0 }, shown = { x: NaN, y: 0, z: 0 };
+  const copy = (a, b) => { a.x = b.x; a.y = b.y; a.z = b.z; };
+
+  F.load = () => window.RAPIER ? RAPIER.init().then(() => { F.loaded = true; }).catch(e => console.warn('physics off', e)) : Promise.resolve();
+
+  function init() {
+    world = new RAPIER.World({ x: 0, y: -GRAV, z: 0 });
+    boxes = G.city.boxes;
+    for (const b of boxes) {
+      const hy = (b.top + 20) / 2;
+      const c = world.createCollider(RAPIER.ColliderDesc.cuboid(b.w, hy, b.d).setTranslation(b.x, b.top - hy, b.z));
+      if (b.w === 1.4 && b.d > 8) { train = b; trainCol = c; }   // the shuttle train moves
+    }
+    body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
+    col = world.createCollider(RAPIER.ColliderDesc.capsule(HALF, R), body);
+    kcc = world.createCharacterController(0.02);
+    kcc.enableAutostep(0.4, 0.2, false);
+    kcc.setMaxSlopeClimbAngle(50 * Math.PI / 180);
+    kcc.setMinSlopeSlideAngle(55 * Math.PI / 180);
+    F.ready = true;
+  }
+
+  function patch(x, z) {
+    const cx = Math.round(x / 12) * 12, cz = Math.round(z / 12) * 12;
+    if (cx === tx && cz === tz) return;
+    tx = cx; tz = cz;
+    const v = new Float32Array((N + 1) * (N + 1) * 3), ix = new Uint32Array(N * N * 6);
+    for (let j = 0, k = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const px = cx + (i - N / 2) * CELL, pz = cz + (j - N / 2) * CELL;
+      v[k++] = px; v[k++] = terrainH(px, pz); v[k++] = pz;
+    }
+    for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1;
+      ix.set([a, c, b, b, c, d], k); k += 6;
+    }
+    if (terrain) world.removeCollider(terrain, false);
+    terrain = world.createCollider(RAPIER.ColliderDesc.trimesh(v, ix));
+  }
+
+  /* Advances the player; P.pos is left at the interpolated position for drawing. */
+  F.move = function (P, dt, limit, onLand) {
+    if (!world) init();
+    const p = P.pos;
+    if (p.x !== shown.x || p.y !== shown.y || p.z !== shown.z) { copy(sim, p); copy(prev, p); acc = 0; }  // teleported
+    acc = Math.min(acc + dt, 0.1);
+    while (acc >= STEP - 1e-9) {
+      acc -= STEP; copy(prev, sim);
+      patch(sim.x, sim.z);
+      if (train) trainCol.setTranslation({ x: train.x, y: (train.top - 20) / 2, z: train.z });
+      body.setTranslation({ x: sim.x, y: sim.y + MID, z: sim.z }, true);
+      world.step();
+      P.vy -= GRAV * STEP;
+      if (P.vy > 0) kcc.disableSnapToGround(); else kcc.enableSnapToGround(0.3);
+      kcc.computeColliderMovement(col, { x: P.vx * STEP, y: P.vy * STEP, z: P.vz * STEP });
+      const m = kcc.computedMovement(), was = P.vy;
+      sim.x += m.x; sim.y += m.y; sim.z += m.z;
+      let on = kcc.computedGrounded() && P.vy <= 0;
+      const floor = Math.max(terrainH(sim.x, sim.z), P.swim ? -0.7 : -99);   // water surface, and never under the ground
+      if (sim.y <= floor) { sim.y = floor; on = true; }
+      if (on) { P.vy = 0; if (was < -14) onLand(-was); } else if (was > 0 && m.y < was * STEP * 0.5) P.vy = 0;  // head bump
+      P.grounded = on;
+      limit(sim);
+    }
+    const a = acc / STEP;
+    p.x = prev.x + (sim.x - prev.x) * a; p.y = prev.y + (sim.y - prev.y) * a; p.z = prev.z + (sim.z - prev.z) * a;
+    copy(shown, p);
+  };
+})();

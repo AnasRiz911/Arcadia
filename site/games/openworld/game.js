@@ -188,11 +188,15 @@
     if (P.roll > 0) { P.roll -= dt; tx = P.rollDir.x * 15; tz = P.rollDir.z * 15; P.vx = tx; P.vz = tz; }
     else { P.vx = damp(P.vx, tx, P.grounded || P.swim ? 12 : 3, dt); P.vz = damp(P.vz, tz, P.grounded || P.swim ? 12 : 3, dt); if (mag > 0.1 && P.atkT <= 0) P.face += angDiff(P.face, Math.atan2(IN.dx, IN.dz)) * Math.min(1, dt * 14); }
     if (IN.jump) { IN.jump = false; if (P.grounded && !P.swim && P.roll <= 0 && P.st >= 8) { P.vy = 8.4; P.grounded = false; P.st -= 8; P.stT = 0.6; beep(520, 0.05); } }
+    const limit = p => { G.world.collide(p, 0.5); const rr = Math.hypot(p.x, p.z); if (rr > WR * 0.97) { p.x *= WR * 0.97 / rr; p.z *= WR * 0.97 / rr; } };
+    if (G.phys && G.phys.loaded) G.phys.move(P, dt, limit, v => { P.hp -= Math.min(30, (v - 14) * 3); if (P.hp <= 0) hurtPlayer(1, 0, 0); });
+    else {
     const ox = P.pos.x, oz = P.pos.z; P.pos.x += P.vx * dt; P.pos.z += P.vz * dt;
     const nh = terrainH(P.pos.x, P.pos.z); if (P.grounded && nh - h > 0.55 * Math.max(0.016, dt) * 60 && slopeAt(P.pos.x, P.pos.z) > 1.15) { P.pos.x = ox; P.pos.z = oz; P.vx = P.vz = 0; }
-    G.world.collide(P.pos, 0.5); const rr = Math.hypot(P.pos.x, P.pos.z); if (rr > WR * 0.97) { P.pos.x *= WR * 0.97 / rr; P.pos.z *= WR * 0.97 / rr; }
+    limit(P.pos);
     const gy = Math.max(terrainH(P.pos.x, P.pos.z), P.swim ? -0.7 + Math.sin(G.uTime.value * 2) * 0.08 : -99);
     P.vy -= 24 * dt; P.pos.y += P.vy * dt; if (P.pos.y <= gy) { P.pos.y = gy; if (P.vy < -14) { P.hp -= Math.min(30, (-P.vy - 14) * 3); if (P.hp <= 0) hurtPlayer(1, 0, 0); } P.vy = 0; P.grounded = true; } else if (P.pos.y > gy + 0.15) P.grounded = false;
+    }
     if (P.atkT > 0) { P.atkT -= dt; const dur = P.combo === 3 ? 0.55 : 0.4; if (!P.atkHit && P.atkT < dur * 0.62) doHit(); } else P.comboT -= dt;
     P.inv -= dt; P.stT -= dt; P.regenT -= dt;
     if (P.stT <= 0) P.st = Math.min(P.maxSt, P.st + 26 * dt); if (P.regenT <= 0 && P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + 2.2 * dt);
