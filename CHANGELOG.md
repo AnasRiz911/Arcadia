@@ -2,6 +2,7 @@
 
 ## 0.24.0
 - Physics, first part: Rapier 0.14.0 with a fixed 60 Hz step and interpolation; the player is a capsule that collides with buildings, climbs small steps, can stand on roofs, and falls back to the old movement if Rapier fails to load.
+- Driven vehicles now fall under the same gravity: they leave crests, drop off ledges and take damage on hard landings.
 
 ## 0.23.0 (2026-12-31)
 - Real-world scale in one config (`openworld/scale.js`, 1 unit = 1 metre): adults are now 1.65-1.85 m instead of about 2.1 m; aircraft are scaled to believable lengths (airliner 17 m to 35 m, helicopter 8.5 m to 11 m, Apache and Mirage 12.5 m to 15 m).

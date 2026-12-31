@@ -243,7 +243,7 @@
     u.rag = { vx: vx * 0.8 + (Math.random() - 0.5) * 2, vz: vz * 0.8 + (Math.random() - 0.5) * 2, vy: 2.5 + Math.min(power, 30) * 0.14, rx: (Math.random() - 0.3) * 8, rz: (Math.random() - 0.5) * 8, ax: 0, az: 0, t: 0 };
   }
   function ragdoll(u, dt) {
-    const r = u.rag; r.t += dt; r.vy -= 20 * dt; u.pos.x += r.vx * dt; u.pos.z += r.vz * dt; u.pos.y += r.vy * dt;
+    const r = u.rag; r.t += dt; r.vy -= 24 * dt; u.pos.x += r.vx * dt; u.pos.z += r.vz * dt; u.pos.y += r.vy * dt;
     const gy = ground(u.pos.x, u.pos.z) + 0.2; G.world.collide(u.pos, 0.4);
     if (u.pos.y <= gy) { u.pos.y = gy; if (r.vy < -3) { r.vy *= -0.3; r.vx *= 0.6; r.vz *= 0.6; } else { r.vy = 0; const f = Math.exp(-5 * dt); r.vx *= f; r.vz *= f; r.rx *= f; r.rz *= f; } }
     r.ax += r.rx * dt; r.az += r.rz * dt; u.g.position.copy(u.pos); u.g.rotation.set(r.ax, u.face, r.az, 'YXZ');
@@ -436,7 +436,7 @@
       }
       v.face -= yaw * dt;
       if (hand && Math.abs(fwd) > 10) A.burst(new V3(v.pos.x - fx * 2, gy + 0.2, v.pos.z - fz * 2), 2, 0.5, 0.5, 0.5, 2);
-      v.pos.y = gy; v.pitch = -Math.atan(slope); roll = 0;
+      G.phys.settle(v, gy, dt, damage); v.pitch = -Math.atan(slope); roll = 0;
     }
     // keep momentum in world space (the old heading), so a turning car can slide
     v.vx = fx * fwd + fz * lat; v.vz = fz * fwd - fx * lat; v.sp = fwd;

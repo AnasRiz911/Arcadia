@@ -44,6 +44,15 @@
     terrain = world.createCollider(RAPIER.ColliderDesc.trimesh(v, ix));
   }
 
+  /* Ground vehicles: same gravity as the player, so they leave crests and drop off ledges. */
+  F.settle = function (v, gy, dt, hurt) {
+    const vy = (v.vy || 0) - GRAV * dt, y = v.pos.y + vy * dt;
+    if (y > gy + 0.03) { v.pos.y = y; v.vy = vy; return; }
+    const hit = -(v.vy || 0), rise = gy - v.pos.y;
+    v.vy = rise > 0 && rise < 1 ? Math.min(10, rise / Math.max(dt, 0.008)) : 0;
+    v.pos.y = gy; if (hit > 12) hurt((hit - 12) * 3);
+  };
+
   /* Advances the player; P.pos is left at the interpolated position for drawing. */
   F.move = function (P, dt, limit, onLand) {
     if (!world) init();
