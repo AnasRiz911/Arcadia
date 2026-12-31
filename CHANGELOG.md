@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.26.0
+- Animation: the supplied characters contain no animation clips, so idle, walk, run, sprint, jump, fall, swim, attack, aim, hit and get-up clips are now generated from each rig's joints and played through AnimationMixer with blending; walk/run/sprint playback speed follows ground speed so feet match the ground. Used by the player, pedestrians, police and soldiers.
+- The player now holds a supplied weapon model in the hand (katana, M9 pistol, M4A1 rifle, M82B for the rocket slot) with per-weapon grip offsets in `scale.js`; bullets start at the barrel tip.
+- Guns: ammo, magazines, reload (R key or automatic), walls and the ground stop bullets, recoil kick.
+
 ## 0.25.0
 - Physics, part 5: bins, barrels, benches, plants and signs are knocked over by vehicles and fall under the shared gravity (24 m/s2, now one setting in `scale.js` used by the player, vehicles, ragdolls, pickups and props).
 

@@ -9,5 +9,10 @@ G.SCALE = {
   craftLen: { chopper: 11, apache: 15, mirage: 15, trident: 35 },   // fuselage length in metres (model files are smaller than real life)
   carMaxLen: 5.8, carMaxWidth: 2.1,            // cars are clamped to this so the oversized low-poly pack stays believable
 };
+/* how each supplied weapon sits in the hand: pos (hand space), s (scale factor), rot (radians about the grip), muzzle (distance of the barrel tip along the model) */
+G.SCALE.grips = {
+  katana_01: { s: 0.9, rot: 0.9, muzzle: 0.5 }, m9: { s: 1.0, muzzle: 0.12 }, m4a1: { s: 0.95, pos: [0, 0, 0.02], muzzle: 0.45 }, m82b: { s: 0.8, muzzle: 0.7 },
+  miniuzi: { muzzle: 0.15 }, m1917: { muzzle: 0.2 }, deserteagle: { muzzle: 0.14 }, m1014: { muzzle: 0.45 },
+};
 G.SCALE.adultAt = r => G.SCALE.adult.min + (G.SCALE.adult.max - G.SCALE.adult.min) * r;
 G.GRAVITY = G.SCALE.gravity;

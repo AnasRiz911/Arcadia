@@ -62,7 +62,82 @@
     scene.scale.multiplyScalar(s); holder.updateMatrixWorld(true); b = box(holder);
     scene.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); holder.updateMatrixWorld(true);
     scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-    return { holder, plan: planRig(holder) };
+    return { holder, plan: planRig(holder), h: box(holder).max.y - box(holder).min.y };
+  }
+
+
+  /* ---------- clips: the supplied rigs ship with none, so they are generated from the same joint plan and played through AnimationMixer ---------- */
+  const LOOP = { idle: 1, walk: 1, run: 1, sprint: 1, fall: 1, swim: 1, aim: 1 };
+  function makeClips(tpl) {
+    if (tpl.clips) return tpl.clips;
+    const plan = tpl.plan, clips = {}, N = 24, qd = new Q(), eu = new T.Euler(), tmp = new Q();
+    const legLen = Math.max(0.6, (tpl.h || 1.75) * 0.5);
+    /* pose(t01) -> { l: [leftLegAngle, rightLegAngle], a: [[x,y,z] left arm, [x,y,z] right arm] } */
+    const cyc = (amp, armK) => t => { const s = Math.sin(t * 6.2832) * amp; return { l: [s, -s], a: [[-s * armK, 0, 0], [s * armK, 0, 0]] }; };
+    const ss = x => x * x * (3 - 2 * x), cl = x => Math.min(1, Math.max(0, x));
+    const defs = {
+      idle:   { d: 2.6, f: t => { const s = Math.sin(t * 6.2832) * 0.035; return { l: [0, 0], a: [[s, 0, 0.02], [-s, 0, -0.02]] }; } },
+      walk:   { d: 1.05, f: cyc(0.5, 0.9), v: 1 },
+      run:    { d: 0.72, f: cyc(0.95, 1.0), v: 1 },
+      sprint: { d: 0.56, f: cyc(1.2, 1.05), v: 1 },
+      jump:   { d: 0.55, f: t => { const s = ss(cl(t * 2.2)); return { l: [0.9 * s, -0.25 * s], a: [[-0.9 * s, 0, 0.5 * s], [-0.9 * s, 0, -0.5 * s]] }; } },
+      fall:   { d: 0.6, f: t => { const s = Math.sin(t * 6.2832) * 0.08; return { l: [0.5 + s, -0.3 - s], a: [[-0.35, 0, 1.0], [-0.35, 0, -1.0]] }; } },
+      swim:   { d: 1.2, f: t => { const s = Math.sin(t * 6.2832); return { l: [0.35 * Math.sin(t * 18.85), -0.35 * Math.sin(t * 18.85)], a: [[-1.4 + s * 1.1, 0, 0.3], [-1.4 - s * 1.1, 0, -0.3]] }; } },
+      attack: { d: 0.42, f: t => { const k = ss(cl(t)); return { l: [0.35 * (1 - k), -0.35 * (1 - k)], a: [[-0.5 + k * 0.6, 0, 0.1], [-2.4 + k * 3.6, 0, 0.1]] }; } },
+      aim:    { d: 1.0, f: t => { const s = Math.sin(t * 6.2832) * 0.012; return { l: [0.1, -0.1], a: [[-1.25 + s, 0.35, 0], [-1.5 + s, 0, 0]] }; } },
+      hit:    { d: 0.38, f: t => { const e = Math.sin(cl(t) * 3.1416); return { l: [0.35 * e, -0.2 * e], a: [[-0.7 * e, 0, 0.5 * e], [-0.7 * e, 0, -0.5 * e]] }; } },
+      getup:  { d: 1.1, f: t => { const k = 1 - ss(cl(t)); return { l: [1.35 * k, 1.1 * k], a: [[-0.9 * k, 0, 0.3 * k], [-0.9 * k, 0, -0.3 * k]] }; } },
+    };
+    for (const name in defs) {
+      const D = defs[name], times = [], vals = {}; for (const c of plan) vals[c.name] = [];
+      const loop = !!LOOP[name], frames = loop ? N : N;
+      const prev = {};
+      for (let k = 0; k <= frames; k++) {
+        const t = k / frames, p = D.f(loop && k === frames ? 0 : t); times.push(t * D.d);
+        for (const c of plan) {
+          const i = c.side < 0 ? 0 : 1, a = p.l[i], ar = p.a[i];
+          if (c.kind === 'legUp') qd.setFromAxisAngle(AX, a);
+          else if (c.kind === 'legMid') qd.setFromAxisAngle(AX, Math.max(0, a) * 1.25 + Math.abs(a) * 0.2);
+          else if (c.kind === 'armUp') qd.setFromEuler(eu.set(ar[0], ar[1], ar[2], 'XYZ'));
+          else qd.setFromAxisAngle(AX, -0.18 - Math.abs(ar[0]) * 0.9);
+          tmp.copy(c.head).multiply(qd).multiply(c.tail);
+          const pv = prev[c.name]; if (pv && pv.dot(tmp) < 0) { tmp.x = -tmp.x; tmp.y = -tmp.y; tmp.z = -tmp.z; tmp.w = -tmp.w; }
+          prev[c.name] = (prev[c.name] || new Q()).copy(tmp); vals[c.name].push(tmp.x, tmp.y, tmp.z, tmp.w);
+        }
+      }
+      const tr = plan.map(c => new T.QuaternionKeyframeTrack(c.name + '.quaternion', times, vals[c.name]));
+      const clip = new T.AnimationClip(name, D.d, tr);
+      if (D.v) { const amp = { walk: 0.5, run: 0.95, sprint: 1.2 }[name]; clip.userData = { v: 4 * legLen * Math.sin(amp) / D.d }; }
+      clips[name] = clip;
+    }
+    return tpl.clips = clips;
+  }
+  function attachAnim(r, tpl, body, bones) {
+    let clips; try { clips = makeClips(tpl); } catch (e) { console.warn('clips failed', e); return; }
+    const mixer = new T.AnimationMixer(body), acts = {};
+    for (const n in clips) { const a = mixer.clipAction(clips[n]); if (LOOP[n]) a.setLoop(T.LoopRepeat); else { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } acts[n] = a; }
+    let cur = null, once = 0; r.mixer = mixer; r.anim = true; r.state = '';
+    const to = (n, ts, fade) => {
+      const a = acts[n]; if (!a) return; a.timeScale = ts;
+      if (cur === a) return;
+      a.reset().setEffectiveWeight(1).play(); if (cur) cur.crossFadeTo(a, fade === undefined ? 0.18 : fade, false); cur = a; r.state = n;
+    };
+    /* locomotion: pick the clip by ground speed and scale playback so the feet match the ground */
+    r.locomote = (speed, o) => {
+      o = o || {}; if (once > 0) return;
+      if (o.swim) return to('swim', 0.6 + speed * 0.3);
+      if (o.air) return to(o.vy > 1 ? 'jump' : 'fall', 1);
+      if (o.aim && speed < 3.2) return to('aim', 1);
+      if (speed < 0.25) return to('idle', 1);
+      const n = speed < 3.4 ? 'walk' : speed < 8.2 ? 'run' : 'sprint', v = clips[n].userData.v || 3;
+      to(n, Math.min(2.4, Math.max(0.5, speed / v)));
+    };
+    /* one-shots (attack, hit, getup) play over the top for their duration */
+    r.once = (n, dur) => { const a = acts[n]; if (!a) return; a.timeScale = dur ? clips[n].duration / dur : 1; once = (dur || clips[n].duration) + 0.02; cur = null; for (const k in acts) if (acts[k] !== a) acts[k].fadeOut(0.08); a.reset().setEffectiveWeight(1).fadeIn(0.06).play(); r.state = n; cur = a; };
+    r.tick = dt => { if (once > 0) { once -= dt; if (once <= 0) { cur = null; r.state = ''; } } mixer.update(dt); };
+    to('idle', 1, 0);
+    r.setWeapon = n => { if (r.weapon && r.weapon.parent) r.weapon.parent.remove(r.weapon); r.weapon = r.weaponMesh = null; if (n) holdWeapon(r, body, bones, tpl, n); };
+    r.muzzle = () => { if (!r.weaponMesh) return null; r.weaponMesh.updateWorldMatrix(true, false); return r.muzzleLocal.clone().applyMatrix4(r.weaponMesh.matrixWorld); };
   }
 
   /* ---------- an instance ---------- */
@@ -82,7 +157,7 @@
         qt.copy(c.head).multiply(qd).multiply(c.tail); bone.quaternion.copy(qt);
       }
     } };
-    r.pose(); live.push(r);
+    r.pose(); live.push(r); if (o && o.anim) attachAnim(r, tpl, body, bones);
     if (o && o.weapon) holdWeapon(r, body, bones, tpl, o.weapon);
     return r;
   }
@@ -96,8 +171,9 @@
     const holder = new T.Object3D(); holder.quaternion.copy(hq).invert().multiply(want);
     const off = new V(0, -0.07, 0.04).applyQuaternion(hq.clone().invert()).multiplyScalar(1 / hs); holder.position.copy(off);
     holder.scale.setScalar(1.15 / hs);
+    const gp = (G.SCALE.grips || {})[name] || {}; if (gp.pos) holder.position.add(new V(gp.pos[0], gp.pos[1], gp.pos[2])); if (gp.s) holder.scale.multiplyScalar(gp.s); if (gp.rot) holder.quaternion.multiply(new Q().setFromAxisAngle(AX, gp.rot));
     const m = G.baked.mesh('prop:w_' + name, P.parts, null, G.propPack.textures); m.castShadow = false; m.position.set(0, -0.025, P.size[2] * 0.28); holder.add(m);
-    hb.add(holder); r.weapon = holder;
+    hb.add(holder); r.weapon = holder; r.weaponMesh = m; r.muzzleLocal = new V(0, 0.02, (gp.muzzle !== undefined ? gp.muzzle : P.size[2] * 0.5));
   }
 
   /* ---------- loading ---------- */
@@ -128,13 +204,13 @@
       else { const l = tpls[kind === 'thug' ? 'thug' : 'ped']; t = l.length ? l[(Math.random() * l.length) | 0] : null; }
       return t ? instance(t, o) : null;
     },
-    update(cam) {
+    update(cam, dt) {
       for (let i = live.length - 1; i >= 0; i--) {
         const r = live[i]; if (!r.g.parent && !r.keep) { live.splice(i, 1); continue; }
         let shown = true; for (let o = r.g; o; o = o.parent) if (!o.visible) { shown = false; break; }
         if (!shown) continue;
         if (cam) { const e = r.g.matrixWorld.elements, dx = e[12] - cam.position.x, dz = e[14] - cam.position.z; if (dx * dx + dz * dz > 25600) continue; }
-        r.pose();
+        if (r.anim) r.tick(dt || 0.016); else r.pose();
       }
     },
     count: () => live.length,

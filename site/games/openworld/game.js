@@ -45,7 +45,7 @@
     hero.armL.position.set(-0.47, 1.5, 0); hero.armL.add(box(0.2, 0.7, 0.22, tun, 0, -0.32, 0)); g.add(hero.armL);
     hero.armR.position.set(0.47, 1.5, 0); hero.armR.add(box(0.2, 0.7, 0.22, tun, 0, -0.32, 0));
     const sw = new THREE.Group(); sw.position.set(0, -0.62, 0.1); sw.rotation.x = Math.PI / 2; sw.add(box(0.1, 0.1, 0.34, dark, 0, 0, 0)); sw.add(box(0.34, 0.07, 0.07, dark, 0, 0, 0.17)); sw.add(box(0.07, 0.04, 1.15, steel, 0, 0, 0.8));
-    hero.armR.add(sw); g.add(hero.armR); { const R = G.rig && G.rig.make('player'), m = R || G.human({ top: 0x2f4156, pants: 0x3b3f4a, skin: 0xb9825c, hair: 0x1c130d, shoe: 0xe8e8e8 }); g.clear(); if (R) R.keep = true; else m.g.scale.setScalar(1.18); g.add(m.g); [hero.legL, hero.legR] = m.legs; [hero.armL, hero.armR] = m.arms; } G.scene.add(g);
+    hero.armR.add(sw); g.add(hero.armR); { const R = G.rig && G.rig.make('player', { anim: true }), m = R || G.human({ top: 0x2f4156, pants: 0x3b3f4a, skin: 0xb9825c, hair: 0x1c130d, shoe: 0xe8e8e8 }); g.clear(); if (R) { R.keep = true; hero.rig = G.heroRig = R; } else m.g.scale.setScalar(1.18); g.add(m.g); [hero.legL, hero.legR] = m.legs; [hero.armL, hero.armR] = m.arms; } G.scene.add(g);
     slash = new THREE.Mesh(new THREE.RingGeometry(1.2, 3.3, 24, 1, -0.9, 1.8), new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     slash.rotation.x = -Math.PI / 2; G.scene.add(slash);
   }
@@ -160,13 +160,13 @@
 
   /* ---------- player ---------- */
   function hurtPlayer(d, nx, nz) {
-    if (G.god || P.dead || P.inv > 0) return; P.hp -= d; P.inv = 0.45; P.regenT = 6; hurtT = 0.35; shake = 0.3; P.vx += nx * 7; P.vz += nz * 7; burst(P.pos.clone().setY(P.pos.y + 1.2), 12, 1, 0.2, 0.2, 6); beep(110, 0.12); buzz(40);
+    if (G.god || P.dead || P.inv > 0) return; P.hp -= d; P.inv = 0.45; P.regenT = 6; hurtT = 0.35; if (hero && hero.rig && hero.rig.anim) hero.rig.once('hit', 0.38); shake = 0.3; P.vx += nx * 7; P.vz += nz * 7; burst(P.pos.clone().setY(P.pos.y + 1.2), 12, 1, 0.2, 0.2, 6); beep(110, 0.12); buzz(40);
     if (P.hp <= 0) { P.hp = 0; P.dead = true; P.deadT = 3.2; P.gold = Math.floor(P.gold * 0.75); $('dead').classList.add('on'); }
   }
   function respawn() { P.dead = false; P.hp = P.maxHp; P.st = P.maxSt; P.pos.set(0, terrainH(0, 0), 0); P.vx = P.vz = P.vy = 0; for (const e of [...ents]) if (e.guard < 0) removeEnemy(e); $('dead').classList.remove('on'); G.city.respawn(); }
   function nearestEnemy(range) { let b = null, bd = range; for (const e of ents) { if (e.dying) continue; const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z); if (d < bd) { bd = d; b = e; } } return b; }
   function startAttack() {
-    if (P.atkT > 0.12 || P.roll > 0 || P.dead || P.st < 7) return; P.combo = P.comboT > 0 ? P.combo % 3 + 1 : 1; P.comboT = 0.9; P.atkT = P.combo === 3 ? 0.55 : 0.4; P.atkHit = false; P.st -= 7; P.stT = 0.7;
+    if (P.atkT > 0.12 || P.roll > 0 || P.dead || P.st < 7) return; P.combo = P.comboT > 0 ? P.combo % 3 + 1 : 1; P.comboT = 0.9; P.atkT = P.combo === 3 ? 0.55 : 0.4; P.atkHit = false; P.st -= 7; P.stT = 0.7; if (hero && hero.rig && hero.rig.anim) hero.rig.once('attack', P.atkT);
     const t = nearestEnemy(7); if (t) { P.face = Math.atan2(t.pos.x - P.pos.x, t.pos.z - P.pos.z); } P.vx += Math.sin(P.face) * 4.5; P.vz += Math.cos(P.face) * 4.5; beep(P.combo === 3 ? 240 : 360, 0.06);
   }
   function doHit() {
@@ -207,6 +207,7 @@
     if (P.atkT > 0) { const dur = P.combo === 3 ? 0.55 : 0.4, k = 1 - P.atkT / dur; hero.armR.rotation.x = -2.4 + k * 3.6; hero.armR.rotation.z = P.combo === 2 ? -0.5 : 0.1; } else { hero.armR.rotation.x = Math.sin(ph) * 0.6 * sw; hero.armR.rotation.z = 0; }
     if (P.grounded && !P.swim && P.roll <= 0 && !P.dead) { const run = clamp((Math.hypot(P.vx, P.vz) - 2) / 7, 0, 1); hero.g.rotation.order = 'YXZ'; hero.g.rotation.x = run * 0.24; hero.g.rotation.z = Math.sin(ph) * 0.05 * sw; hero.g.position.y += Math.abs(Math.cos(ph)) * 0.14 * run; hero.legL.rotation.x *= 1 + run * 0.5; hero.legR.rotation.x *= 1 + run * 0.5; }
     if (P.swim) hero.g.position.y -= 0.5;
+    if (hero.rig && hero.rig.anim) hero.rig.locomote(sp, { swim: P.swim, air: !P.grounded && !P.swim && P.roll <= 0, vy: P.vy, aim: G.city.aiming && G.city.aiming() });
   }
   function updCamera(dt) {
     const tgt = new V3(P.pos.x, P.pos.y + 1.7, P.pos.z), cp = Math.cos(cam.pitch); if (!G.city.camDist()) { tgt.x += Math.cos(cam.yaw) * 0.75; tgt.z -= Math.sin(cam.yaw) * 0.75; } const d = (G.city.camDist() || cam.dist * 0.72) * (P.swim ? 1.15 : 1);
@@ -322,7 +323,7 @@
     if (slash.userData.t > 0) { slash.userData.t -= dt; slash.material.opacity = Math.max(0, slash.userData.t / 0.22) * 0.8; slash.position.set(P.pos.x, P.pos.y + 1.1, P.pos.z); }
     updCamera(dt); updHud(dt); saveT -= dt; if (saveT <= 0) { saveT = 15; save(); }
     _t = PR.s(); if (G.districts) G.districts.update(dt, G.camera);
-    G.rig.update(G.camera); PR.e('rig+dist', _t);
+    G.rig.update(G.camera, dt); PR.e('rig+dist', _t);
     if (G.shadowStep && G.renderer.shadowMap.enabled) G.renderer.shadowMap.needsUpdate = true;
     G.shakeAmt = shake;
     _t = PR.s(); if (G.composer) G.composer.render(); else G.renderer.render(G.scene, G.camera); PR.e('render(cpu)', _t); PR.frame(now);
