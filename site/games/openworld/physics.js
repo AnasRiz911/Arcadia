@@ -60,6 +60,14 @@
     v.pos.y = gy; if (hit > 12) hurt((hit - 12) * 3);
   };
 
+  /* Height, pitch and roll of a car from the ground under its four wheels. */
+  F.wheels = function (v, ground) {
+    const s = Math.sin(v.face), c = Math.cos(v.face), L = 1.5, W = 0.85, p = v.pos;
+    const h = (side, fwd) => ground(p.x + c * side + s * fwd, p.z - s * side + c * fwd);
+    const a = h(W, L), b = h(-W, L), d = h(W, -L), e = h(-W, -L);
+    return { y: (a + b + d + e) / 4 + 0.2, pitch: -Math.atan((a + b - d - e) / (4 * L)), roll: Math.atan((a + d - b - e) / (4 * W)) };
+  };
+
   /* Advances the player; P.pos is left at the interpolated position for drawing. */
   F.move = function (P, dt, limit, onLand) {
     if (!world) init();

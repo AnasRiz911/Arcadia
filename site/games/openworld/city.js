@@ -416,7 +416,7 @@
       if (high < 0.5 && v.thr === 0) fwd = damp(fwd, 0, 1, dt);
       roll = high > 1 ? v.steer * 0.7 : 0;
     } else {
-      const tank = t === 'tank', hand = !tank && (K('Space') || IN.c), slope = (terrainH(v.pos.x + fx * 2, v.pos.z + fz * 2) - terrainH(v.pos.x - fx * 2, v.pos.z - fz * 2)) / 4;
+      const fwd0 = fwd, lat0 = lat, tank = t === 'tank', hand = !tank && (K('Space') || IN.c), slope = (terrainH(v.pos.x + fx * 2, v.pos.z + fz * 2) - terrainH(v.pos.x - fx * 2, v.pos.z - fz * 2)) / 4;
       const top = tank ? 13 : 38;
       if (gas > 0) fwd += (fwd < 0 ? 30 : (tank ? 8 : 17) * (1 - fwd / top)) * gas * dt;
       else if (gas < 0) fwd += (fwd > 0 ? 34 : fwd > -10 ? 9 : 0) * gas * dt;
@@ -434,9 +434,12 @@
         fwd -= Math.sign(fwd) * Math.min(slip, 12) * 0.25 * dt;
         if (sat > 0.25 && sp > 8 && !hand) A.burst(new V3(v.pos.x - fx * 2, gy + 0.2, v.pos.z - fz * 2), 2, 0.6, 0.6, 0.6, 2.5);
       }
+      const w = G.phys.wheels(v, ground), off = v.pos.y > w.y + 0.35;
+      if (off) { fwd = fwd0; lat = lat0; yaw = 0; }   // wheels off the ground: no throttle, braking or steering
       v.face -= yaw * dt;
       if (hand && Math.abs(fwd) > 10) A.burst(new V3(v.pos.x - fx * 2, gy + 0.2, v.pos.z - fz * 2), 2, 0.5, 0.5, 0.5, 2);
-      G.phys.settle(v, gy, dt, damage); v.pitch = -Math.atan(slope); roll = 0;
+      G.phys.settle(v, w.y, dt, damage);
+      const k = Math.min(1, dt * (off ? 1.5 : 12)); v.pitch += ((off ? v.pitch : w.pitch) - v.pitch) * k; roll = v.roadRoll = (v.roadRoll || 0) + ((off ? 0 : w.roll) - (v.roadRoll || 0)) * k;
     }
     // keep momentum in world space (the old heading), so a turning car can slide
     v.vx = fx * fwd + fz * lat; v.vz = fz * fwd - fx * lat; v.sp = fwd;
