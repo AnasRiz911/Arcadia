@@ -421,7 +421,7 @@
     let gy = ground(v.pos.x, v.pos.z) + 0.2, fx = Math.sin(v.face), fz = Math.cos(v.face);
     let fwd = v.vx * fx + v.vz * fz, lat = v.vx * fz - v.vz * fx, roll = 0, yaw = 0, f0 = fwd;
     if (air) for (const b of boxes) if (v.pos.y >= b.top - 1 && Math.abs(v.pos.x - b.x) < b.w + 2 && Math.abs(v.pos.z - b.z) < b.d + 2) gy = Math.max(gy, b.top + 0.2);
-    const high = v.pos.y - gy;
+    const high = v.pos.y - gy, y0 = v.pos.y;
     if (t === 'heli') {
       // thrust follows the nose, momentum carries on
       fwd = damp(fwd, IN.my * 34, 0.8, dt); lat = damp(lat, 0, 1.2, dt); v.face -= v.steer * 1.7 * dt;
@@ -470,6 +470,15 @@
       const k = Math.min(1, dt * (off ? 1.5 : 12)); v.pitch += ((off ? v.pitch : w.pitch) - v.pitch) * k; roll = v.roadRoll = (v.roadRoll || 0) + ((off ? 0 : w.roll) - (v.roadRoll || 0)) * k;
     }
     // keep momentum in world space (the old heading), so a turning car can slide
+    if (air) {
+      const bed = terrainH(v.pos.x, v.pos.z), down = (y0 - v.pos.y) / Math.max(dt, 0.001), landed = y0 > gy + 0.02 && v.pos.y <= gy + 0.001;
+      if (v.sunk || (bed < -1.2 && v.pos.y < 0.7)) {   // ditched: the aircraft is lost and sinks
+        if (!v.sunk) { A.msg('Ditched! Get out!', 2.5); A.burst(new V3(v.pos.x, 0.3, v.pos.z), 30, 0.6, 0.75, 0.9, 7); v.sunk = 0; }
+        v.sunk += dt; const drag = Math.exp(-2 * dt); fwd *= drag; lat *= drag; v.thr = 0; v.pos.y = Math.max(bed + 0.2, 0.2 - v.sunk * 0.4);
+      }
+      const speed = Math.max(down, v.down || 0); v.down = landed ? 0 : down;   // the last frame is cut short by the ground
+      if (landed && speed > 7) { damage((speed - 7) * 12); A.shake(0.4); A.beep(90, 0.15); if (veh !== v) return true; }
+    }
     v.vx = fx * fwd + fz * lat; v.vz = fz * fwd - fx * lat; v.sp = fwd;
     v.pos.x += v.vx * dt; v.pos.z += v.vz * dt;
     const before = v.pos.clone(); G.world.collide(v.pos, t === 'plane' ? 2 : 1.6);

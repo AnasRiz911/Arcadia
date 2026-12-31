@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.30.0
+- Planes and helicopters take damage on hard landings, and sink if they come down in deep water.
+
 ## 0.29.0
 - Cars no longer drive on the sea: in deep water they splash, lose power and sink, and you bail out and swim.
 
