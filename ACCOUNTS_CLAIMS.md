@@ -4,7 +4,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Phase 0 | Repo Audit, Progress & 8-Manager Architecture | — | DONE | acct-0101-0432-k7q2 | 007e4d1 |
 | Phase 1 | Phase 8 Controls, Icons, Rebinding, Small-Screen Fit & Back/Exit | Phase 0 | DONE | acct-0101-0456-w9d4 | Phase 1 gate passed, v0.41.0; BLOCKED: real phone Back/Exit, real controller. Next OPEN: Phase 2 task 1 (streamed world expansion) |
-| Phase 2 | World Expansion, Biomes & Connected Roads | Phase 1 | CLAIMED | acct-0101-0539-s6t1 | 2027-01-01T05:39Z takeover; task 1 world size |
+| Phase 2 | World Expansion, Biomes & Connected Roads | Phase 1 | HANDOFF | acct-0101-0539-s6t1 | task 1 biomes in core.js terrainRaw (desert, farms, lakes, rivers, dam, plateaus, villages), then task 2 roads to the outer island |
 | Phase 3 | Railways, Marine Transport, Airport & Military Base | Phase 2 | OPEN | — | — |
 | Phase 4 | Vehicle Handling, Collisions, Traffic AI & Police (1–5) | Phase 3 | OPEN | — | — |
 | Phase 5 | Regional Weather & Surface Physics | Phase 4 | OPEN | — | — |
