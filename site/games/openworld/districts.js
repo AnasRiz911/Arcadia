@@ -29,8 +29,7 @@
     place('ap_terminal1', 352, 50, 0); place('ap_terminal2', 352, 108, 0); place('ap_tower', 338, 12, 0, { shadow: true, cull: 700 });
     place('ap_hangar', 352, 182, 0, { shadow: true }); place('ap_cafe', 336, 34, 0);
     for (let i = 0; i < 5; i++) place('ap_container', 346, -12 - i * 9.2, 1, { cull: 260 });
-    place('ap_bus', 369, 58, 0, { solid: false, cull: 260 }); place('ap_bus', 369, 104, 0, { solid: false, cull: 260 });
-    place('ap_firetruck', 369, 10, 0, { cull: 260 }); place('ap_baggage', 368, 128, 0, { cull: 260 }); place('ap_baggage', 368, 142, 0, { cull: 260 });
+    // buses, baggage tractors and the fire truck are moving service vehicles now (airport.js)
     place('ap_stairs', 337, -52, 1, { cull: 260 });
   }
   /* ---------- old quarter ---------- */

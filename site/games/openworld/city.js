@@ -218,7 +218,6 @@
     for (const x of [-64, 64]) for (const z of [-26, 86]) { const y = ground(x, z); B(S, 0.14, 2.6, 0.14, 0x8a9098, x, y + 1.3, z); const o = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 8).rotateX(Math.PI / 2), M(0xc81e1e)); o.position.set(x, y + 2.9, z); S.add(o); B(S, 0.8, 0.18, 0.1, 0xffffff, x, y + 2.9, z); }
     // airport
     ribbon([[330, -100], [330, 260]], 24, 0x3b3f45, 0.22); ribbon([[330, -90], [330, 250]], 0.8, 0xffffff, 0.3);
-    building(372, 110, 24, 9, 40, 0xcdd6df); building(372, 40, 8, 24, 8, 0xb0bac4);
     // military base
     for (const [x, z, w, d] of [[-324, 30, 172, 1], [-320, 210, 180, 1], [-410, 120, 1, 180]]) { B(S, w, 2.4, d, 0x6b6f55, x, ground(x, z) + 1.2, z); boxes.push({ x, z, w: w / 2, d: d / 2, top: ground(x, z) + 2.4 }); }
     for (const z of [60, 100, 140]) building(-385, z, 22, 7, 26, 0x7a8256);
@@ -881,6 +880,7 @@
     aiming: () => weapon > 0 && !veh,
     reload,
     wanted: () => wanted,
+    person, crime, msg: (t, sec) => A.msg(t, sec), env: () => envMap, cars, units, boxes,
     ammo: () => ({ gun: GUNS[weapon].n, mag: ammo[weapon], reserve: reserve[weapon], reloading: reloadT > 0, left: Math.max(0, reloadT) }),
     held() { if ((veh || weapon === 2) && A.IN.hold) shoot(); },
     camDist() { return !veh ? 0 : (veh.type === 'plane' ? 22 : veh.type === 'heli' ? 17 : 11) * Math.sqrt(veh.k || 1) * (G.zoom || 1); },

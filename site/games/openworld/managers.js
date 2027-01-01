@@ -104,16 +104,17 @@
   /* ---------- 6. transport: trains, airport, boats, aircraft hooks ---------- */
   M.transport = {
     module: 'districts.js',
-    init() { return !!G.districts && !!G.rail && !!G.marine; },
+    init() { return !!G.districts && !!G.rail && !!G.marine && !!G.airport; },
     update(dt, c) {
       if (!G.districts) return;
       if (!this.railBuilt && G.districts.built) this.railBuilt = G.rail.build(G.scene);
       if (!this.marineBuilt && G.districts.built) this.marineBuilt = G.marine.build(G.scene);
-      timed('rig+dist', () => { G.districts.update(dt, c.cam); G.rail.update(dt, c.cam); G.marine.update(dt, c.cam); });
+      if (!this.airportBuilt && G.districts.built) this.airportBuilt = G.airport.build(G.scene);
+      timed('rig+dist', () => { G.districts.update(dt, c.cam); G.rail.update(dt, c.cam); G.marine.update(dt, c.cam); G.airport.update(dt, c.cam); });
     },
     dispose() { return false; },
     ready: () => !!(G.districts && G.districts.built),
-    getState() { return { districtsBuilt: this.ready(), rail: G.rail ? G.rail.getState() : null, marine: G.marine ? G.marine.getState() : null }; },
+    getState() { return { districtsBuilt: this.ready(), rail: G.rail ? G.rail.getState() : null, marine: G.marine ? G.marine.getState() : null, airport: G.airport ? G.airport.getState() : null }; },
   };
 
   /* ---------- 7. buildings: solid boxes, posts, placement checks ---------- */
