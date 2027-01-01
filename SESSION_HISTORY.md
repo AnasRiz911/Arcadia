@@ -15,3 +15,4 @@
 | 2027-01-01 04:49 | acct-0101-0449-c5n2 | Phase 1 | TAKEOVER | base 9ed0bf0 | User reports previous session stopped. Next: task 1, floating joystick + sprint notch (game.js bindInput) |
 | 2027-01-01 04:53 | acct-0101-0449-c5n2 | Phase 1 | HANDOFF | 6b0e7c4: game.js openworld.html | Floating joystick + 85% sprint + glow; verified by headless touch test at 640x360. Open: weapon button overlaps jump at 640x360 (task 5). Next: task 1: SVG glyphs in frosted rings for bAtk/bJump/bRoll (use icons.js), 0.93 press scale, cooldown ring, haptics on buttons, vehicle pedals |
 | 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | STARTED | | task 1 touch buttons |
+| 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | HANDOFF | | Done: glyph rings, press scale, haptics, cooldown+stamina rings, pedals, weapon/jump overlap. Left in task 1: handbrake/horn/lights/exit glyphs on vehicle controls, verify layouts at 640x360. Then 4 gamepad, 5 small-screen, 6 back/exit |
