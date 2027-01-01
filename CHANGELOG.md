@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.32.0
+- Gamepad support for Arcadia Wilds.
+
 ## 0.31.0
 - Android: Back now opens and closes the Wilds pause menu instead of quitting; exit with "Exit to games" in that menu. The button over the HUD is gone.
 

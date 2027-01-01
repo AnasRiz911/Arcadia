@@ -252,7 +252,7 @@
   const keys = {};
   function bindInput() {
     const cv = $('c'), touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window; document.body.classList.toggle('touch', touch);
-    G.cam = cam; G.WR = WR; G.miniBase = () => miniBase; G.steer = v => { IN.lx = v; upd(); };
+    G.cam = cam; G.WR = WR; G.miniBase = () => miniBase; G.steer = v => { IN.lx = v; upd(); }; G.padIO = { IN, cam };
     const upd = () => { IN.mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + IN.lx; IN.my = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + IN.ly; IN.sprint = !!(keys.ShiftLeft || keys.ShiftRight) || IN.tsprint; };
     addEventListener('keydown', e => { if (e.repeat) return; keys[e.code] = true; if (e.code === 'Space') { IN.jump = true; e.preventDefault(); } if (e.code === 'KeyQ') IN.dodge = true; if (e.code === 'KeyJ' || e.code === 'KeyF') IN.atk = true; if (e.code === 'Escape' || e.code === 'KeyP') setPaused(!paused); upd(); });
     addEventListener('keyup', e => { keys[e.code] = false; upd(); });
