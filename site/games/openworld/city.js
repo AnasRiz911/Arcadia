@@ -412,6 +412,7 @@
       if (wanted && d < 90 && !seen) {   // search where the player was last seen
         const sx = lastSeen.x - u.pos.x, sz = lastSeen.z - u.pos.z, q = Math.hypot(sx, sz);
         if (q > 3) { sp = 4; u.face = Math.atan2(sx, sz); u.pos.x += sx / q * sp * dt; u.pos.z += sz / q * sp * dt; }
+      } else if (arrest && u.kind === 'cop' && d < 10) { u.face = Math.atan2(dx, dz);
       } else if (wanted && d < 90 && u.kind === 'cop' && !veh && wanted < 3) {
         u.face = Math.atan2(dx, dz); if (d > 1.7) { sp = 6.6; u.pos.x += dx / d * sp * dt; u.pos.z += dz / d * sp * dt; }
         u.cd -= dt; if (d <= 1.9 && u.cd <= 0 && !P.dead) { u.cd = 1.1; damage(7); A.beep(130, 0.08); }
@@ -429,6 +430,29 @@
   function crime(n) {
     if (!wanted && !units.some(u => !u.dead && !u.down && spots(u.pos, 60)) && !cars.some(v => v.type === 'police' && spots(v.pos, 80))) return;   // nobody saw it
     lastSeen.copy(A.P.pos); const w = Math.min(5, Math.max(wanted, Math.ceil(n))); if (w > wanted) A.msg('Wanted ' + '★'.repeat(w), 2); wanted = w; heat = 22; }
+  /* police response: reckless driving must be seen; at 1-2 stars a nearby officer orders you to stop. Stay put to comply, move away to resist. */
+  let arrest = null, defiant = 0, speedT = 0;
+  const STATION = { x: 62, z: 190 };
+  function enforce(dt) {
+    const P = A.P.pos, sp = veh ? Math.abs(veh.sp || 0) : 0;
+    defiant = Math.max(0, defiant - dt); speedT = Math.max(0, speedT - dt);
+    if (veh && veh.type !== 'police' && veh.type !== 'plane' && veh.type !== 'heli' && sp > 28 && !wanted && !speedT && near(P, { x: CITY.x, z: CITY.z }, 190)) { speedT = 8; crime(1); }
+    if (!wanted) for (const v of cars) v.dropped = false;
+    if (!wanted || wanted > 2 || A.P.dead) { arrest = null; return; }
+    const officer = units.some(u => u.kind === 'cop' && !u.dead && !u.down && Math.hypot(u.pos.x - P.x, u.pos.z - P.z) < (veh ? 7 : arrest ? 8 : 4.5));
+    if (!arrest) {
+      if (officer && sp < 1 && !defiant) { arrest = { t: 3.5, x: P.x, z: P.z }; A.msg('Police: Stop! Stay where you are', 3); }
+    } else if (Math.hypot(P.x - arrest.x, P.z - arrest.z) > 2.5) {
+      arrest = null; defiant = 8; wanted = Math.min(5, wanted + 1); heat = 22; A.msg('Resisting arrest! ' + '★'.repeat(wanted), 2.5);
+    } else if (!officer) arrest = null;
+    else if ((arrest.t -= dt) <= 0) {
+      const fine = Math.min(A.P.gold, 15 * wanted); A.P.gold -= fine; arrest = null; wanted = 0; heat = 0;
+      for (const u of [...units]) if (u.kind === 'cop' && !u.post) { S.remove(u.g); units.splice(units.indexOf(u), 1); }
+      for (const v of cars) v.chasing = v.dropped = false;
+      leave(true); A.P.pos.set(STATION.x, ground(STATION.x, STATION.z), STATION.z);
+      A.msg('Released at the police station. Fine: ' + fine + ' coins', 4);
+    }
+  }
   const fx3 = []; let beam;
   const disc = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), ball = new THREE.SphereGeometry(1, 16, 12);
   function glow(geom, color, p, size, life, grow, add) {
@@ -619,6 +643,7 @@
       if (closing > 11) { damage((closing - 11) * 1.5); A.shake(Math.min(0.6, 0.1 + closing * 0.012)); A.burst(v.pos.clone().setY(v.pos.y + 1), 14, 1, 0.8, 0.4, 7); A.beep(90, 0.15); if (other) wreck(other, closing * 3); }
       if (veh !== v) return true;
       if (other && closing > 4) roadRage(other, closing);
+      if (other && closing > 12) crime(1);
       if (closing > 8) { const dir = fwd >= 0 ? 1 : -1; G.dent(v.car, dir); if (other) G.dent(other.car, -dir); }
       if (vn < 0) {
         /* momentum exchange: heavier vehicles shove lighter ones; walls only bounce a little and let you scrape along */
@@ -722,10 +747,16 @@
   /* ---------- frame ---------- */
   /* drive round a roundabout island instead of through it */
   function around(x, z) { for (const [rx, rz] of G.RB) { const R = Math.abs(rx) === 58 ? 8 : 14, dx = x - rx, dz = z - rz, q = Math.hypot(dx, dz); if (q < R) { const ux = q > 0.1 ? dx / q : 1, uz = q > 0.1 ? dz / q : 0; return [rx + ux * R, rz + uz * R]; } } return [x, z]; }
+  /* is point p in the lane just ahead of car v */
+  function inPath(v, p, reach) { const hx = Math.sin(v.face), hz = Math.cos(v.face), dx = p.x - v.pos.x, dz = p.z - v.pos.z, f = dx * hx + dz * hz; return f > 0 && f < reach && Math.abs(dx * hz - dz * hx) < 2.2; }
   /* chase what is seen, otherwise search the last known spot; several cars close in from different sides */
   function policeChase(v, dt) {
     v.ai = null; v.chasing = true;
     const P = A.P.pos, seen = spots(v.pos, 80); if (seen) lastSeen.copy(P);
+    if (seen && !veh && wanted < 3 && near(P, v.pos, 13)) {
+      if (!v.dropped) { v.dropped = true; person('cop', v.pos.x + Math.cos(v.face) * 2.4, v.pos.z - Math.sin(v.face) * 2.4); v.doorsOpen = true; setTimeout(() => v.doorsOpen = false, 1500); }
+      v.cs = 0; v.g.position.copy(v.pos); return;
+    }
     const T = seen ? P : lastSeen, side = cars.indexOf(v) * 2.4, far = Math.hypot(T.x - v.pos.x, T.z - v.pos.z) > 16, r = veh && far ? 9 : 0;
     G.phys.chase(v, T.x + Math.sin(side) * r, T.z + Math.cos(side) * r, seen ? 24 : 12, veh ? 2.5 : 7, dt);
     G.world.collide(v.pos, 1.6); v.pos.y = ground(v.pos.x, v.pos.z) + 0.2; v.g.position.copy(v.pos); v.g.rotation.set(0, v.face, 0);
@@ -791,7 +822,8 @@
         v.kx *= k; v.kz *= k; if (Math.hypot(v.kx, v.kz) < 0.05) v.kx = v.kz = 0;
       }
       if (v.ai && v.ai.ring && !(G.rail && G.rail.blocks(v.pos, v.face))) {
-        const a = v.ai; a.t += a.dir * a.sp * dt / a.r; const x = G.RING.x + Math.cos(a.t) * a.r, z = G.RING.z + Math.sin(a.t) * a.r; let px = x, pz = z; for (const [rx, rz] of G.RB) { const q = Math.hypot(x - rx, z - rz); if (q < 14) { const ux = x - rx, uz = z - rz, o = (ux * Math.cos(a.t) + uz * Math.sin(a.t)) || 1, s = Math.sign(o) * a.dir * a.dir, side = Math.sqrt(Math.max(0, 196 - q * q)) * (s || 1); px += Math.cos(a.t) * side; pz += Math.sin(a.t) * side; } } const dk = Math.exp(-0.7 * dt); a.sx = Math.max(-10, Math.min(10, a.sx || 0)) * dk; a.sz = Math.max(-10, Math.min(10, a.sz || 0)) * dk; px += a.sx; pz += a.sz; v.pos.set(px, ground(px, pz) + 0.4, pz); v.face = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir); v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.sp / 0.46 * dt;
+        const a = v.ai, hold = (!veh && inPath(v, A.P.pos, 16)) || units.some(u => !u.dead && inPath(v, u.pos, 16)) || cars.some(o => o !== v && inPath(v, o.pos, 12));
+        a.v = damp(a.v === undefined ? a.sp : a.v, hold ? 0 : a.sp, hold ? 6 : 1.2, dt); a.t += a.dir * a.v * dt / a.r; const x = G.RING.x + Math.cos(a.t) * a.r, z = G.RING.z + Math.sin(a.t) * a.r; let px = x, pz = z; for (const [rx, rz] of G.RB) { const q = Math.hypot(x - rx, z - rz); if (q < 14) { const ux = x - rx, uz = z - rz, o = (ux * Math.cos(a.t) + uz * Math.sin(a.t)) || 1, s = Math.sign(o) * a.dir * a.dir, side = Math.sqrt(Math.max(0, 196 - q * q)) * (s || 1); px += Math.cos(a.t) * side; pz += Math.sin(a.t) * side; } } const dk = Math.exp(-0.7 * dt); a.sx = Math.max(-10, Math.min(10, a.sx || 0)) * dk; a.sz = Math.max(-10, Math.min(10, a.sz || 0)) * dk; px += a.sx; pz += a.sz; v.pos.set(px, ground(px, pz) + 0.4, pz); v.face = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir); v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.v / 0.46 * dt;
       } else if (v.ai && v.ai.ring) { v.g.position.copy(v.pos);   // waiting at a level crossing
       } else if (v.rage) rageDrive(v, dt);
       else if (v.type === 'police' && wanted && (v.ai || v.chasing) && near(v.pos, A.P.pos, 150)) policeChase(v, dt);
@@ -799,11 +831,12 @@
         const a = v.ai, hx = Math.sin(v.face), hz = Math.cos(v.face), town = a.cx === 0, alongZ = Math.abs(hz) > 0.7, green = (G.uTime.value % 16 < 8) === alongZ;
         const along = alongZ ? (v.pos.z - CITY.z) * Math.sign(hz) : (v.pos.x - CITY.x) * Math.sign(hx), gap = ((-along % 40) + 40) % 40;
         const ahead = p => { const dx = p.x - v.pos.x, dz = p.z - v.pos.z, f = dx * hx + dz * hz; return f > 0 && f < 9 && Math.abs(dx * hz - dz * hx) < 2.2; };
-        const obstacle = ahead(A.P.pos) || units.some(u => !u.dead && ahead(u.pos)) || cars.some(o => o !== v && (!o.ai || o.rage) && ahead(o.pos));
+        const walker = [A.P.pos, ...units.filter(u => !u.dead).map(u => u.pos)].some(p => (veh ? p !== A.P.pos : true) && inPath(v, p, 14));
+        const obstacle = walker || cars.some(o => o !== v && (!o.ai || o.rage) && ahead(o.pos));
         const queue = cars.some(o => o !== v && o.ai && !o.rage && ahead(o.pos));
         if (town) { const k = Math.floor(a.t), f = a.t - k; if (f > 0.86 && a.stop !== k) { a.stop = k; a.wait = 1.6; } }
         a.wait = Math.max(0, (a.wait || 0) - dt);
-        a.stuck = obstacle ? (a.stuck || 0) + dt : 0; if (a.stuck > 1.2) a.pass = 3.5; a.pass = Math.max(0, (a.pass || 0) - dt);
+        a.stuck = obstacle && !walker ? (a.stuck || 0) + dt : 0; if (walker) a.pass = 0; if (a.stuck > 1.2) a.pass = 3.5; a.pass = Math.max(0, (a.pass || 0) - dt);
         a.off = damp(a.off || 0, a.pass ? 3.8 : 0, 2.5, dt);
         const blocked = (!town && !green && gap > 6 && gap < 10) || a.wait > 0 || queue || (obstacle && !a.pass);
         const loop = n => loopPoint(n, a.cx, a.cz, a.hw, a.hd), graph = !town && (a.lane || (a.lane = G.lanes.join(CITY.x, CITY.z, ...G.phys.turn(a.t, loop, 7).slice(0, 3)))), slow = graph ? G.lanes.step(graph, 0)[3] : G.phys.turn(a.t, loop, 7)[3];
@@ -830,7 +863,7 @@
     }
     for (const { l, axis } of lamps) { const go = (G.uTime.value % 16 < 8) === !axis, c = go ? 0x22ff44 : 0xff2222; if (l.userData.c !== c) { l.userData.c = c; l.material = M(c, { emissive: c }); } }
     if (veh && Math.abs(veh.sp) > 6) for (const u of units) if (u.kind === 'ped' && near(u.pos, veh.pos, 12)) u.flee = 2;
-    threats(dt); effects(dt); eventT -= dt; if (eventT <= 0) { eventT = rand(25, 45); streetEvent(); }
+    threats(dt); enforce(dt); effects(dt); eventT -= dt; if (eventT <= 0) { eventT = rand(25, 45); streetEvent(); }
     const on = veh && veh.lightsOn; beam.intensity = on ? 260 : 0;
     if (on) { const x = Math.sin(veh.face), z = Math.cos(veh.face); beam.position.set(veh.pos.x + x * 2.4, veh.pos.y + 1.1, veh.pos.z + z * 2.4); beam.target.position.set(veh.pos.x + x * 18, veh.pos.y, veh.pos.z + z * 18); }
     for (const v of cars) if (v.car) { v.car.head.emissiveIntensity = v.lightsOn || (v.ai && night > 0.4) ? 3 : 0; const open = v.doorsOpen && Math.abs(v.sp) < 4; for (const o of v.car.doors) o.h.rotation.y = damp(o.h.rotation.y, open ? -o.s * 1.15 : 0, 7, dt); }
@@ -890,6 +923,7 @@
     aiming: () => weapon > 0 && !veh,
     reload,
     wanted: () => wanted,
+    police: () => ({ wanted, arrest: arrest && +arrest.t.toFixed(1), officers: units.filter(u => u.kind !== 'ped' && !u.post && !u.dead).length }),
     person, crime, msg: (t, sec) => A.msg(t, sec), env: () => envMap, cars, units, boxes,
     ammo: () => ({ gun: GUNS[weapon].n, mag: ammo[weapon], reserve: reserve[weapon], reloading: reloadT > 0, left: Math.max(0, reloadT) }),
     held() { if ((veh || weapon === 2) && A.IN.hold) shoot(); },
