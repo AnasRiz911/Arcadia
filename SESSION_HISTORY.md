@@ -74,3 +74,4 @@
 | 2027-01-01 | acct-0101-1100-j2v6 | Phase 4 | STARTED | | impact response |
 | 2027-01-01 | acct-0101-1100-j2v6 | Phase 4 | HANDOFF | | Done: wall impacts stop the car, no forced rotation on head-on (headless measured). Next: car-to-car impact test, per-class handling, lane-graph traffic rules, police levels 1-5, then gate and v0.44.0 |
 | 2027-01-01 13:41 | acct-0101-0650-t3k9 | Phase 4 | TAKEOVER | base 296857c | User reported the previous session stopped. Phase 2 work by acct-0101-0527-p4x1 was superseded by DONE Phase 2 (h5k2) and discarded unpushed; only its claim and audit checkpoint (779a54d, bdca770) remain in history. Resuming Phase 4 at car-to-car impact test |
+| 2027-01-01 13:44 | acct-0101-1344-k4v7 | Phase 4 | TAKEOVER | base 9af874e | user reported previous session stopped; car-to-car impact |
