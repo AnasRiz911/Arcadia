@@ -781,8 +781,9 @@
         if (v.ai) { v.ai.sx = (v.ai.sx || 0) + v.kx * dt; v.ai.sz = (v.ai.sz || 0) + v.kz * dt; } else { v.pos.x += v.kx * dt; v.pos.z += v.kz * dt; G.world.collide(v.pos, 1.6); v.g.position.copy(v.pos); }
         v.kx *= k; v.kz *= k; if (Math.hypot(v.kx, v.kz) < 0.05) v.kx = v.kz = 0;
       }
-      if (v.ai && v.ai.ring) {
+      if (v.ai && v.ai.ring && !(G.rail && G.rail.blocks(v.pos, v.face))) {
         const a = v.ai; a.t += a.dir * a.sp * dt / a.r; const x = G.RING.x + Math.cos(a.t) * a.r, z = G.RING.z + Math.sin(a.t) * a.r; let px = x, pz = z; for (const [rx, rz] of G.RB) { const q = Math.hypot(x - rx, z - rz); if (q < 14) { const ux = x - rx, uz = z - rz, o = (ux * Math.cos(a.t) + uz * Math.sin(a.t)) || 1, s = Math.sign(o) * a.dir * a.dir, side = Math.sqrt(Math.max(0, 196 - q * q)) * (s || 1); px += Math.cos(a.t) * side; pz += Math.sin(a.t) * side; } } const dk = Math.exp(-0.7 * dt); a.sx = Math.max(-10, Math.min(10, a.sx || 0)) * dk; a.sz = Math.max(-10, Math.min(10, a.sz || 0)) * dk; px += a.sx; pz += a.sz; v.pos.set(px, ground(px, pz) + 0.4, pz); v.face = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir); v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.sp / 0.46 * dt;
+      } else if (v.ai && v.ai.ring) { v.g.position.copy(v.pos);   // waiting at a level crossing
       } else if (v.rage) rageDrive(v, dt);
       else if (v.type === 'police' && wanted && (v.ai || v.chasing) && near(v.pos, A.P.pos, 150)) policeChase(v, dt);
       else if (v.ai) {
@@ -872,6 +873,9 @@
     update, drive, use, cycle, toll,
     toggle(k) { const v = veh || nearVehicle(); if (!v || !v.car) return; v[k] = !v[k]; if (k === 'doorsOpen' && Math.abs(v.sp) >= 4) A.msg('Stop to open the doors', 1.5); beep(k === 'lightsOn' ? 700 : 240, 0.08); },
     ride: () => veh && { type: veh.type, sp: veh.sp || 0 },
+    /* used by rail.js: move the player (or their vehicle) out of the train's way, and seat them aboard */
+    shove(dx, dz, dmg) { const p = veh ? veh.pos : A.P.pos; p.x += dx; p.z += dz; if (veh) { veh.vx *= 0.5; veh.vz *= 0.5; } if (dmg) damage(dmg); },
+    seat(on) { A.hero().visible = !on; },
     chased: () => wanted > 0 && cars.some(v => v.chasing && near(v.pos, A.P.pos, 90)),
     fire() { if (!weapon) return false; shoot(); return true; },
     aiming: () => weapon > 0 && !veh,

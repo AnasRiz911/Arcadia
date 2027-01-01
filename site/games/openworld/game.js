@@ -14,6 +14,7 @@
   const mat = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, flatShading: true, roughness: 0.85 }, o || {}));
   const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x || 0, y || 0, z || 0); b.castShadow = true; return b; };
   const msg = (t, ms) => { const e = $('msg'); e.textContent = t; e.classList.add('on'); msgT = ms || 2.6; };
+  G.say = msg;
   const xpNeed = l => Math.round(60 * Math.pow(l, 1.35));
   const dmgMul = () => 1 + 0.14 * (P.lvl - 1);
 
@@ -332,7 +333,7 @@
     const t0 = performance.now(), raw = now - last || 16.7, dt = Math.max(0, Math.min(0.05, raw / 1000)); last = now; if (paused || G.mapOpen) return;
     G.shadowStep = gov.shadowTick++ % gov.shadowSkip === 0;
     const PR = G.prof; let _t = PR.s();
-    if (!G.city.drive(dt)) updPlayer(dt); G.city.held(); PR.e('player', _t); _t = PR.s();
+    if (!(G.rail && G.rail.ride()) && !G.city.drive(dt)) updPlayer(dt); G.city.held(); PR.e('player', _t); _t = PR.s();
     G.manager.update(dt, { P, cam: G.camera, between: d => { for (const e of [...ents]) updEnemy(e, d); updOrbs(d); updShards(d); updParts(d); }, beforeStreaming: () => { spawnT -= dt; if (spawnT <= 0) { spawnT = 1.6 - 0.5 * G.night; cull(); } } });
     _t = PR.s();
     if (slash.userData.t > 0) { slash.userData.t -= dt; slash.material.opacity = Math.max(0, slash.userData.t / 0.22) * 0.8; slash.position.set(P.pos.x, P.pos.y + 1.1, P.pos.z); }

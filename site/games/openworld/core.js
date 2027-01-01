@@ -57,10 +57,15 @@ const HIGHWAYS = [HW, [[0, 420], [0, 630]], [[240, -90], [300, -142], [380.8, -1
 /* flyover interchange south of the dam: leave the north-south highway, climb over it and rejoin it. The deck runs east-west. */
 const FLYOVER = { x0: 1380, x1: 1560, z: -945, y: 14, base: 7.5, ramp: 65, half: 5, links: [[[1470, -880], [1430, -885], [1380, -945]], [[1560, -945], [1530, -1005], [1470, -1015]]] };
 ROADS.push(...FLYOVER.links, [[540, 531], [560, 488]]);   // the last one serves the industrial estate
+/* main railway: farm village, the city's south side, desert village. rail.js draws and runs it. */
+const RAILWAY = { path: [[-1580, 370], [-1420, 370], [-800, 430], [-450, 560], [450, 560], [800, 760], [1150, 960], [1440, 970], [1640, 970]],
+  stations: [['FARM VILLAGE HALT', -1500, 370], ['CITY SOUTH', -120, 560], ['DESERT VILLAGE HALT', 1540, 970]] };
+G.RAILWAY = RAILWAY;
 const STREETS = [...[-20, 30, 80].map(z => [[-105, z], [105, z]]), ...[-58, 58].map(x => [[x, -45], [x, 105]])];
 const SEGS = []; for (const [list, hw] of [[ROADS, 5], [HIGHWAYS, 10], [STREETS, 4.5]]) for (const r of list) for (let i = 1; i < r.length; i++) SEGS.push([...r[i - 1], ...r[i], hw]);
 const RB = [[0, 630], [380.8, -142.2], [-443.5, -33.7], [0, -330], [-58, 30], [58, 30]]; G.RB = RB;
 SEGS.push([FLYOVER.x0, FLYOVER.z, FLYOVER.x1, FLYOVER.z, FLYOVER.half + 1]);   // level ground and no plants under the deck
+for (let i = 1; i < RAILWAY.path.length; i++) SEGS.push([...RAILWAY.path[i - 1], ...RAILWAY.path[i], 3.5]);   // graded flat, no plants or buildings
 for (const [x, z] of RB) SEGS.push([x - 0.1, z, x + 0.1, z, Math.abs(x) === 58 ? 14 : 26]);
 /* distance from the nearest road edge */
 function roadD(x, z) { let m = 1e9; for (const [ax, az, bx, bz, w] of SEGS) { const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t) - w; if (d < m) m = d; } return m; }
