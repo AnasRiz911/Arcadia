@@ -53,3 +53,4 @@
 | 2027-01-01 05:54 | acct-0101-0554-u8n5 | Phase 2 | STARTED |  | cycle lanes and tunnel |
 | 2027-01-01 05:55 | acct-0101-0554-u8n5 | Phase 2 | HANDOFF | d284a8b city.js cycle lanes, cut-and-cover tunnel (G.TUNNEL near -787,129); node --check OK, no page errors, auditRoads [], tunnel seen from entrance; not driven, lighting inside not checked | task 2: interchanges/ramps/exits, flyovers, service roads, traffic lights; then the Phase 2 gate (check each brief item) |
 | 2027-01-01 05:55 | acct-0101-0555-w3e8 | Phase 2 | STARTED |  | desert service road |
+| 2027-01-01 05:56 | acct-0101-0555-w3e8 | Phase 2 | HANDOFF | f32964a service road in ROADS, minor road paint trimmed at highways; node --check OK, no page errors, auditRoads [], exit seen; rejoin end not viewed, not driven | task 2: flyover/elevated interchange (needs a second deck, generalise G.BRIDGE/groundAt), traffic lights (outer roads have no traffic yet); then the Phase 2 gate (check each brief item) |
