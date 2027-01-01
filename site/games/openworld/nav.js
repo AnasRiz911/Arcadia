@@ -32,9 +32,10 @@ for(const b of arrows.children){const on=e=>{e.preventDefault();b.setPointerCapt
 const way=add('div','way','<i>▲</i><span></span>'),map=add('div','map','<canvas width="880" height="880"></canvas><div><b>Hold on the map to set a destination</b><button data-a="clear">Clear destination</button><button data-a="steer"></button><button data-a="menu">Graphics and settings</button><button data-a="levels">Levels</button><button data-a="close">Resume</button></div>');
 const cv=map.firstChild,x=cv.getContext('2d');let target=null,beacon,joy=store.get('wildsJoy',0);
 const span=()=>G.WR*2.2,to=(w,C)=>(w/span()+.5)*C;
+const route=()=>G.lanes.route(0,260,G.player.pos,target);
 function render(){const P=G.player,C=880;x.drawImage(G.miniBase(),0,0,C,C);x.save();x.translate(to(P.pos.x,C)-C/2,to(P.pos.z,C)-C/2);G.city.mini(x,C/span(),C);x.restore();
  const dot=(p,col,r)=>{x.fillStyle=col;x.strokeStyle='#000';x.lineWidth=4;x.beginPath();x.arc(to(p.x,C),to(p.z,C),r,0,7);x.fill();x.stroke()};
- if(target){x.strokeStyle='#ffd23f';x.lineWidth=7;x.setLineDash([18,12]);x.beginPath();x.moveTo(to(P.pos.x,C),to(P.pos.z,C));x.lineTo(to(target.x,C),to(target.z,C));x.stroke();x.setLineDash([]);dot(target,'#ffd23f',15)}
+ if(target){x.strokeStyle='#ffd23f';x.lineWidth=7;x.setLineDash([18,12]);x.beginPath();route().forEach((p,i)=>x[i?'lineTo':'moveTo'](to(p.x,C),to(p.z,C)));x.stroke();x.setLineDash([]);dot(target,'#ffd23f',15)}
  dot(P.pos,'#fff',12);map.querySelector('[data-a=steer]').textContent='Driving: '+(joy?'joystick':'arrows')}
 function show(v){G.mapOpen=v;map.style.display=v?'flex':'none';if(v){G.steer(0);if(document.pointerLockElement)document.exitPointerLock();render()}}
 function set(p){target=p;if(!beacon){beacon=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,90,12,1,true),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));G.scene.add(beacon)}
@@ -44,11 +45,12 @@ cv.onpointermove=e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>12)clearTimeout(ho
 map.onclick=e=>{const a=e.target.dataset.a;if(!a)return;if(a==='clear'){set(null);render()}if(a==='steer'){joy=joy?0:1;store.set('wildsJoy',joy);render()}if(a==='close')show(false);if(a==='menu'){show(false);$('pause').click()}if(a==='levels'){show(false);$('pause').click();LV.pick(true)}};
 $('mini').onclick=()=>{if(G.miniBase&&G.miniBase())show(true)};
 addEventListener('keydown',e=>{if(e.code==='KeyM'&&G.miniBase&&G.miniBase())show(!G.mapOpen);if(e.code==='Escape'&&G.mapOpen)show(false)});
-G.nav={show,set,mini(c,s,W){if(!target)return;const P=G.player;let dx=(target.x-P.pos.x)*s,dz=(target.z-P.pos.z)*s;const k=Math.min(1,(W/2-12)/(Math.hypot(dx,dz)||1));dx*=k;dz*=k;
- c.strokeStyle='#ffd23f';c.lineWidth=5;c.beginPath();c.moveTo(W/2,W/2);c.lineTo(W/2+dx,W/2+dz);c.stroke();c.fillStyle='#ffd23f';c.beginPath();c.arc(W/2+dx,W/2+dz,9,0,7);c.fill()}};
+G.nav={show,set,mini(c,s,W){if(!target)return;const P=G.player;c.strokeStyle='#ffd23f';c.lineWidth=5;c.beginPath();
+ route().forEach((p,i)=>c[i?'lineTo':'moveTo'](W/2+(p.x-P.pos.x)*s,W/2+(p.z-P.pos.z)*s));c.stroke();
+ let dx=(target.x-P.pos.x)*s,dz=(target.z-P.pos.z)*s;const k=Math.min(1,(W/2-12)/(Math.hypot(dx,dz)||1));c.fillStyle='#ffd23f';c.beginPath();c.arc(W/2+dx*k,W/2+dz*k,9,0,7);c.fill()}};
 const bar=$('hp').parentNode,ghost=document.createElement('b');ghost.id='ghost';bar.prepend(ghost);
 setInterval(()=>{const hp=$('hp'),v=parseFloat(hp.style.width)||0;ghost.style.width=v+'%';hp.style.background=v>55?'#3ecf5a':v>25?'#f5a623':'#e8362d';
  document.body.classList.toggle('arrows',!joy&&/car|tank/i.test($('dash').textContent));
  if(target&&G.player){const P=G.player,dx=target.x-P.pos.x,dz=target.z-P.pos.z,d=Math.hypot(dx,dz);if(d<9){set(null);buzz(60);beep(880,.2);return}
-  way.style.display='block';way.firstChild.style.transform='rotate('+(G.cam.yaw+Math.PI-Math.atan2(dx,dz))+'rad)';way.lastChild.textContent=Math.round(d)+' m'}},100);
+  const t=G.lanes.next(route()),ax=t.at.x-P.pos.x,az=t.at.z-P.pos.z;way.style.display='block';way.firstChild.style.transform='rotate('+(G.cam.yaw+Math.PI-Math.atan2(ax,az))+'rad)';way.lastChild.textContent=t.turn?'Turn '+t.turn+' in '+Math.round(t.d)+' m':Math.round(t.d)+' m'}},100);
 })();

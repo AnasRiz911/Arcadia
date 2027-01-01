@@ -9,6 +9,27 @@
     return ok.includes(d) && rnd() < 0.55 ? d : ok[(rnd() * ok.length) | 0];
   }
   const L = G.lanes = {};
+  /* road route between two points in the city; a straight line if either end is outside the grid */
+  L.route = function (cx, cz, from, to) {
+    const ok = p => p.x - cx > MIN * S - 20 && p.x - cx < MAX * S + 20 && p.z - cz > MIN * S - 20 && p.z - cz < MAX * S + 20;
+    if (!ok(from) || !ok(to)) return [from, to];
+    const near = (v, c) => c + S * Math.max(MIN, Math.min(MAX, Math.round((v - c) / S)));
+    const x0 = near(from.x, cx), z0 = near(from.z, cz), x1 = near(to.x, cx), z1 = near(to.z, cz);
+    const across = Math.abs(from.z - z0) < Math.abs(from.x - x0);   // on an east-west street
+    const pts = [from, across ? { x: x1, z: z0 } : { x: x0, z: z1 }, { x: x1, z: z1 }, to];
+    return pts.filter((p, i) => !i || i === pts.length - 1 || Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z) > 5);
+  };
+  /* the next bend on a route: { d: metres to it, turn: 'left' | 'right' | '' (none), at: point to head for } */
+  L.next = function (pts) {
+    let d = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], c = pts[i + 1], len = Math.hypot(b.x - a.x, b.z - a.z); d += len;
+      if (!c) break;
+      const ux = (b.x - a.x) / (len || 1), uz = (b.z - a.z) / (len || 1), m = Math.hypot(c.x - b.x, c.z - b.z) || 1, side = (-uz * (c.x - b.x) + ux * (c.z - b.z)) / m;
+      if (d > 6 && Math.abs(side) > 0.5) return { d, turn: side > 0 ? 'right' : 'left', at: b };
+    }
+    return { d, turn: '', at: pts[pts.length - 1] };
+  };
   /* start on the segment under (x, z), heading roughly along `face` */
   L.join = function (cx, cz, x, z, face, rnd = Math.random) {
     const d = (Math.round(face / (Math.PI / 2)) % 4 + 4) % 4, [dx, dz] = DIR[d], clamp = n => Math.max(MIN, Math.min(MAX, n));

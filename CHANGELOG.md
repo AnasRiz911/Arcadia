@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.37.0
+- GPS: in the city the route follows the streets on both maps, with left and right turn prompts, and updates when you leave it.
+
 ## 0.36.0
 - City traffic drives a lane graph: cars choose their way at each junction instead of circling fixed blocks.
 
