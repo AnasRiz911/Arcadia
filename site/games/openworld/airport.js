@@ -15,6 +15,7 @@
   /* ------------------------------------------------------------------ shared site helpers */
   const hub = G.hub = {
     mat,
+    use(scene) { S = scene; },
     box(parent, w, h, d, c, x, y, z, ry) { const o = new T.Mesh(new T.BoxGeometry(w, h, d), typeof c === 'number' ? mat(c) : c); o.position.set(x, y, z); o.rotation.y = ry || 0; o.castShadow = h > 3; o.receiveShadow = true; (parent || S).add(o); return o; },
     solid(x, z, w, d, top, base) { const b = { x, z, w, d, top, base: base === undefined ? top - 40 : base }; G.city.boxes.push(b); return b; },
     /* rectangle fence with solid colliders. gaps: [[x, z, half]] openings on a side */

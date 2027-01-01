@@ -706,7 +706,7 @@
       copT = LEVEL[wanted][1]; const n = units.filter(u => u.kind !== 'ped' && !u.dead && !u.post).length;
       if (n < LEVEL[wanted][0]) for (let k = 0; k < 8; k++) { const a = rand(0, TAU), x = P.x + Math.cos(a) * 45, z = P.z + Math.sin(a) * 45; if (terrainH(x, z) > 0.5 && clearSpot(x, z, 1, 30)) { person(wanted >= 4 ? 'soldier' : 'cop', x, z); break; } }
     }
-    if (near(P, { x: -340, z: 120 }, 75) && wanted < 3) { A.msg('Restricted military area!', 2); crime(3); }
+    if (near(P, { x: -340, z: 120 }, 75) && wanted < 3 && !(G.military && G.military.cleared())) { A.msg('Restricted military area!', 2); crime(3); }
     if (wanted) { if (units.some(u => u.kind !== 'ped' && !u.dead && spots(u.pos, 55))) heat = Math.max(heat, 12); heat -= dt; if (heat <= 0) { wanted--; heat = 10; if (!wanted) A.msg('You lost them', 2); } }
   }
 
@@ -766,6 +766,7 @@
   }
   function update(dt) {
     toll(veh);
+    if (G.military) G.military.update(dt, S);
     if (G.knock) G.knock.update(dt);
     if (reloadT > 0) { reloadT -= dt; if (reloadT <= 0) { const i = reloading, take = Math.min(GUNS[i].mag - ammo[i], reserve[i]); ammo[i] += take; reserve[i] -= take; if (wbtn) wbtn.textContent = gunLabel(); } }
     { const want = veh ? null : GUNS[weapon].model; if (G.heroRig && G.heroRig.setWeapon && equipped !== want) { equipped = want; G.heroRig.setWeapon(want); } }
