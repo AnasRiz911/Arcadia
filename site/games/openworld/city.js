@@ -195,6 +195,10 @@
     // military base
     for (const [x, z, w, d] of [[-324, 30, 172, 1], [-320, 210, 180, 1], [-410, 120, 1, 180]]) { B(S, w, 2.4, d, 0x6b6f55, x, ground(x, z) + 1.2, z); boxes.push({ x, z, w: w / 2, d: d / 2, top: ground(x, z) + 2.4 }); }
     for (const z of [60, 100, 140]) building(-385, z, 22, 7, 26, 0x7a8256);
+    for (const [vx, vz] of G.VILLAGES) {   // one street with four houses on each side
+      B(S, 104, 0.1, 7, 0x3a3d42, vx, ground(vx, vz) + 0.06, vz); G.pave([[vx - 52, vz], [vx + 52, vz]], 7);
+      for (let i = 0; i < 4; i++) for (const side of [-1, 1]) building(vx - 36 + i * 24, vz + side * 15, 10 + (i & 1) * 2, 5 + ((i + side + 1) % 3), 9, [0xe8d8b8, 0xc9785a, 0xd9e0e4, 0xb7a27a][(i + (side > 0 ? 2 : 0)) % 4]);
+    }
     B(S, 16, 0.2, 16, 0x222428, -300, ground(-300, 170) + 0.25, 170); B(S, 9, 0.22, 1.5, 0xffffff, -300, ground(-300, 170) + 0.28, 170);
   }
 

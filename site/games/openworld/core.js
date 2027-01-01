@@ -33,8 +33,9 @@ function fbm(x, y, oct) { let sum = 0, amp = 1, f = 1, tot = 0; for (let i = 0; 
 const WORLD_R = 3000;   // island radius in metres
 /* flat ground for the city, airport (with its rail line), military base and old quarter: [x, z, halfWidth, halfDepth].
    The ring highway (radius 480 around 0,150) and its spurs must stay outside every zone: the audit in managers.js checks it. */
-const ZONES = [[0, 260, 170, 170], [360, 80, 65, 190], [-335, 120, 90, 100], [-610, 225, 74, 52]];
-G.inZone = (x, z, m) => ZONES.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + (m || 0) && Math.abs(z - cz) < hd + (m || 0));
+const VILLAGES = [[-1600, 300], [1700, 900], [-700, -1000]];   // farm, desert and lakeside villages
+const ZONES = [[0, 260, 170, 170], [360, 80, 65, 190], [-335, 120, 90, 100], [-610, 225, 74, 52], ...VILLAGES.map(([x, z]) => [x, z, 55, 35])];
+G.VILLAGES = VILLAGES; G.inZone = (x, z, m) => ZONES.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + (m || 0) && Math.abs(z - cz) < hd + (m || 0));
 /* road network: terrain is graded flat under every road, so none climbs a mountain */
 const HW = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2; HW.push([Math.cos(a) * 480, 150 + Math.sin(a) * 480]); }
 const ROADS = [
