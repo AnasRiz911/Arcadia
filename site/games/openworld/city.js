@@ -719,7 +719,7 @@
     prompt = $('prompt'); wbtn = $('bGun');
     const tap = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
     tap('bGun', cycle); tap('bUse', use);
-    addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyE') use(); if (e.code === 'KeyR') reload(); if (e.code === 'KeyL') G.city.toggle('lightsOn'); if (e.code === 'KeyO') G.city.toggle('doorsOpen'); if (e.code === 'KeyG' || e.code === 'KeyR') cycle(); });
+    addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyE') use(); if (e.code === 'KeyR') reload(); if (e.code === 'KeyL') G.city.toggle('lightsOn'); if (e.code === 'KeyO') G.city.toggle('doorsOpen'); if (e.code === 'KeyG') cycle(); });
     for (const id of ['va', 'vb', 'vc']) { const b = $(id), set = on => e => { e.preventDefault(); const k = b.dataset.k; if (k === 'f') A.IN.atk = A.IN.hold = on; else A.IN[k] = on; }; b.addEventListener('pointerdown', set(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, set(false)); }
   }
   G.city = {

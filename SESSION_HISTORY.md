@@ -9,3 +9,4 @@
 | 2027-01-01 04:32 | acct-0101-0432-k7q2 | Phase 0 | STARTED | base 5a4e52c | Audit repo vs Phases 5-8/8-20; create ARCADIA_PROGRESS.md; managers.js. Next: audit task 1 |
 | 2027-01-01 04:35 | acct-0101-0432-k7q2 | Phase 0 | GATE-PASSED | see git log | managers.js + routing; node --check OK; headless run no errors, 0 units in buildings; BLOCKED: local APK build (CI), real phone. Next OPEN: Phase 1 task 1 (touch buttons, hud.js) |
 | 2027-01-01 04:39 | acct-0101-0439-m3x8 | Phase 1 | STARTED | base ee16c59 | Phase 1 task 1: touch buttons in hud.js |
+| 2027-01-01 04:43 | acct-0101-0439-m3x8 | Phase 1 | CHECKPOINT | icons.js controls.js openworld.html city.js | Tasks 2,3 done (glyph lib, key/pad rebinding panel, conflicts, Esc cancel, reset, persist); headless verified. Next: task 1 touch buttons (hud.js, game.js stick, floating joystick, layouts), then 4 gamepad, 5 small-screen, 6 back/exit |
