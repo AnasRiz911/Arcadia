@@ -95,6 +95,17 @@
     return [C[0] - ix * R * v * v + ox * R * u * u, C[1] - iz * R * v * v + oz * R * u * u, Math.atan2(ix * v + ox * u, iz * v + oz * u), slow];
   };
 
+  /* Plane: thrust against drag, lift that grows with speed, and a stall. Positive pitch is nose down.
+     Updates v.pitch and returns [airspeed, vertical speed]. */
+  F.fly = function (v, fwd, stick, high, dt) {
+    const air = high > 1, ground = air ? 0 : v.thr === 0 ? 7 : 1;   // rolling friction, brakes when idle
+    fwd = Math.max(0, fwd + (v.thr * 12 - 0.0019 * fwd * fwd - ground + (air ? Math.sin(v.pitch) * 12 : 0)) * dt);
+    const lift = Math.min(1, (fwd / 32) ** 2), stall = air && fwd < 28;
+    const want = stall ? 0.35 : fwd > 32 ? -stick * 0.45 : 0;
+    v.pitch += (want - v.pitch) * (1 - Math.exp(-2 * dt));
+    return [fwd, -Math.sin(v.pitch) * fwd * lift - (1 - lift) * 28, stall];
+  };
+
   /* Advances the player; P.pos is left at the interpolated position for drawing. */
   F.move = function (P, dt, limit, onLand) {
     if (!world) init();

@@ -434,12 +434,11 @@
     } else if (t === 'plane') {
       // throttle stays where you leave it; below stall speed the plane sinks
       v.thr = clamp(v.thr + (((K('KeyW') || IN.a) ? 1 : 0) - ((K('KeyS') || IN.b) ? 1 : 0)) * dt * 0.6, 0, 1);
-      fwd = damp(fwd, v.thr * 80 - v.pitch * -20, 0.45, dt); lat = 0;
       const stick = document.body.classList.contains('touch') ? -IN.ly : (K('Space') ? 1 : 0) - (K('ShiftLeft') ? 1 : 0);
-      const flying = fwd > 30; v.pitch = damp(v.pitch, flying ? -stick * 0.45 : 0, 2, dt);
+      const [speed, climb, stall] = G.phys.fly(v, fwd, stick, high, dt); fwd = speed; lat = 0;
+      if (stall && !v.stalled) A.msg('Stall! Add throttle', 1.5); v.stalled = stall;
       v.face -= v.steer * dt * (high > 1 ? 1 : clamp(fwd / 20, 0, 0.6));
-      v.pos.y = clamp(v.pos.y + (flying ? -Math.sin(v.pitch) * fwd : -(30 - fwd) * 0.6) * dt, gy, 360);
-      if (high < 0.5 && v.thr === 0) fwd = damp(fwd, 0, 1, dt);
+      v.pos.y = clamp(v.pos.y + climb * dt, gy, 360);
       roll = high > 1 ? v.steer * 0.7 : 0;
     } else {
       const fwd0 = fwd, lat0 = lat, tank = t === 'tank', hand = !tank && (K('Space') || IN.c), slope = (terrainH(v.pos.x + fx * 2, v.pos.z + fz * 2) - terrainH(v.pos.x - fx * 2, v.pos.z - fz * 2)) / 4;
