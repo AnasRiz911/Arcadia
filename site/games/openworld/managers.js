@@ -104,15 +104,16 @@
   /* ---------- 6. transport: trains, airport, boats, aircraft hooks ---------- */
   M.transport = {
     module: 'districts.js',
-    init() { return !!G.districts && !!G.rail; },
+    init() { return !!G.districts && !!G.rail && !!G.marine; },
     update(dt, c) {
       if (!G.districts) return;
       if (!this.railBuilt && G.districts.built) this.railBuilt = G.rail.build(G.scene);
-      timed('rig+dist', () => { G.districts.update(dt, c.cam); G.rail.update(dt, c.cam); });
+      if (!this.marineBuilt && G.districts.built) this.marineBuilt = G.marine.build(G.scene);
+      timed('rig+dist', () => { G.districts.update(dt, c.cam); G.rail.update(dt, c.cam); G.marine.update(dt, c.cam); });
     },
     dispose() { return false; },
     ready: () => !!(G.districts && G.districts.built),
-    getState() { return { districtsBuilt: this.ready(), rail: G.rail ? G.rail.getState() : null }; },
+    getState() { return { districtsBuilt: this.ready(), rail: G.rail ? G.rail.getState() : null, marine: G.marine ? G.marine.getState() : null }; },
   };
 
   /* ---------- 7. buildings: solid boxes, posts, placement checks ---------- */

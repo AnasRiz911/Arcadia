@@ -333,7 +333,7 @@
     const t0 = performance.now(), raw = now - last || 16.7, dt = Math.max(0, Math.min(0.05, raw / 1000)); last = now; if (paused || G.mapOpen) return;
     G.shadowStep = gov.shadowTick++ % gov.shadowSkip === 0;
     const PR = G.prof; let _t = PR.s();
-    if (!(G.rail && G.rail.ride()) && !G.city.drive(dt)) updPlayer(dt); G.city.held(); PR.e('player', _t); _t = PR.s();
+    if (!(G.rail && G.rail.ride()) && !(G.marine && G.marine.ride(dt)) && !G.city.drive(dt)) updPlayer(dt); G.city.held(); PR.e('player', _t); _t = PR.s();
     G.manager.update(dt, { P, cam: G.camera, between: d => { for (const e of [...ents]) updEnemy(e, d); updOrbs(d); updShards(d); updParts(d); }, beforeStreaming: () => { spawnT -= dt; if (spawnT <= 0) { spawnT = 1.6 - 0.5 * G.night; cull(); } } });
     _t = PR.s();
     if (slash.userData.t > 0) { slash.userData.t -= dt; slash.material.opacity = Math.max(0, slash.userData.t / 0.22) * 0.8; slash.position.set(P.pos.x, P.pos.y + 1.1, P.pos.z); }
