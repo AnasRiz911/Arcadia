@@ -179,6 +179,10 @@
         }
       };
       for (let s = 1; s < road.length; s++) paintLine(road[s - 1], road[s], 0.5, 0xf2c94c);
+      if (G.HIGHWAYS.indexOf(road) >= 5) for (let s = 1; s < road.length; s++) {   // green cycle lanes on the outer highways
+        const [ax, az] = road[s - 1], [bx, bz] = road[s], L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L * 9.9, nz = (bx - ax) / L * 9.9;
+        for (const o of [-1, 1]) paintLine([ax + nx * o, az + nz * o], [bx + nx * o, bz + nz * o], 1.1, 0x2f8f5b);
+      }
       for (let s = 1; s < road.length; s++) {
         const [ax, az] = road[s - 1], [bx, bz] = road[s], L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L, nz = (bx - ax) / L;
         for (const o of [-9.2, -4.8, 4.8, 9.2]) { paintLine([ax + nx * o, az + nz * o], [bx + nx * o, bz + nz * o], 0.25, 0xffffff); }
@@ -241,6 +245,22 @@
       g.fillStyle = '#14304f'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#fff'; g.font = 'bold 56px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TOLL · ' + TOLL.fee + ' COINS', 256, 50);
       const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) });
       for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.5), m); b.position.set(x + ux * s * 3.1, y + 7.3, z + uz * s * 3.1); b.rotation.y = s > 0 ? yaw : yaw + Math.PI; S.add(b); }
+    }
+    {   // cut-and-cover tunnel over the 60 m outer-highway stretch with the highest ground on both sides
+      let best = null;
+      for (const road of G.HIGHWAYS.slice(5)) for (let s = 1; s < road.length; s++) {
+        const [ax, az] = road[s - 1], [bx, bz] = road[s], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+        for (let t = 50; t < L - 50; t += 20) {
+          const x = ax + ux * t, z = az + uz * t; let low = 1e9;
+          for (const d of [-25, 0, 25]) for (const o of [-40, 40]) low = Math.min(low, terrainH(x + ux * d - uz * o, z + uz * d + ux * o) - terrainH(x, z));
+          if (!best || low > best.low) best = { x, z, ux, uz, low };
+        }
+      }
+      const { x, z, ux, uz } = best, y = ground(x, z), yaw = Math.atan2(ux, uz);
+      const part = (w, h, d, c, o, up) => { B(S, w, h, d, c, x - uz * o, y + up, z + ux * o).rotation.y = yaw; };
+      for (const o of [-12, 12]) { part(1.4, 7, 60, 0x8d9096, o, 3.5); for (let t = -30; t <= 30; t += 1.5) posts.push([x - uz * o + ux * t, z + ux * o + uz * t, 0.75]); }
+      part(25.4, 1, 60, 0x8d9096, 0, 7.5); part(27, 2.5, 58, 0x4f7a3a, 0, 9.2);
+      G.TUNNEL = { x, z, ux, uz, rise: best.low };
     }
     for (const [vx, vz] of G.VILLAGES) {   // zebra crossing, bus stop and parking bays
       const y = ground(vx, vz);
