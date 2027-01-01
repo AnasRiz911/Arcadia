@@ -167,10 +167,21 @@
     // highways: four lanes, edge lines, median and guard rails
     const rail = [];
     for (const road of G.HIGHWAYS) {
-      ribbon(road, 20, 0x282b30, 0.24); ribbon(road, 0.5, 0xf2c94c, 0.33);
+      ribbon(road, 20, 0x282b30, 0.24);
+      // paint stops where another highway's carriageway begins, so lines never cross at junctions
+      const inOther = (x, z) => G.HIGHWAYS.some(r => r !== road && r.some(([cx, cz], i) => { if (!i) return false; const [px, pz] = r[i - 1], dx = cx - px, dz = cz - pz, t = Math.max(0, Math.min(1, ((x - px) * dx + (z - pz) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - px - dx * t, z - pz - dz * t) < 10.2; }));
+      const paintLine = (a, b, w, color) => {
+        const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2)); let from = null, last = null;
+        for (let i = 0; i <= n; i++) {
+          const p = [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n], hidden = inOther(p[0], p[1]);
+          if (!hidden) { from = from || p; last = p; }
+          if ((hidden || i === n) && from) { if (from !== last) ribbon([from, last], w, color, 0.33); from = null; }
+        }
+      };
+      for (let s = 1; s < road.length; s++) paintLine(road[s - 1], road[s], 0.5, 0xf2c94c);
       for (let s = 1; s < road.length; s++) {
         const [ax, az] = road[s - 1], [bx, bz] = road[s], L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L, nz = (bx - ax) / L;
-        for (const o of [-9.2, -4.8, 4.8, 9.2]) { const p = [[ax + nx * o, az + nz * o], [bx + nx * o, bz + nz * o]]; ribbon(p, 0.25, 0xffffff, 0.33); }
+        for (const o of [-9.2, -4.8, 4.8, 9.2]) { paintLine([ax + nx * o, az + nz * o], [bx + nx * o, bz + nz * o], 0.25, 0xffffff); }
         for (let t = 6; t < L; t += 6) for (const o of [-10.8, 10.8]) { const x = ax + (bx - ax) * t / L + nx * o, z = az + (bz - az) * t / L + nz * o; if (G.roadD(x, z) > 0.3) rail.push([x, z, 0.3, 0.9, 0.3, 0.6]); }
       }
     }
