@@ -19,3 +19,4 @@
 | 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | HANDOFF | | Done: tasks 2,3,4 (gamepad: saved bindings, pad rebinding, radial deadzone, analogue triggers, aim damping, rumble, toast), most of task 1. Next: task 1 leftover (handbrake/horn/lights/exit glyphs on vehicle controls, check layouts at 640x360), then 5 small-screen, 6 back/exit |
 | 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | STARTED | | task 1 leftover, then 5, 6 |
 | 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | HANDOFF | | Done: tasks 2,3,4,6(code), task 1 buttons; HUD overlap audit clean at 360x640, 640x360, 915x412, 1024x768 (foot+drive). Next: check pause menu, Controls panel and map cards for clipping at those sizes; verify steering-wheel option; then run Phase 1 gate, bump version, CHANGELOG |
+| 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | STARTED | | menu clipping, steering wheel, gate |
