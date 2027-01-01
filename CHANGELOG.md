@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.31.0
+- Android: Back now opens and closes the Wilds pause menu instead of quitting; exit with "Exit to games" in that menu. The button over the HUD is gone.
+
 ## 0.30.0
 - Planes and helicopters take damage on hard landings, and sink if they come down in deep water.
 

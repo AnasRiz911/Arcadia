@@ -61,7 +61,10 @@ class GameActivity : ComponentActivity() {
             settings.domStorageEnabled = true
             settings.useWideViewPort = true
             webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = !r.url.toString().startsWith("file:///android_asset/")
+                override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+                    if (r.url.scheme == "arcadia") finish()   // "Exit to games" in a game's own menu
+                    return !r.url.toString().startsWith("file:///android_asset/")
+                }
             }
             loadUrl("file:///android_asset/games/$id.html?accent=$accent&sound=${if (Prefs.sound) 1 else 0}&haptic=${if (Prefs.haptic) 1 else 0}")
         }
@@ -72,14 +75,17 @@ class GameActivity : ComponentActivity() {
             setImageResource(R.drawable.ic_back); setBackgroundResource(R.drawable.bg_round); contentDescription = "Back to games"
             setOnClickListener { finish() }
         }
-        root.addView(back, FrameLayout.LayoutParams((44 * d).toInt(), (44 * d).toInt(), Gravity.TOP or Gravity.START).apply { setMargins(((if (id == "openworld") 168 else 12) * d).toInt(), (12 * d).toInt(), 0, 0) })
+        if (id != "openworld") root.addView(back, FrameLayout.LayoutParams((44 * d).toInt(), (44 * d).toInt(), Gravity.TOP or Gravity.START).apply { setMargins((12 * d).toInt(), (12 * d).toInt(), 0, 0) })
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, i ->
             val b = i.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(b.left, b.top, b.right, b.bottom)
             WindowInsetsCompat.CONSUMED
         }
         setContentView(root)
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { finish() } })
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() {
+            // A game with a pause menu handles Back itself; otherwise leave the game.
+            w.evaluateJavascript("window.arcadiaBack ? window.arcadiaBack() : false") { if (it != "true") finish() }
+        } })
     }
 
     override fun onPause() { super.onPause(); web?.onPause() }

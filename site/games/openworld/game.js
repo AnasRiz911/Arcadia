@@ -310,6 +310,7 @@
   /* ---------- lifecycle ---------- */
   function resize() { const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, G.Q.pr) * scale; G.renderer.setPixelRatio(pr); G.renderer.setSize(w, h, false); if (G.composer) G.composer.setSize(w, h); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); }
   function setPaused(p) { paused = p; $('menu').classList.toggle('on', p); if (p && document.pointerLockElement) document.exitPointerLock(); if (!p) { last = performance.now(); $('play').textContent = 'Resume'; } else save(); }
+  window.arcadiaBack = () => { if (!running) return false; setPaused(!paused); return true; };
   function frame(now) {
     requestAnimationFrame(frame); if (!running) return;
     gov.tick++; if (gov.div > 1 && gov.tick % gov.div) return;          // even pacing at a fraction of the refresh rate
