@@ -3,7 +3,7 @@
 | Phase | Title | Depends On | Status | Session ID | Updated / Note |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Phase 0 | Repo Audit, Progress & 8-Manager Architecture | — | DONE | acct-0101-0432-k7q2 | 007e4d1 |
-| Phase 1 | Phase 8 Controls, Icons, Rebinding, Small-Screen Fit & Back/Exit | Phase 0 | HANDOFF | acct-0101-0456-w9d4 | Done: tasks 2,3,4 (gamepad: saved bindings, pad rebinding, radial deadzone, analogue triggers, aim damping, rumble, toast), most of task 1. Next: task 1 leftover (handbrake/horn/lights/exit glyphs on vehicle controls, check layouts at 640x360), then 5 small-screen, 6 back/exit |
+| Phase 1 | Phase 8 Controls, Icons, Rebinding, Small-Screen Fit & Back/Exit | Phase 0 | CLAIMED | acct-0101-0456-w9d4 | task 1 leftover, then 5, 6 |
 | Phase 2 | World Expansion, Biomes & Connected Roads | Phase 1 | OPEN | — | — |
 | Phase 3 | Railways, Marine Transport, Airport & Military Base | Phase 2 | OPEN | — | — |
 | Phase 4 | Vehicle Handling, Collisions, Traffic AI & Police (1–5) | Phase 3 | OPEN | — | — |

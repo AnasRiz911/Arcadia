@@ -17,3 +17,4 @@
 | 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | STARTED | | task 1 touch buttons |
 | 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | HANDOFF | | Done: glyph rings, press scale, haptics, cooldown+stamina rings, pedals, weapon/jump overlap. Left in task 1: handbrake/horn/lights/exit glyphs on vehicle controls, verify layouts at 640x360. Then 4 gamepad, 5 small-screen, 6 back/exit |
 | 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | HANDOFF | | Done: tasks 2,3,4 (gamepad: saved bindings, pad rebinding, radial deadzone, analogue triggers, aim damping, rumble, toast), most of task 1. Next: task 1 leftover (handbrake/horn/lights/exit glyphs on vehicle controls, check layouts at 640x360), then 5 small-screen, 6 back/exit |
+| 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | STARTED | | task 1 leftover, then 5, 6 |
