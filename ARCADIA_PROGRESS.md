@@ -104,10 +104,11 @@ Island radius 3000 m (was 950, about 10x area). Terrain streams in 96 m chunks; 
 | perf frame/memory | BLOCKED (needs real phone) | Headless Low, software GL, at start: 372 draw calls, 541k triangles, 111 MB JS heap. Not frame-rate evidence |
 | Android APK | Built by the Release workflow on push | Result in SESSION_HISTORY.md |
 
-## Phase 3 (in progress)
+## Phase 3
 | Task | Status | Evidence / limit |
 | :--- | :--- | :--- |
 | 1 Railways | Done in headless tests | rail.js. Barriers tested through G.rail.blocks, not by watching a car stop. Line not drawn on the map. Phone not tested |
-| 2 Water and marine | Not started | |
-| 3 Airport | Not started (earlier static airport only) | |
-| 4 Military base | Not started (earlier walls and buildings only) | |
+| 2 Water and marine | Done in headless tests | marine.js. Boats stay afloat; player boat stops at an obstacle (shore not isolated from docks) |
+| 3 Airport | Done in headless tests | airport.js. Accelerated run: taxi in, park, taxi out |
+| 4 Military base | Done in headless tests | military.js. Fence blocks on foot; gates shut at level 1, open at level 5. Vehicle impact untested |
+| Gate | Passed headless | Crossings report blocking (a stopping car was not watched). Real phone: BLOCKED, no device |

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.43.0
+- Railway with stations and level crossings, harbour and boats, a working airport, and a barricaded military base with clearance gates.
+
 ## 0.42.0
 - A much larger world: desert, farmland, plateau, lakes, river, dam and three villages, linked by highways with a bridge, a tunnel, a toll plaza and cycle lanes.
 - Flyover interchange south of the dam that you can drive over and under.
