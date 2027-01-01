@@ -24,3 +24,4 @@
 | 2027-01-01 | acct-0101-0521-r3k8 | Phase 2 | STARTED | | task 3 road exclusion zones first, then tasks 1-2 |
 | 2027-01-01 | acct-0101-0521-r3k8 | Phase 2 | HANDOFF | | Done: task 3 plant exclusion (G.pave/G.paved). Next: task 3 rail-track exclusion and buildings check, then task 1 (enlarge WR in core.js, biomes in terrainRaw, chunk streaming), task 2 roads/bridges/tunnels |
 | 2027-01-01 | acct-0101-0521-r3k8 | Phase 2 | STARTED | | rail exclusion, then task 1 world size |
+| 2027-01-01 05:27 | acct-0101-0527-p4x1 | Phase 2 | TAKEOVER | base 9cf4383 | Previous session acct-0101-0521-r3k8 stopped (user report). Inspected HEAD: last code commit 13ffdc6 (plant exclusion on paved strips). Resuming at task 3 rail-track exclusion, then task 1 (world size, biomes, chunk streaming), task 2 roads |
