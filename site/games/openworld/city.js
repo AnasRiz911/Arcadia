@@ -426,11 +426,11 @@
     const high = v.pos.y - gy, y0 = v.pos.y;
     if (t === 'heli') {
       // thrust follows the nose, momentum carries on
-      fwd = damp(fwd, IN.my * 34, 0.8, dt); lat = damp(lat, 0, 1.2, dt); v.face -= v.steer * 1.7 * dt;
+      fwd = G.phys.tilt(v, fwd, IN.my, v.steer, high, dt); lat = damp(lat, 0, 1.2, dt); v.face -= v.steer * 1.7 * dt;
       v.rotor = high > 1 ? 1 : Math.min(1, (v.rotor || 0) + dt / 3);   // no lift until the blades are up to speed
       v.thr = damp(v.thr, ((K('Space') || IN.a) && v.rotor >= 1 ? 14 : 0) - (K('ShiftLeft') || IN.b ? 12 : 0), 3, dt); v.pos.y = clamp(v.pos.y + v.thr * dt, gy, 340);
       if (high < 0.5 && v.thr <= 0) { fwd *= 0.9; lat *= 0.9; }
-      v.pitch = fwd * 0.008; roll = v.steer * 0.25;
+      roll = v.bank;
     } else if (t === 'plane') {
       // throttle stays where you leave it; below stall speed the plane sinks
       v.thr = clamp(v.thr + (((K('KeyW') || IN.a) ? 1 : 0) - ((K('KeyS') || IN.b) ? 1 : 0)) * dt * 0.6, 0, 1);
@@ -468,7 +468,7 @@
       } else v.sunk = 0;
       v.face -= yaw * dt;
       if (hand && Math.abs(fwd) > 10) A.burst(new V3(v.pos.x - fx * 2, gy + 0.2, v.pos.z - fz * 2), 2, 0.5, 0.5, 0.5, 2);
-      if (wet) { v.pos.y = Math.max(bed + 0.2, 0.2 - v.sunk * 0.4); v.vy = 0; } else G.phys.settle(v, w.y, dt, damage);
+      if (wet) { v.pos.y = G.phys.float(v.sunk, bed); v.vy = 0; } else G.phys.settle(v, w.y, dt, damage);
       const k = Math.min(1, dt * (off ? 1.5 : 12)); v.pitch += ((off ? v.pitch : w.pitch) - v.pitch) * k; roll = v.roadRoll = (v.roadRoll || 0) + ((off ? 0 : w.roll) - (v.roadRoll || 0)) * k;
     }
     // keep momentum in world space (the old heading), so a turning car can slide
@@ -476,7 +476,7 @@
       const bed = terrainH(v.pos.x, v.pos.z), down = (y0 - v.pos.y) / Math.max(dt, 0.001), landed = y0 > gy + 0.02 && v.pos.y <= gy + 0.001;
       if (v.sunk || (bed < -1.2 && v.pos.y < 0.7)) {   // ditched: the aircraft is lost and sinks
         if (!v.sunk) { A.msg('Ditched! Get out!', 2.5); A.burst(new V3(v.pos.x, 0.3, v.pos.z), 30, 0.6, 0.75, 0.9, 7); v.sunk = 0; }
-        v.sunk += dt; const drag = Math.exp(-2 * dt); fwd *= drag; lat *= drag; v.thr = 0; v.pos.y = Math.max(bed + 0.2, 0.2 - v.sunk * 0.4);
+        v.sunk += dt; const drag = Math.exp(-2 * dt); fwd *= drag; lat *= drag; v.thr = 0; v.pos.y = G.phys.float(v.sunk, bed);
       }
       const speed = Math.max(down, v.down || 0); v.down = landed ? 0 : down;   // the last frame is cut short by the ground
       if (landed && speed > 7) { damage((speed - 7) * 12); A.shake(0.4); A.beep(90, 0.15); if (veh !== v) return true; }

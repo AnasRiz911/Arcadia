@@ -122,6 +122,17 @@
     v.pos.x += Math.sin(v.face) * v.cs * dt; v.pos.z += Math.cos(v.face) * v.cs * dt;
   };
 
+  /* Height of a ditched vehicle t seconds after hitting water: floats and bobs for 3 s, then floods and sinks. */
+  F.float = (t, bed) => Math.max(bed + 0.2, t < 3 ? 0.05 - t * 0.12 + Math.sin(t * 4) * 0.12 * (1 - t / 3) : -0.31 - (t - 3) * 0.45);
+
+  /* Helicopter: tilting the rotor disc is what moves it. Positive pitch is nose down. */
+  F.tilt = function (v, fwd, stick, turn, high, dt) {
+    const k = 1 - Math.exp(-3 * dt), air = high > 0.5;
+    v.pitch += ((air ? stick * 0.35 : 0) - v.pitch) * k;
+    v.bank = (v.bank || 0) + ((air ? turn * (0.15 + Math.min(1, Math.abs(fwd) / 25) * 0.3) : 0) - (v.bank || 0)) * k;
+    return fwd + (Math.sin(v.pitch) * 40 - fwd * 0.4) * dt;
+  };
+
   /* Advances the player; P.pos is left at the interpolated position for drawing. */
   F.move = function (P, dt, limit, onLand) {
     if (!world) init();

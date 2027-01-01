@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.0
+- Helicopters now move by tilting: they pitch into acceleration and bank into turns.
+- Ditched cars and aircraft float and bob for about three seconds before sinking.
+
 ## 0.34.0
 - Police cars now chase you, close in from different sides, ram your vehicle and search where you were last seen.
 
