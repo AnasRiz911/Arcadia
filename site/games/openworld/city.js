@@ -451,10 +451,10 @@
       if (tank) { lat = damp(lat, 0, 20, dt); yaw = v.steer * 1.1; }
       else {
         /* tyres: steering lock shrinks with speed, cornering is limited by grip, and grip fades once the car slides */
-        const sp = Math.abs(fwd), slip = Math.abs(lat), sat = clamp((slip - 4) / 9, 0, 1);
-        lat = damp(lat, 0, (hand ? 1.8 : 12) * (1 - 0.65 * sat), dt);
+        const wet = 1 - 0.3 * ((G.cinema && G.cinema.wet) || 0), sp = Math.abs(fwd), slip = Math.abs(lat), sat = clamp((slip - 4) / 9, 0, 1);
+        lat = damp(lat, 0, (hand ? 1.8 : 12) * (1 - 0.65 * sat) * wet, dt);
         const want = fwd * Math.tan(v.steer * 0.52 / (1 + sp * sp / 500)) / 2.8 * (hand ? 1.5 : 1);
-        const cap = 30 * (1 - 0.35 * sat) * (hand ? 1.8 : 1) / Math.max(sp, 5);
+        const cap = 30 * wet * (1 - 0.35 * sat) * (hand ? 1.8 : 1) / Math.max(sp, 5);
         yaw = clamp(want, -cap, cap);
         fwd -= Math.sign(fwd) * Math.min(slip, 12) * 0.25 * dt;
         if (sat > 0.25 && sp > 8 && !hand) A.burst(new V3(v.pos.x - fx * 2, gy + 0.2, v.pos.z - fz * 2), 2, 0.6, 0.6, 0.6, 2.5);
@@ -739,6 +739,8 @@
     },
     update, drive, use, cycle,
     toggle(k) { const v = veh || nearVehicle(); if (!v || !v.car) return; v[k] = !v[k]; if (k === 'doorsOpen' && Math.abs(v.sp) >= 4) A.msg('Stop to open the doors', 1.5); beep(k === 'lightsOn' ? 700 : 240, 0.08); },
+    ride: () => veh && { type: veh.type, sp: veh.sp || 0 },
+    chased: () => wanted > 0 && cars.some(v => v.chasing && near(v.pos, A.P.pos, 90)),
     fire() { if (!weapon) return false; shoot(); return true; },
     aiming: () => weapon > 0 && !veh,
     reload,

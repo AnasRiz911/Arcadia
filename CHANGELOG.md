@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.0
+- Engine, rotor, police siren and rain sounds.
+- Wet roads reduce tyre grip while it rains.
+
 ## 0.38.0
 - Delivery and taxi jobs with time limits and coin pay, started from the map, plus a paid heal.
 
