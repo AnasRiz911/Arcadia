@@ -416,7 +416,7 @@
   function drive(dt) {
     if (!veh) return false;
     const v = veh, IN = A.IN, P = A.P, K = A.key, t = v.type, air = t === 'heli' || t === 'plane';
-    const gas = clamp(IN.my + (IN.a ? 1 : 0) - (IN.b && !air ? 1 : 0), -1, 1), turn = clamp(IN.mx, -1, 1);
+    const gas = clamp(IN.my + Number(IN.a || 0) - (air ? 0 : Number(IN.b || 0)), -1, 1), turn = clamp(IN.mx, -1, 1);
     const up = K('Space') || IN.a, down = K('ShiftLeft') || IN.b;
     IN.jump = IN.dodge = false;
     v.steer = damp(v.steer, turn, turn ? 4.5 : 10, dt);
