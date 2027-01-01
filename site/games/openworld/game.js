@@ -264,9 +264,19 @@
     // touch: left joystick, right-side look, buttons
     const stick = $('stick'), knob = $('knob'); let sid = null, sx = 0, sy = 0, lid = null, lx = 0, ly = 0;
     stick.addEventListener('touchstart', e => { const t = e.changedTouches[0]; sid = t.identifier; const r = stick.getBoundingClientRect(); sx = r.left + r.width / 2; sy = r.top + r.height / 2; e.preventDefault(); }, { passive: false });
-    const mv = e => { for (const t of e.changedTouches) { if (t.identifier === sid) { let dx = (t.clientX - sx) / 48, dy = (t.clientY - sy) / 48; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } IN.lx = dx; IN.ly = -dy; knob.style.transform = `translate(${dx * 38}px,${dy * 38}px)`; IN.tsprint = l > 1.15; upd(); }
+    const mv = e => { for (const t of e.changedTouches) { if (t.identifier === sid) { let dx = (t.clientX - sx) / 48, dy = (t.clientY - sy) / 48; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } IN.lx = dx; IN.ly = -dy; knob.style.transform = `translate(${dx * 38}px,${dy * 38}px)`; const run = l >= 0.85; if (run && !IN.tsprint && G.controls && G.controls.touch.haptics && navigator.vibrate) navigator.vibrate(8); IN.tsprint = run; stick.classList.toggle('sprint', run); stick.classList.add('held'); stick.style.setProperty('--a', Math.atan2(dx, -dy) + 'rad'); upd(); }
       if (t.identifier === lid) { cam.yaw -= (t.clientX - lx) * 0.0058; cam.pitch = clamp(cam.pitch + (t.clientY - ly) * 0.0045, -0.15, 1.15); lx = t.clientX; ly = t.clientY; } } };
-    const en = e => { for (const t of e.changedTouches) { if (t.identifier === sid) { sid = null; IN.lx = IN.ly = 0; IN.tsprint = false; knob.style.transform = ''; upd(); } if (t.identifier === lid) lid = null; } };
+    // floating origin: a thumb landing on the lower part of the joystick's side moves the joystick there
+    addEventListener('touchstart', e => {
+      const t = e.changedTouches[0], home = stick.getBoundingClientRect();
+      if (sid !== null || paused || !home.width || (e.target !== cv && e.target !== $('look'))) return;
+      const leftSide = home.left + home.width / 2 < innerWidth / 2;
+      if (t.clientY < innerHeight * 0.4 || (leftSide ? t.clientX > innerWidth * 0.42 : t.clientX < innerWidth * 0.58)) return;
+      sid = t.identifier; sx = t.clientX; sy = t.clientY;
+      Object.assign(stick.style, { left: sx - home.width / 2 + 'px', top: sy - home.height / 2 + 'px', right: 'auto', bottom: 'auto' });
+      stick.classList.add('held'); e.preventDefault(); e.stopPropagation();
+    }, { capture: true, passive: false });
+    const en = e => { for (const t of e.changedTouches) { if (t.identifier === sid) { sid = null; IN.lx = IN.ly = 0; IN.tsprint = false; knob.style.transform = ''; stick.classList.remove('held', 'sprint'); stick.style.left = stick.style.top = stick.style.right = stick.style.bottom = ''; upd(); } if (t.identifier === lid) lid = null; } };
     addEventListener('touchmove', mv, { passive: true }); addEventListener('touchend', en); addEventListener('touchcancel', en);
     $('look').addEventListener('touchstart', e => { const t = e.changedTouches[0]; lid = t.identifier; lx = t.clientX; ly = t.clientY; e.preventDefault(); }, { passive: false });
     const btn = (id, f) => $(id).addEventListener('touchstart', e => { e.preventDefault(); f(); }, { passive: false });
