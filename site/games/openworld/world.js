@@ -173,7 +173,7 @@
 
   function buildTerrain(cx, cz) {
     const S = G.CHUNK, seg = G.Q.seg, step = S / seg, ox = cx * S, oz = cz * S, W = seg + 3, hs = new Float32Array(W * W);
-    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) hs[j * W + i] = terrainH(ox + (i - 1) * step, oz + (j - 1) * step);
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) hs[j * W + i] = G.naturalH(ox + (i - 1) * step, oz + (j - 1) * step);
     const vN = (seg + 1) * (seg + 1), pos = new Float32Array(vN * 3), nor = new Float32Array(vN * 3), cl = new Float32Array(vN * 3), o = new C();
     for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) {
       const k = j * (seg + 1) + i, h = hs[(j + 1) * W + i + 1];

@@ -195,6 +195,13 @@
     // military base
     for (const [x, z, w, d] of [[-324, 30, 172, 1], [-320, 210, 180, 1], [-410, 120, 1, 180]]) { B(S, w, 2.4, d, 0x6b6f55, x, ground(x, z) + 1.2, z); boxes.push({ x, z, w: w / 2, d: d / 2, top: ground(x, z) + 2.4 }); }
     for (const z of [60, 100, 140]) building(-385, z, 22, 7, 26, 0x7a8256);
+    {   // river bridge deck, guard rails and piers
+      const b = G.BRIDGE, L = b.z1 - b.z0, z = (b.z0 + b.z1) / 2;
+      B(S, b.half * 2, 0.8, L, 0x282b30, b.x, b.y - 0.15, z); B(S, 0.5, 0.05, L, 0xf2c94c, b.x, b.y + 0.28, z);
+      for (const s of [-1, 1]) { const x = b.x + s * (b.half - 0.25); B(S, 0.5, 1.1, L, 0xb0bac4, x, b.y + 0.8, z); boxes.push({ x, z, w: 0.25, d: L / 2, top: b.y + 1.35 }); }
+      for (const o of [-45, 0, 45]) B(S, 3, 13, 4, 0x8a8f96, b.x, b.y - 7, z + o);
+      G.pave([[b.x, b.z0], [b.x, b.z1]], b.half * 2);
+    }
     for (const [vx, vz] of G.VILLAGES) {   // one street with four houses on each side
       B(S, 104, 0.1, 7, 0x3a3d42, vx, ground(vx, vz) + 0.06, vz); G.pave([[vx - 52, vz], [vx + 52, vz]], 7);
       for (let i = 0; i < 4; i++) for (const side of [-1, 1]) building(vx - 36 + i * 24, vz + side * 15, 10 + (i & 1) * 2, 5 + ((i + side + 1) % 3), 9, [0xe8d8b8, 0xc9785a, 0xd9e0e4, 0xb7a27a][(i + (side > 0 ? 2 : 0)) % 4]);
@@ -758,7 +765,7 @@
     respawn() { A.P.pos.set(HOSP.x, ground(HOSP.x, HOSP.z + 10), HOSP.z + 10); A.msg('Patched up at City Hospital', 2.4); },
     mini(ctx, s, W) {
       const at = p => [W / 2 + (p.x - A.P.pos.x) * s, W / 2 + (p.z - A.P.pos.z) * s];
-      ctx.strokeStyle = '#e8b931'; ctx.lineWidth = 6; for (const r of G.HIGHWAYS) { ctx.beginPath(); r.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](...at({ x, z }))); ctx.stroke(); }
+      ctx.strokeStyle = '#e8b931'; ctx.lineWidth = 6; for (const r of [...G.HIGHWAYS, [[G.BRIDGE.x, G.BRIDGE.z0], [G.BRIDGE.x, G.BRIDGE.z1]]]) { ctx.beginPath(); r.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](...at({ x, z }))); ctx.stroke(); }
       ctx.strokeStyle = '#222'; ctx.lineWidth = 3;
       for (const r of ROADS) { ctx.beginPath(); r.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](...at({ x, z }))); ctx.stroke(); }
       for (const u of units) if (u.kind !== 'ped' && !u.dead) { ctx.fillStyle = '#48f'; ctx.fillRect(...at(u.pos), 5, 5); }

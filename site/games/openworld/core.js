@@ -50,7 +50,8 @@ const HIGHWAYS = [HW, [[0, 420], [0, 630]], [[240, -90], [300, -142], [380.8, -1
   [[0, -330], [100, -650], [200, -950], [200, -1620]],
   [[-580, -1000], [-710, -1100]],                                                // west lake shore
   [[100, -650], [500, -850], [800, -1000]],                                      // reservoir shore
-  [[800, -1000], [1100, -750], [1470, -860], [1470, -1030]]];                    // south end of the dam   // north road; the last leg ramps up the plateau
+  [[800, -1000], [1100, -750], [1470, -860], [1470, -1030]],
+  [[1470, -860], [2000, -1050], [2000, -1200]], [[2000, -1365], [2000, -1480]]];  // both approaches to the river bridge                    // south end of the dam   // north road; the last leg ramps up the plateau
 const STREETS = [...[-20, 30, 80].map(z => [[-105, z], [105, z]]), ...[-58, 58].map(x => [[x, -45], [x, 105]])];
 const SEGS = []; for (const [list, hw] of [[ROADS, 5], [HIGHWAYS, 10], [STREETS, 4.5]]) for (const r of list) for (let i = 1; i < r.length; i++) SEGS.push([...r[i - 1], ...r[i], hw]);
 const RB = [[0, 630], [380.8, -142.2], [-443.5, -33.7], [0, -330], [-58, 30], [58, 30]]; G.RB = RB;
@@ -120,7 +121,10 @@ function tileOf(ix, iz) {
   if (tiles.size > 12000) tiles.delete(tiles.keys().next().value);   // oldest first, keeps memory flat on long drives
   return t;
 }
-function terrainH(x, z) {
+/* river bridge: terrainH (what feet and wheels stand on) is the deck; naturalH (what the ground mesh shows) stays the river bed */
+const BRIDGE = { x: 2000, z0: -1365, z1: -1200, y: 7.5, half: 10 };
+function terrainH(x, z) { return Math.abs(x - BRIDGE.x) < BRIDGE.half && z > BRIDGE.z0 && z < BRIDGE.z1 ? BRIDGE.y : naturalH(x, z); }
+function naturalH(x, z) {
   TC.cached++;
   const gx = x / CELL, gz = z / CELL, fx = Math.floor(gx), fz = Math.floor(gz), u = gx - fx, v = gz - fz;
   const ix = Math.floor(fx / TILE), iz = Math.floor(fz / TILE), t = tileOf(ix, iz), W = TILE + 1;
@@ -143,5 +147,5 @@ function prefetchTiles(x0, z0, x1, z1, deadline) {
   return true;
 }
 G.prefetchTiles = prefetchTiles;
-G.dryAt = dryAt; G.farmAt = farmAt; G.terrainH = terrainH; G.terrainRaw = terrainRaw; G.slopeAt = slopeAt;
+G.dryAt = dryAt; G.farmAt = farmAt; G.BRIDGE = BRIDGE; G.naturalH = naturalH; G.terrainH = terrainH; G.terrainRaw = terrainRaw; G.slopeAt = slopeAt;
 if (typeof module !== 'undefined') module.exports = { terrainH, slopeAt, WORLD_R, fbm, noise2, forestAt, moistAt };
