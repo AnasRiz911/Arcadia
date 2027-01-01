@@ -87,3 +87,6 @@ Device steps: 1) Title screen, Back: leaves to the games list. 2) In game, Back:
 | 4 Gamepad polish | Done in code | mock pad; real rumble BLOCKED (needs controller) |
 | 5 Small screens | Done | HUD overlap and menu clipping checks at 360x640, 640x360, 915x412, 1024x768 |
 | 6 Back/Exit | BLOCKED (needs real phone) | layered Back checked headless; steps above |
+
+## Phase 2 world size (in progress)
+Island radius 3000 m (was 950, about 10x area). Terrain streams in 96 m chunks; Low graphics uses streaming radius 2 (25 chunks). Height cache capped at 12000 tiles. Phone FPS and memory: not measured.
