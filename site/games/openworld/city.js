@@ -233,6 +233,15 @@
         B(S, 0.25, 3.2, 0.25, 0x888c93, x, y + 1.6, z); posts.push([x, z, 0.3]);
       });
     }
+    {   // toll plaza on the farm highway: two lanes, booths at the verges and median
+      const { x, z, ux, uz } = TOLL, y = ground(x, z), yaw = Math.atan2(ux, uz);
+      for (const o of [-11.8, 0, 11.8]) { const bx = x - uz * o, bz = z + ux * o; B(S, 1.2, 2.8, 1.2, 0xe8b931, bx, y + 1.4, bz); B(S, 0.35, 3.4, 0.35, 0x555b66, bx, y + 4.4, bz); posts.push([bx, bz, 0.8]); }
+      B(S, 27, 0.5, 6, 0x2f6db5, x, y + 6.3, z).rotation.y = yaw;
+      const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
+      g.fillStyle = '#14304f'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#fff'; g.font = 'bold 56px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TOLL · ' + TOLL.fee + ' COINS', 256, 50);
+      const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) });
+      for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.5), m); b.position.set(x + ux * s * 3.1, y + 7.3, z + uz * s * 3.1); b.rotation.y = s > 0 ? yaw : yaw + Math.PI; S.add(b); }
+    }
     for (const [vx, vz] of G.VILLAGES) {   // zebra crossing, bus stop and parking bays
       const y = ground(vx, vz);
       for (let o = -2.8; o <= 2.8; o += 1.1) B(S, 4, 0.03, 0.55, 0xffffff, vx - 12, y + 0.13, vz + o);
@@ -687,7 +696,21 @@
       u.rig.locomote(sp, { aim: (u.kind === 'cop' || u.kind === 'soldier') && wanted > 0 && near(u.pos, A.P.pos, 40) });
     }
     u.ph += dt * sp * 2.2; u.legs[0].rotation.x = Math.sin(u.ph) * (sp ? 0.8 : 0); u.legs[1].rotation.x = -u.legs[0].rotation.x; u.punch = Math.max(0, (u.punch || 0) - dt); u.g.position.copy(u.pos); u.g.rotation.set(u.punch ? 0.25 : 0, u.face, 0, 'YXZ'); }
+  /* toll: charged each time a road vehicle driven by the player crosses the booth line */
+  const TOLL = { x: -910, z: 165, ux: -0.96, uz: 0.278, fee: 5 };
+  let tollSide = 0;
+  function toll(v) {
+    if (!v || v.type === 'heli' || v.type === 'plane') { tollSide = 0; return; }
+    const dx = v.pos.x - TOLL.x, dz = v.pos.z - TOLL.z;
+    if (Math.abs(dx) > 30 || Math.abs(dz) > 30 || Math.abs(dz * TOLL.ux - dx * TOLL.uz) > 12) { tollSide = 0; return; }
+    const side = Math.sign(dx * TOLL.ux + dz * TOLL.uz);
+    if (tollSide && side && side !== tollSide) {
+      if (A.P.gold >= TOLL.fee) { A.P.gold -= TOLL.fee; A.msg('Toll paid: ' + TOLL.fee + ' coins', 2); } else A.msg('Not enough coins: waved through the toll', 2);
+    }
+    if (side) tollSide = side;
+  }
   function update(dt) {
+    toll(veh);
     if (G.knock) G.knock.update(dt);
     if (reloadT > 0) { reloadT -= dt; if (reloadT <= 0) { const i = reloading, take = Math.min(GUNS[i].mag - ammo[i], reserve[i]); ammo[i] += take; reserve[i] -= take; if (wbtn) wbtn.textContent = gunLabel(); } }
     { const want = veh ? null : GUNS[weapon].model; if (G.heroRig && G.heroRig.setWeapon && equipped !== want) { equipped = want; G.heroRig.setWeapon(want); } }
@@ -790,7 +813,7 @@
       for (let i = 0; i < (G.qname === 'low' ? 24 : 70); i++) ped();
       for (const [x, z] of [[-325, 70], [-325, 165], [-365, 120], [-280, 120]]) person('soldier', x, z).post = true;
     },
-    update, drive, use, cycle,
+    update, drive, use, cycle, toll,
     toggle(k) { const v = veh || nearVehicle(); if (!v || !v.car) return; v[k] = !v[k]; if (k === 'doorsOpen' && Math.abs(v.sp) >= 4) A.msg('Stop to open the doors', 1.5); beep(k === 'lightsOn' ? 700 : 240, 0.08); },
     ride: () => veh && { type: veh.type, sp: veh.sp || 0 },
     chased: () => wanted > 0 && cars.some(v => v.chasing && near(v.pos, A.P.pos, 90)),
