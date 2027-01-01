@@ -130,7 +130,7 @@
     auditRoads() {
       const isle = b => (G.RB || []).some(([x, z]) => Math.abs(b.x - x) < 1 && Math.abs(b.z - z) < 1), bad = [];
       for (const b of this.boxes()) {
-        if (b.top < 3 || isle(b) || (b.w === 1.4 && b.d > 8)) continue;
+        if (b.deck || b.top < 3 || isle(b) || (b.w === 1.4 && b.d > 8)) continue;   // deck: flyover rails and piers are part of the structure
         let inside = 0; for (const [a, c] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) if (G.roadD(b.x + a * b.w, b.z + c * b.d) < -0.5) inside++;
         if (inside) bad.push({ x: Math.round(b.x), z: Math.round(b.z), w: b.w, d: b.d, inside });
       }

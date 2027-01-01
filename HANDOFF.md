@@ -9,3 +9,4 @@
 - Open: measure perf.js frame/memory on a real phone; document streaming radius (25 chunks of 96 m on Low) in ARCADIA_PROGRESS.md.
 - Headless test: serve site/ with python http.server, playwright chromium with swiftshader flags, load games/openworld.html, G.rig.load()+G.packs.load() then G.start('low',true).
 - Note: ring traffic in city.js drives an analytic circle of radius a.r around (0,150); keep the ring highway circular until traffic reads the polyline. hud.js forces #mini to 132x96 (Phase 10).
+- DONE (acct-0101-1430-h5k2): flyover interchange (G.FLYOVER in core.js). Next: Phase 2 gate, item by item.

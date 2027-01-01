@@ -53,9 +53,13 @@ const HIGHWAYS = [HW, [[0, 420], [0, 630]], [[240, -90], [300, -142], [380.8, -1
   [[100, -650], [500, -850], [800, -1000]],                                      // reservoir shore
   [[800, -1000], [1100, -750], [1470, -860], [1470, -1030]],
   [[1470, -860], [2000, -1050], [2000, -1200]], [[2000, -1365], [2000, -1480]]];  // both approaches to the river bridge                    // south end of the dam   // north road; the last leg ramps up the plateau
+/* flyover interchange south of the dam: leave the north-south highway, climb over it and rejoin it. The deck runs east-west. */
+const FLYOVER = { x0: 1380, x1: 1560, z: -945, y: 14, base: 7.5, ramp: 65, half: 5, links: [[[1470, -880], [1430, -885], [1380, -945]], [[1560, -945], [1530, -1005], [1470, -1015]]] };
+ROADS.push(...FLYOVER.links);
 const STREETS = [...[-20, 30, 80].map(z => [[-105, z], [105, z]]), ...[-58, 58].map(x => [[x, -45], [x, 105]])];
 const SEGS = []; for (const [list, hw] of [[ROADS, 5], [HIGHWAYS, 10], [STREETS, 4.5]]) for (const r of list) for (let i = 1; i < r.length; i++) SEGS.push([...r[i - 1], ...r[i], hw]);
 const RB = [[0, 630], [380.8, -142.2], [-443.5, -33.7], [0, -330], [-58, 30], [58, 30]]; G.RB = RB;
+SEGS.push([FLYOVER.x0, FLYOVER.z, FLYOVER.x1, FLYOVER.z, FLYOVER.half + 1]);   // level ground and no plants under the deck
 for (const [x, z] of RB) SEGS.push([x - 0.1, z, x + 0.1, z, Math.abs(x) === 58 ? 14 : 26]);
 /* distance from the nearest road edge */
 function roadD(x, z) { let m = 1e9; for (const [ax, az, bx, bz, w] of SEGS) { const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t) - w; if (d < m) m = d; } return m; }
@@ -126,7 +130,12 @@ function tileOf(ix, iz) {
 const BRIDGE = { x: 2000, z0: -1365, z1: -1200, y: 7.5, half: 10 };
 function terrainH(x, z) { return Math.abs(x - BRIDGE.x) < BRIDGE.half && z > BRIDGE.z0 && z < BRIDGE.z1 ? BRIDGE.y : naturalH(x, z); }
 /* height-aware ground: anyone well below the deck stands or swims on the river bed, not the bridge */
-G.groundAt = (x, z, y) => y < BRIDGE.y - 1.5 ? naturalH(x, z) : terrainH(x, z);
+const deckY = x => lerp(FLYOVER.base, FLYOVER.y, clamp(Math.min(x - FLYOVER.x0, FLYOVER.x1 - x) / FLYOVER.ramp, 0, 1));
+G.FLYOVER = FLYOVER; G.deckY = deckY;
+G.groundAt = (x, z, y) => {
+  if (x >= FLYOVER.x0 && x <= FLYOVER.x1 && Math.abs(z - FLYOVER.z) <= FLYOVER.half) { const d = deckY(x); if (y >= d - 1.5) return Math.max(d, terrainH(x, z)); }
+  return y < BRIDGE.y - 1.5 ? naturalH(x, z) : terrainH(x, z);
+};
 function naturalH(x, z) {
   TC.cached++;
   const gx = x / CELL, gz = z / CELL, fx = Math.floor(gx), fz = Math.floor(gz), u = gx - fx, v = gz - fz;

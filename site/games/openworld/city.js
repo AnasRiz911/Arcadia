@@ -229,6 +229,21 @@
       for (const o of [-45, 0, 45]) { B(S, 3, 13, 4, 0x8a8f96, b.x, b.y - 7, z + o); boxes.push({ x: b.x, z: z + o, w: 1.5, d: 2, top: b.y - 0.6 }); }
       G.pave([[b.x, b.z0], [b.x, b.z1]], b.half * 2);
     }
+    {   // flyover: deck slabs, guard rails (solid only at deck height) and piers clear of the highway below
+      const F = G.FLYOVER, step = 5;
+      for (let x = F.x0; x < F.x1; x += step) {
+        const a = G.deckY(x), b = G.deckY(x + step), m = (a + b) / 2, tilt = Math.atan2(b - a, step), len = Math.hypot(step, b - a) + 0.05;
+        B(S, len, 0.6, F.half * 2, 0x282b30, x + step / 2, m - 0.18, F.z).rotation.z = tilt;
+        B(S, len, 0.04, 0.3, 0xf2c94c, x + step / 2, m + 0.14, F.z).rotation.z = tilt;
+        for (const s of [-1, 1]) {
+          const z = F.z + s * (F.half + 0.25);
+          B(S, len, 0.9, 0.4, 0xb0bac4, x + step / 2, m + 0.45, z).rotation.z = tilt;
+          if (Math.max(a, b) > F.base + 0.5) boxes.push({ x: x + step / 2, z, w: step / 2, d: 0.2, top: Math.max(a, b) + 0.9, base: Math.min(a, b) - 0.5, deck: true });
+        }
+      }
+      for (const x of [F.x0 + 45, F.x0 + 65, F.x1 - 65, F.x1 - 45]) { const y = ground(x, F.z), h = G.deckY(x) - 0.48 - y; B(S, 1.6, h, 3, 0x8a8f96, x, y + h / 2, F.z); boxes.push({ x, z: F.z, w: 0.8, d: 1.5, top: y + h, deck: true }); }
+      G.pave([[F.x0, F.z], [F.x1, F.z]], F.half * 2);
+    }
     {   // outer highways (index 5 on): streetlights every 55 m and a direction sign where each route starts
       const spots = [];
       for (const road of G.HIGHWAYS.slice(5)) for (let s = 1; s < road.length; s++) {
@@ -492,8 +507,8 @@
   function leave(force) {
     if (!veh) return; const air = veh.pos.y - ground(veh.pos.x, veh.pos.z);
     if (!force && air > 4) return A.msg('Land first', 1.2);
-    const P = A.P; P.pos.set(veh.pos.x + Math.cos(veh.face) * 3, 0, veh.pos.z - Math.sin(veh.face) * 3); G.world.collide(P.pos, 0.6); P.pos.y = ground(P.pos.x, P.pos.z); P.vx = P.vz = P.vy = 0;
-    veh.sp = veh.vx = veh.vz = veh.thr = 0; veh.pos.y = ground(veh.pos.x, veh.pos.z); veh.g.position.copy(veh.pos); veh.g.rotation.set(0, veh.face, 0); veh = null; controls(null); A.IN.a = A.IN.b = A.IN.c = false; A.hero().visible = true;
+    const P = A.P; P.pos.set(veh.pos.x + Math.cos(veh.face) * 3, 0, veh.pos.z - Math.sin(veh.face) * 3); G.world.collide(P.pos, 0.6); P.pos.y = Math.max(G.groundAt(P.pos.x, P.pos.z, veh.pos.y), 0); P.vx = P.vz = P.vy = 0;
+    veh.sp = veh.vx = veh.vz = veh.thr = 0; veh.pos.y = Math.max(G.groundAt(veh.pos.x, veh.pos.z, veh.pos.y), 0); veh.g.position.copy(veh.pos); veh.g.rotation.set(0, veh.face, 0); veh = null; controls(null); A.IN.a = A.IN.b = A.IN.c = false; A.hero().visible = true;
   }
   function nearVehicle() { return cars.find(v => near(v.pos, A.P.pos, 5.5) && Math.abs(v.pos.y - A.P.pos.y) < 4); }
   let boarding = false;
@@ -514,7 +529,8 @@
     const up = K('Space') || IN.a, down = K('ShiftLeft') || IN.b;
     IN.jump = IN.dodge = false;
     v.steer = damp(v.steer, turn, turn ? 4.5 : 10, dt);
-    let gy = ground(v.pos.x, v.pos.z) + 0.2, fx = Math.sin(v.face), fz = Math.cos(v.face);
+    const deck = (x, z) => Math.max(G.groundAt(x, z, v.pos.y), 0);   // flyover and bridge decks, by height
+    let gy = deck(v.pos.x, v.pos.z) + 0.2, fx = Math.sin(v.face), fz = Math.cos(v.face);
     let fwd = v.vx * fx + v.vz * fz, lat = v.vx * fz - v.vz * fx, roll = 0, yaw = 0, f0 = fwd;
     if (air) for (const b of boxes) if (v.pos.y >= b.top - 1 && Math.abs(v.pos.x - b.x) < b.w + 2 && Math.abs(v.pos.z - b.z) < b.d + 2) gy = Math.max(gy, b.top + 0.2);
     const high = v.pos.y - gy, y0 = v.pos.y;
@@ -535,7 +551,7 @@
       v.pos.y = clamp(v.pos.y + climb * dt, gy, 360);
       roll = high > 1 ? v.steer * 0.7 : 0;
     } else {
-      const fwd0 = fwd, lat0 = lat, tank = t === 'tank', hand = !tank && (K('Space') || IN.c), slope = (terrainH(v.pos.x + fx * 2, v.pos.z + fz * 2) - terrainH(v.pos.x - fx * 2, v.pos.z - fz * 2)) / 4;
+      const fwd0 = fwd, lat0 = lat, tank = t === 'tank', hand = !tank && (K('Space') || IN.c), slope = (deck(v.pos.x + fx * 2, v.pos.z + fz * 2) - deck(v.pos.x - fx * 2, v.pos.z - fz * 2)) / 4;
       const top = tank ? 13 : 38;
       if (gas > 0) fwd += (fwd < 0 ? 30 : (tank ? 8 : 17) * (1 - fwd / top)) * gas * dt;
       else if (gas < 0) fwd += (fwd > 0 ? 34 : fwd > -10 ? 9 : 0) * gas * dt;
@@ -553,7 +569,7 @@
         fwd -= Math.sign(fwd) * Math.min(slip, 12) * 0.25 * dt;
         if (sat > 0.25 && sp > 8 && !hand) A.burst(new V3(v.pos.x - fx * 2, gy + 0.2, v.pos.z - fz * 2), 2, 0.6, 0.6, 0.6, 2.5);
       }
-      const w = G.phys.wheels(v, ground), off = v.pos.y > w.y + 0.35;
+      const w = G.phys.wheels(v, deck), off = v.pos.y > w.y + 0.35;
       if (off) { fwd = fwd0; lat = lat0; yaw = 0; }   // wheels off the ground: no throttle, braking or steering
       const bed = terrainH(v.pos.x, v.pos.z), wet = bed < -1.2 && v.pos.y < 0.7;   // deep water under the car
       if (wet) {
@@ -601,7 +617,7 @@
       }
     }
     if (!air && G.knock) G.knock.hit(v.pos.x, v.pos.z, v.vx, v.vz, 1.7);
-    const nowY = air ? gy : ground(v.pos.x, v.pos.z) + 0.2;
+    const nowY = air ? gy : deck(v.pos.x, v.pos.z) + 0.2;
     if (t === 'plane' && high > 3 && v.pos.y <= nowY && v.pitch > 0.25) { damage(999); return true; }
     const R = Math.hypot(v.pos.x, v.pos.z); if (R > WORLD_R * 0.97) { v.pos.x *= WORLD_R * 0.97 / R; v.pos.z *= WORLD_R * 0.97 / R; }
     if (impact > 6 && v.pos.y - nowY < 2) { for (const u of units) if (!u.dead && inCar(v, u.pos, 0.9)) { hurtUnit(u, impact * 6); launch(u, v.vx, v.vz, impact); if (!u.rag) { u.pos.x += v.vx * 0.12; u.pos.z += v.vz * 0.12; } } for (const e of [...A.ents]) if (near(e.pos, v.pos, 2.4)) A.hurtEnemy(e, impact * 5, 0, 0); }
@@ -861,7 +877,7 @@
     respawn() { A.P.pos.set(HOSP.x, ground(HOSP.x, HOSP.z + 10), HOSP.z + 10); A.msg('Patched up at City Hospital', 2.4); },
     mini(ctx, s, W) {
       const at = p => [W / 2 + (p.x - A.P.pos.x) * s, W / 2 + (p.z - A.P.pos.z) * s];
-      ctx.strokeStyle = '#e8b931'; ctx.lineWidth = 6; for (const r of [...G.HIGHWAYS, [[G.BRIDGE.x, G.BRIDGE.z0], [G.BRIDGE.x, G.BRIDGE.z1]]]) { ctx.beginPath(); r.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](...at({ x, z }))); ctx.stroke(); }
+      ctx.strokeStyle = '#e8b931'; ctx.lineWidth = 6; for (const r of [...G.HIGHWAYS, [[G.BRIDGE.x, G.BRIDGE.z0], [G.BRIDGE.x, G.BRIDGE.z1]], [[G.FLYOVER.x0, G.FLYOVER.z], [G.FLYOVER.x1, G.FLYOVER.z]]]) { ctx.beginPath(); r.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](...at({ x, z }))); ctx.stroke(); }
       ctx.strokeStyle = '#222'; ctx.lineWidth = 3;
       for (const r of ROADS) { ctx.beginPath(); r.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](...at({ x, z }))); ctx.stroke(); }
       for (const u of units) if (u.kind !== 'ped' && !u.dead) { ctx.fillStyle = '#48f'; ctx.fillRect(...at(u.pos), 5, 5); }
