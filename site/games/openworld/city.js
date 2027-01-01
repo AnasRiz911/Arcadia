@@ -148,7 +148,19 @@
   function buildCity() {
     const r = mulberry32(99), y = ground(CITY.x, CITY.z), cols = [0xd8c3a5, 0x9fb4c7, 0xc97b63, 0xb8b8c4, 0x7f9c8a, 0xe0d9cc];
     for (let v = -160; v <= 160; v += 40) { ribbon([[CITY.x + v, CITY.z - 160], [CITY.x + v, CITY.z + 160]], 9, 0x33363b, 0.14); ribbon([[CITY.x - 160, CITY.z + v], [CITY.x + 160, CITY.z + v]], 9, 0x33363b, 0.16); }
-    for (const road of ROADS) { ribbon(road, 10, 0x2e3136, 0.2); ribbon(road, 0.35, 0xf2c94c, 0.27); }
+    for (const road of ROADS) {
+      ribbon(road, 10, 0x2e3136, 0.2);
+      // a minor road's centre line stops where a highway carriageway begins
+      const onHighway = (x, z) => G.HIGHWAYS.some(r => r.some(([cx, cz], i) => { if (!i) return false; const [px, pz] = r[i - 1], dx = cx - px, dz = cz - pz, t = Math.max(0, Math.min(1, ((x - px) * dx + (z - pz) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - px - dx * t, z - pz - dz * t) < 10.2; }));
+      for (let s = 1; s < road.length; s++) {
+        const [ax, az] = road[s - 1], [bx, bz] = road[s], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2)); let from = null, last = null;
+        for (let i = 0; i <= n; i++) {
+          const p = [ax + (bx - ax) * i / n, az + (bz - az) * i / n], hidden = onHighway(p[0], p[1]);
+          if (!hidden) { from = from || p; last = p; }
+          if ((hidden || i === n) && from) { if (from !== last) ribbon([from, last], 0.35, 0xf2c94c, 0.27); from = null; }
+        }
+      }
+    }
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
       const x = CITY.x - 140 + i * 40, z = CITY.z - 140 + j * 40;
       B(S, 30, 0.3, 30, asphalt(0x9a9ca0), x, y + 0.05, z).castShadow = false;
