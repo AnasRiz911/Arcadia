@@ -202,6 +202,26 @@
       for (const o of [-45, 0, 45]) B(S, 3, 13, 4, 0x8a8f96, b.x, b.y - 7, z + o);
       G.pave([[b.x, b.z0], [b.x, b.z1]], b.half * 2);
     }
+    {   // outer highways (index 5 on): streetlights every 55 m and a direction sign where each route starts
+      const spots = [];
+      for (const road of G.HIGHWAYS.slice(5)) for (let s = 1; s < road.length; s++) {
+        const [ax, az] = road[s - 1], [bx, bz] = road[s], L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L, nz = (bx - ax) / L;
+        for (let t = 25; t < L; t += 55) { const x = ax + (bx - ax) * t / L + nx * 11.8, z = az + (bz - az) * t / L + nz * 11.8; if (G.roadD(x, z) > 0.5 && terrainH(x, z) > 1) spots.push([x, z]); }
+      }
+      const pole = new THREE.InstancedMesh(geo, M(0x4a4f58), spots.length), head = new THREE.InstancedMesh(geo, lampMat, spots.length), m4 = new THREE.Matrix4();
+      spots.forEach(([x, z], i) => { const y = ground(x, z); pole.setMatrixAt(i, m4.makeScale(0.22, 6, 0.22).setPosition(x, y + 3, z)); head.setMatrixAt(i, m4.makeScale(0.8, 0.3, 0.8).setPosition(x, y + 6.1, z)); posts.push([x, z, 0.25]); });
+      pole.frustumCulled = head.frustumCulled = false; S.add(pole, head);
+      const names = ['FARM VILLAGE', 'DESERT VILLAGE', 'LAKESIDE', 'PLATEAU', 'WEST LAKE', 'RESERVOIR', 'DAM', 'RIVER BRIDGE'];
+      G.HIGHWAYS.slice(5, 5 + names.length).forEach(([p, q], i) => {
+        const dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz), x = p[0] + dx / L * 30 - dz / L * 14, z = p[1] + dz / L * 30 + dx / L * 14, y = ground(x, z);
+        const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
+        g.fillStyle = '#14603a'; g.fillRect(0, 0, 512, 128); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(8, 8, 496, 112);
+        g.fillStyle = '#fff'; g.font = 'bold 48px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(names[i], 256, 66, 470);
+        const board = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.75), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide }));
+        board.position.set(x, y + 4, z); board.rotation.y = Math.atan2(-dx, -dz); S.add(board);
+        B(S, 0.25, 3.2, 0.25, 0x888c93, x, y + 1.6, z); posts.push([x, z, 0.3]);
+      });
+    }
     for (const [vx, vz] of G.VILLAGES) {   // one street with four houses on each side
       B(S, 104, 0.1, 7, 0x3a3d42, vx, ground(vx, vz) + 0.06, vz); G.pave([[vx - 52, vz], [vx + 52, vz]], 7);
       for (let i = 0; i < 4; i++) for (const side of [-1, 1]) building(vx - 36 + i * 24, vz + side * 15, 10 + (i & 1) * 2, 5 + ((i + side + 1) % 3), 9, [0xe8d8b8, 0xc9785a, 0xd9e0e4, 0xb7a27a][(i + (side > 0 ? 2 : 0)) % 4]);
