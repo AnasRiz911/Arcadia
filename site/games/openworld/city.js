@@ -110,7 +110,7 @@
     for (const z of [-20, 30, 80]) ribbon([[-105, z], [105, z]], 9, 0x33363b, 0.16);
     for (const x of [-58, 58]) ribbon([[x, -45], [x, 105]], 9, 0x33363b, 0.17);
     const tint = [0xc9b8a6, 0xa8553f, 0x8c9bab, 0xd8d2c4, 0x6f7f68];
-    for (let x = -92, k = 0; x <= 92; x += 23) for (const z of [-40, 5, 55, 100]) { if (Math.abs(x) < 16 || Math.abs(Math.abs(x) - 58) < 14 || Math.hypot(x, z) < 34) continue; building(x, z, 15, 7 + (k * 7) % 17, 15, tint[k++ % 5]); }
+    for (let x = -92, k = 0; x <= 92; x += 23) for (const z of [-40, 5, 55, 100]) { if (Math.abs(x) < 16 || Math.abs(Math.abs(x) - 58) < 14 || Math.hypot(x, z) < 34 || G.roadD(x, z) < 12) continue; building(x, z, 15, 7 + (k * 7) % 17, 15, tint[k++ % 5]); }
     instances(white, 0xd9dde2); instances(wood, 0x8a5a33); instances(red, 0xc62f28); instances(pole, 0x2b2e33); instances(trimL, 0xc9c4ba); instances(roofL, 0x9aa1a8); instances(doorL, 0x1a232e); [0xa83232, 0x1f6f5c, 0x27496d].forEach((c, i) => instances(awn[i], c));
     const tr = G.trees().oak, spots = [];
     for (let i = -3; i <= 4; i++) for (let v = -130; v <= 130; v += 20) spots.push([CITY.x + i * 40 - 33, CITY.z + v + 7]);
@@ -193,7 +193,7 @@
     ribbon([[330, -100], [330, 260]], 24, 0x3b3f45, 0.22); ribbon([[330, -90], [330, 250]], 0.8, 0xffffff, 0.3);
     building(372, 110, 24, 9, 40, 0xcdd6df); building(372, 40, 8, 24, 8, 0xb0bac4);
     // military base
-    for (const [x, z, w, d] of [[-320, 30, 180, 1], [-320, 210, 180, 1], [-410, 120, 1, 180]]) { B(S, w, 2.4, d, 0x6b6f55, x, ground(x, z) + 1.2, z); boxes.push({ x, z, w: w / 2, d: d / 2, top: ground(x, z) + 2.4 }); }
+    for (const [x, z, w, d] of [[-324, 30, 172, 1], [-320, 210, 180, 1], [-410, 120, 1, 180]]) { B(S, w, 2.4, d, 0x6b6f55, x, ground(x, z) + 1.2, z); boxes.push({ x, z, w: w / 2, d: d / 2, top: ground(x, z) + 2.4 }); }
     for (const z of [60, 100, 140]) building(-385, z, 22, 7, 26, 0x7a8256);
     B(S, 16, 0.2, 16, 0x222428, -300, ground(-300, 170) + 0.25, 170); B(S, 9, 0.22, 1.5, 0xffffff, -300, ground(-300, 170) + 0.28, 170);
   }

@@ -125,6 +125,17 @@
     near(x, z, r) { return this.boxes().filter(b => Math.abs(b.x - x) < b.w + r && Math.abs(b.z - z) < b.d + r); },
     /* a spot is free when it is not inside a box and not on water */
     isFree(x, z, r = 1) { return !this.near(x, z, r).length && !M.terrain.isWater(x, z); },
+    /* Phase 2 exclusion audit: solid volumes whose footprint (centre and four corners) sits on a drivable road surface.
+       Roundabout centre islands and the moving train are intended and skipped. */
+    auditRoads() {
+      const isle = b => (G.RB || []).some(([x, z]) => Math.abs(b.x - x) < 1 && Math.abs(b.z - z) < 1), bad = [];
+      for (const b of this.boxes()) {
+        if (b.top < 3 || isle(b) || (b.w === 1.4 && b.d > 8)) continue;
+        let inside = 0; for (const [a, c] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) if (G.roadD(b.x + a * b.w, b.z + c * b.d) < -0.5) inside++;
+        if (inside) bad.push({ x: Math.round(b.x), z: Math.round(b.z), w: b.w, d: b.d, inside });
+      }
+      return bad;
+    },
     getState() { return { boxes: this.boxes().length, posts: this.posts().length }; },
   };
 

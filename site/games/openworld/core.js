@@ -31,8 +31,9 @@ function fbm(x, y, oct) { let sum = 0, amp = 1, f = 1, tot = 0; for (let i = 0; 
 
 /* ---- the world: one island in the sea (sea level is y = 0) ---- */
 const WORLD_R = 950;
-/* flat ground for the city, airport (with its rail line), military base and old quarter: [x, z, halfWidth, halfDepth] */
-const ZONES = [[0, 260, 170, 170], [360, 80, 65, 190], [-335, 120, 90, 100], [-520, 225, 74, 52]];
+/* flat ground for the city, airport (with its rail line), military base and old quarter: [x, z, halfWidth, halfDepth].
+   The ring highway (radius 480 around 0,150) and its spurs must stay outside every zone: the audit in managers.js checks it. */
+const ZONES = [[0, 260, 170, 170], [360, 80, 65, 190], [-335, 120, 90, 100], [-610, 225, 74, 52]];
 G.inZone = (x, z, m) => ZONES.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + (m || 0) && Math.abs(z - cz) < hd + (m || 0));
 /* road network: terrain is graded flat under every road, so none climbs a mountain */
 const HW = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2; HW.push([Math.cos(a) * 480, 150 + Math.sin(a) * 480]); }
@@ -40,10 +41,10 @@ const ROADS = [
   [[0, 8], [0, 100]], [[160, 180], [260, 120], [330, 80]], [[-160, 180], [-250, 150], [-320, 120]],
   [[0, 420], [40, 490], [130, 540], [180, 620], [120, 690]], [[330, 80], [240, -90], [60, -120], [0, 8], [-150, -40], [-320, 120]],
 ];
-const HIGHWAYS = [HW, [[0, 420], [0, 630]], [[330, 80], [480, 150]], [[-320, 120], [-480, 150]], [[60, -120], [0, -330]]];
+const HIGHWAYS = [HW, [[0, 420], [0, 630]], [[240, -90], [300, -142], [380.8, -142.2]], [[-150, -40], [-300, -36], [-443.5, -33.7]], [[60, -120], [0, -330]]];
 const STREETS = [...[-20, 30, 80].map(z => [[-105, z], [105, z]]), ...[-58, 58].map(x => [[x, -45], [x, 105]])];
 const SEGS = []; for (const [list, hw] of [[ROADS, 5], [HIGHWAYS, 10], [STREETS, 4.5]]) for (const r of list) for (let i = 1; i < r.length; i++) SEGS.push([...r[i - 1], ...r[i], hw]);
-const RB = [[0, 630], [480, 150], [-480, 150], [0, -330], [-58, 30], [58, 30]]; G.RB = RB;
+const RB = [[0, 630], [380.8, -142.2], [-443.5, -33.7], [0, -330], [-58, 30], [58, 30]]; G.RB = RB;
 for (const [x, z] of RB) SEGS.push([x - 0.1, z, x + 0.1, z, Math.abs(x) === 58 ? 14 : 26]);
 /* distance from the nearest road edge */
 function roadD(x, z) { let m = 1e9; for (const [ax, az, bx, bz, w] of SEGS) { const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t) - w; if (d < m) m = d; } return m; }

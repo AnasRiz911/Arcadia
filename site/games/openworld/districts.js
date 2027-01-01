@@ -35,7 +35,7 @@
   }
   /* ---------- old quarter ---------- */
   function quarter() {
-    const cx = -520, cz = 225, y = GY;
+    const cx = -610, cz = 225, y = GY;
     slab(148, 104, 0.1, cx, y, cz, 0x3b3e44);
     const colX = [-54, -18, 18, 54], rowZ = [-25, 25];
     const lots = [['hk:Cube.001'], ['hk:Cube.012'], ['hk:Cube.005'], ['hk:Cube.008'], ['town:_gltfNode_102', 'town:_gltfNode_105'], ['hk:Cube.003'], ['town:_gltfNode_103', 'town:_gltfNode_0'], ['hk:Cube.013']];
@@ -67,7 +67,7 @@
     // rail crossings at both ends of the airport line, speed limits at the airport and quarter
     for (const z of [-96, 254]) { add('rr', 405.5, z, 0); add('rr', 414.5, z, Math.PI); add('stop', 405.5, z + 3, 0); }
     add('guide', 322, 62, Math.PI / 2, true); add('s50', 326, 96, Math.PI / 2); add('s80', 300, 120, Math.PI / 2);
-    for (const [x, z] of [[-575, 175], [-465, 275], [-575, 275], [-465, 175]]) { add('oneL', x, z, 0); add('noentry', x + 3, z, Math.PI); }
+    for (const [x, z] of [[-665, 175], [-555, 275], [-665, 275], [-555, 175]]) { add('oneL', x, z, 0); add('noentry', x + 3, z, Math.PI); }
     const pole = new T.CylinderGeometry(0.05, 0.05, 1, 6), poles = [];
     for (const [k, list] of Object.entries(spots)) {
       const [atlas, c, w, h] = SIGNS[k], g = new T.PlaneGeometry(w, h), uv = g.attributes.uv, u0 = c[0] / 1024, u1 = c[2] / 1024, v0 = 1 - c[3] / 1024, v1 = 1 - c[1] / 1024;
@@ -83,6 +83,7 @@
   const train = { g: null, box: null, t: 0, z0: -62, z1: 215, x: 410 };
   function rails() {
     const x = train.x, z0 = -100, z1 = 258, len = z1 - z0, cz = (z0 + z1) / 2, y = GY;
+    G.pave([[x, z0], [x, z1]], 7);   // keeps plants, rocks and buildings off the track bed
     slab(4.4, len, 0.2, x, y, cz, 0x6e6a64);
     for (const s of [-0.72, 0.72]) { const r = new T.Mesh(new T.BoxGeometry(0.14, 0.22, len), mat(0x8e9096, { metalness: 0.7, roughness: 0.35 })); r.position.set(x + s, y + 0.3, cz); S.add(r); }
     const n = Math.floor(len / 1.4), sl = new T.InstancedMesh(new T.BoxGeometry(2.6, 0.14, 0.4), mat(0x4a3a2c), n), o = new T.Object3D();
