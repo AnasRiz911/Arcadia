@@ -1,11 +1,11 @@
 # HANDOFF — live resume pointer
 - Phase 0: DONE, v0.40.0. Phase 1: DONE, v0.41.0.
-- Phase 2: CLAIMED (acct-0101-0548-b9r1).
+- Phase 2: HANDOFF (acct-0101-0548-b9r1).
 - Done: task 3 exclusion (G.manager.building.auditRoads() == []); task 1 size (WORLD_R 3000, terrain cache capped, map resized).
 - DONE: desert, farmland, plateau, lakes, river, dam (core.js shapeRegions).
 - DONE: villages (G.VILLAGES in core.js, houses in city.js; they reuse urban shopfronts).
 - DONE: highways from the ring to the three villages.
-- NEXT: task 2: river bridge (needs deck mesh and ground/collision support), tunnels, interchanges, toll plazas, service roads, signs, streetlights; then the Phase 2 gate.
+- NEXT: task 2: tunnels, interchanges/ramps/exits, toll plazas, service roads, signs, traffic lights, streetlights, parking, crossings; then the Phase 2 gate. Fix before Phase 3 boats: ground under the bridge snaps to the deck.
 - Open: measure perf.js frame/memory on a real phone; document streaming radius (25 chunks of 96 m on Low) in ARCADIA_PROGRESS.md.
 - Headless test: serve site/ with python http.server, playwright chromium with swiftshader flags, load games/openworld.html, G.rig.load()+G.packs.load() then G.start('low',true).
 - Note: ring traffic in city.js drives an analytic circle of radius a.r around (0,150); keep the ring highway circular until traffic reads the polyline. hud.js forces #mini to 132x96 (Phase 10).
