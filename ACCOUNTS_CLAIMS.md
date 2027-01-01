@@ -4,7 +4,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Phase 0 | Repo Audit, Progress & 8-Manager Architecture | — | DONE | acct-0101-0432-k7q2 | 007e4d1 |
 | Phase 1 | Phase 8 Controls, Icons, Rebinding, Small-Screen Fit & Back/Exit | Phase 0 | DONE | acct-0101-0456-w9d4 | Phase 1 gate passed, v0.41.0; BLOCKED: real phone Back/Exit, real controller. Next OPEN: Phase 2 task 1 (streamed world expansion) |
-| Phase 2 | World Expansion, Biomes & Connected Roads | Phase 1 | HANDOFF | acct-0101-0542-v2k9 | task 2: roads from the highway ring to the three villages (G.VILLAGES), plateau ramp, lake and dam, with bridges over the river |
+| Phase 2 | World Expansion, Biomes & Connected Roads | Phase 1 | CLAIMED | acct-0101-0544-r5d3 | 2027-01-01 05:44Z roads to villages |
 | Phase 3 | Railways, Marine Transport, Airport & Military Base | Phase 2 | OPEN | — | — |
 | Phase 4 | Vehicle Handling, Collisions, Traffic AI & Police (1–5) | Phase 3 | OPEN | — | — |
 | Phase 5 | Regional Weather & Surface Physics | Phase 4 | OPEN | — | — |
