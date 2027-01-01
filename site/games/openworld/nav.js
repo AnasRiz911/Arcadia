@@ -38,7 +38,8 @@ for(const b of arrows.children){const on=e=>{e.preventDefault();b.setPointerCapt
 const way=add('div','way','<i>▲</i><span></span>'),map=add('div','map','<canvas width="880" height="880"></canvas><div><b>Hold on the map to set a destination</b><button data-a="clear">Clear destination</button><button data-a="steer"></button><button data-a="menu">Graphics and settings</button><button data-a="levels">Levels</button><button data-a="close">Resume</button></div>');
 const cv=map.firstChild,x=cv.getContext('2d');let target=null,beacon;const MODES={arrows:'arrows',stick:'joystick',wheel:'steering wheel'},mode=()=>G.controls.touch.steer;
 const span=()=>G.WR*2.2,to=(w,C)=>(w/span()+.5)*C;
-const route=()=>G.lanes.route(0,260,G.player.pos,target);
+let cached=null,key='';const route=()=>{const p=G.player.pos,k=[Math.round(p.x/6),Math.round(p.z/6),target.x,target.z].join();   // routing is not free: redo it every few metres
+ if(k!==key){key=k;cached=G.lanes.route(0,260,p,target)}return cached};
 function render(){const P=G.player,C=880;x.drawImage(G.miniBase(),0,0,C,C);x.save();x.translate(to(P.pos.x,C)-C/2,to(P.pos.z,C)-C/2);G.city.mini(x,C/span(),C);x.restore();
  const dot=(p,col,r)=>{x.fillStyle=col;x.strokeStyle='#000';x.lineWidth=4;x.beginPath();x.arc(to(p.x,C),to(p.z,C),r,0,7);x.fill();x.stroke()};
  if(target){x.strokeStyle='#ffd23f';x.lineWidth=7;x.setLineDash([18,12]);x.beginPath();route().forEach((p,i)=>x[i?'lineTo':'moveTo'](to(p.x,C),to(p.z,C)));x.stroke();x.setLineDash([]);dot(target,'#ffd23f',15)}

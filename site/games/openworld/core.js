@@ -34,10 +34,11 @@ const WORLD_R = 3000;   // island radius in metres
 /* flat ground for the city, airport (with its rail line), military base and old quarter: [x, z, halfWidth, halfDepth].
    The ring highway (radius 480 around 0,150) and its spurs must stay outside every zone: the audit in managers.js checks it. */
 const VILLAGES = [[-1600, 300], [1700, 900], [-700, -1000]];   // farm, desert and lakeside villages
-const ZONES = [[0, 260, 170, 170], [360, 80, 65, 190], [-335, 120, 90, 100], [-610, 225, 74, 52], ...VILLAGES.map(([x, z]) => [x, z, 55, 35])];
+const ZONES = [[560, 450, 60, 38], [0, 260, 170, 170], [360, 80, 65, 190], [-335, 120, 90, 100], [-610, 225, 74, 52], ...VILLAGES.map(([x, z]) => [x, z, 55, 35])];
 G.VILLAGES = VILLAGES; G.inZone = (x, z, m) => ZONES.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw + (m || 0) && Math.abs(z - cz) < hd + (m || 0));
 /* road network: terrain is graded flat under every road, so none climbs a mountain */
-const HW = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2; HW.push([Math.cos(a) * 480, 150 + Math.sin(a) * 480]); }
+const RING = { x: 0, z: 150, r: 480 }, HW = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2; HW.push([RING.x + Math.cos(a) * RING.r, RING.z + Math.sin(a) * RING.r]); }
+G.RING = RING;   // the ring road and its traffic both read this
 const ROADS = [
   [[0, 8], [0, 100]], [[160, 180], [260, 120], [330, 80]], [[-160, 180], [-250, 150], [-320, 120]],
   [[0, 420], [40, 490], [130, 540], [180, 620], [120, 690]], [[330, 80], [240, -90], [60, -120], [0, 8], [-150, -40], [-320, 120]],
@@ -55,7 +56,7 @@ const HIGHWAYS = [HW, [[0, 420], [0, 630]], [[240, -90], [300, -142], [380.8, -1
   [[1470, -860], [2000, -1050], [2000, -1200]], [[2000, -1365], [2000, -1480]]];  // both approaches to the river bridge                    // south end of the dam   // north road; the last leg ramps up the plateau
 /* flyover interchange south of the dam: leave the north-south highway, climb over it and rejoin it. The deck runs east-west. */
 const FLYOVER = { x0: 1380, x1: 1560, z: -945, y: 14, base: 7.5, ramp: 65, half: 5, links: [[[1470, -880], [1430, -885], [1380, -945]], [[1560, -945], [1530, -1005], [1470, -1015]]] };
-ROADS.push(...FLYOVER.links);
+ROADS.push(...FLYOVER.links, [[540, 531], [560, 488]]);   // the last one serves the industrial estate
 const STREETS = [...[-20, 30, 80].map(z => [[-105, z], [105, z]]), ...[-58, 58].map(x => [[x, -45], [x, 105]])];
 const SEGS = []; for (const [list, hw] of [[ROADS, 5], [HIGHWAYS, 10], [STREETS, 4.5]]) for (const r of list) for (let i = 1; i < r.length; i++) SEGS.push([...r[i - 1], ...r[i], hw]);
 const RB = [[0, 630], [380.8, -142.2], [-443.5, -33.7], [0, -330], [-58, 30], [58, 30]]; G.RB = RB;

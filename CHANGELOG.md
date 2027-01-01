@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.42.0
+- A much larger world: desert, farmland, plateau, lakes, river, dam and three villages, linked by highways with a bridge, a tunnel, a toll plaza and cycle lanes.
+- Flyover interchange south of the dam that you can drive over and under.
+- Industrial estate off the desert highway.
+- The map route now follows roads across the whole world, not only downtown.
+
 ## 0.41.0
 - New touch buttons with cooldown, reload and stamina rings; floating joystick with sprint; working steering-wheel option.
 - Controller and key rebinding, pressure-sensitive triggers, controller notices.

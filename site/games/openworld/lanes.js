@@ -12,11 +12,52 @@
   /* road route between two points in the city; a straight line if either end is outside the grid */
   L.route = function (cx, cz, from, to) {
     const ok = p => p.x - cx > MIN * S - 20 && p.x - cx < MAX * S + 20 && p.z - cz > MIN * S - 20 && p.z - cz < MAX * S + 20;
-    if (!ok(from) || !ok(to)) return [from, to];
+    if (!ok(from) || !ok(to)) return L.network(cx, cz, from, to);
     const near = (v, c) => c + S * Math.max(MIN, Math.min(MAX, Math.round((v - c) / S)));
     const x0 = near(from.x, cx), z0 = near(from.z, cz), x1 = near(to.x, cx), z1 = near(to.z, cz);
     const across = Math.abs(from.z - z0) < Math.abs(from.x - x0);   // on an east-west street
     const pts = [from, across ? { x: x1, z: z0 } : { x: x0, z: z1 }, { x: x1, z: z1 }, to];
+    return pts.filter((p, i) => !i || i === pts.length - 1 || Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z) > 5);
+  };
+  /* Road graph for routes outside the downtown grid, built from the same polylines the roads are drawn from.
+     Roads that cross or meet are joined; the flyover deck joins only at its two feet, so no route jumps between levels. */
+  let net = null;
+  const project = (p, [a, b]) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))); return { t, p: [a[0] + dx * t, a[1] + dz * t], d: Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t) }; };
+  function build(cx, cz) {
+    const segs = [], B = G.BRIDGE, F = G.FLYOVER;
+    for (const r of [...G.ROADS, ...G.HIGHWAYS, [[B.x, B.z0], [B.x, B.z1]]]) for (let i = 1; i < r.length; i++) segs.push([r[i - 1], r[i]]);
+    for (let k = MIN; k <= MAX + 1; k++) { const v = k * S; segs.push([[cx + v, cz + MIN * S], [cx + v, cz + (MAX + 1) * S]], [[cx + MIN * S, cz + v], [cx + (MAX + 1) * S, cz + v]]); }
+    const cuts = segs.map(() => [0, 1]);
+    for (let i = 0; i < segs.length; i++) for (let j = 0; j < segs.length; j++) {
+      if (i === j) continue;
+      const [a, b] = segs[i], [c, d] = segs[j];
+      for (const e of [c, d]) { const q = project(e, segs[i]); if (q.d < 10) cuts[i].push(q.t); }   // a road ending on this one
+      const den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (!den) continue;
+      const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den, u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den;
+      if (t > 0 && t < 1 && u >= 0 && u <= 1) cuts[i].push(t);
+    }
+    const nodes = [], edges = [];
+    const node = p => { let n = nodes.findIndex(q => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < 10); if (n < 0) n = nodes.push({ p, to: new Map() }) - 1; return n; };
+    const link = (i, j) => { if (i === j) return; const d = Math.hypot(nodes[i].p[0] - nodes[j].p[0], nodes[i].p[1] - nodes[j].p[1]); nodes[i].to.set(j, d); nodes[j].to.set(i, d); edges.push([i, j]); };
+    segs.forEach(([a, b], i) => { let last = -1; for (const t of cuts[i].sort((x, y) => x - y)) { const n = node([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); if (last >= 0) link(last, n); last = n; } });
+    link(node([F.x0, F.z]), node([F.x1, F.z]));
+    return { nodes, edges };
+  }
+  L.network = function (cx, cz, from, to) {
+    const { nodes, edges } = net || (net = build(cx, cz));
+    const snap = p => { let best = null; for (const [i, j] of edges) { const q = project([p.x, p.z], [nodes[i].p, nodes[j].p]); if (!best || q.d < best.d) best = { i, j, p: q.p, d: q.d }; } return best; };
+    const a = snap(from), b = snap(to), len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    const dist = nodes.map(() => Infinity), prev = [], done = [];
+    for (const n of [a.i, a.j]) dist[n] = len(a.p, nodes[n].p);
+    for (;;) {
+      let n = -1; for (let k = 0; k < nodes.length; k++) if (!done[k] && dist[k] < Infinity && (n < 0 || dist[k] < dist[n])) n = k;
+      if (n < 0) break; done[n] = true;
+      for (const [m, d] of nodes[n].to) if (dist[n] + d < dist[m]) { dist[m] = dist[n] + d; prev[m] = n; }
+    }
+    const end = dist[b.i] + len(nodes[b.i].p, b.p) < dist[b.j] + len(nodes[b.j].p, b.p) ? b.i : b.j, path = [];
+    const same = (a.i === b.i && a.j === b.j) || (a.i === b.j && a.j === b.i);
+    if (!same) { if (!(dist[end] < Infinity)) return [from, to]; for (let n = end; n !== undefined; n = prev[n]) path.unshift(nodes[n].p); }
+    const pts = [from, ...[a.p, ...path, b.p].map(([x, z]) => ({ x, z })), to];
     return pts.filter((p, i) => !i || i === pts.length - 1 || Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z) > 5);
   };
   /* the next bend on a route: { d: metres to it, turn: 'left' | 'right' | '' (none), at: point to head for } */

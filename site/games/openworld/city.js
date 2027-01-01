@@ -244,6 +244,14 @@
       for (const x of [F.x0 + 45, F.x0 + 65, F.x1 - 65, F.x1 - 45]) { const y = ground(x, F.z), h = G.deckY(x) - 0.48 - y; B(S, 1.6, h, 3, 0x8a8f96, x, y + h / 2, F.z); boxes.push({ x, z: F.z, w: 0.8, d: 1.5, top: y + h, deck: true }); }
       G.pave([[F.x0, F.z], [F.x1, F.z]], F.half * 2);
     }
+    {   // industrial estate off the desert highway: warehouses, chimneys, storage tanks and stacked containers
+      const y = ground(560, 450);
+      B(S, 112, 0.08, 68, 0x4a4c50, 560, y + 0.05, 450).castShadow = false; G.pave([[504, 450], [616, 450]], 68);
+      for (const [x, z, w, h] of [[525, 432, 28, 9], [565, 432, 28, 11], [525, 468, 26, 8]]) { B(S, w, h, 18, 0x8c9299, x, y + h / 2, z); B(S, w + 1, 0.6, 19, 0x5a6068, x, y + h + 0.3, z); B(S, 6, 5, 0.2, 0x3a3f47, x, y + 2.5, z + (z < 450 ? 9.1 : -9.1)); boxes.push({ x, z, w: w / 2, d: 9, top: y + h }); }
+      for (const x of [595, 606]) { B(S, 3, 22, 3, 0x9a5a48, x, y + 11, 428); B(S, 3.4, 1.2, 3.4, 0x333333, x, y + 22, 428); boxes.push({ x, z: 428, w: 1.5, d: 1.5, top: y + 22 }); }
+      for (const x of [590, 604]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 7, 20), M(0xc8ccd2)); t.position.set(x, y + 3.5, 470); t.castShadow = true; S.add(t); boxes.push({ x, z: 470, w: 4.2, d: 4.2, top: y + 7 }); }
+      [[552, 462, 0xb5523c], [552, 466, 0x2f6db5], [552, 470, 0x3f8f5b], [566, 466, 0xe0a030]].forEach(([x, z, c]) => { B(S, 9, 2.6, 3, c, x, y + 1.3, z); boxes.push({ x, z, w: 4.5, d: 1.5, top: y + 2.6 }); });
+    }
     {   // outer highways (index 5 on): streetlights every 55 m and a direction sign where each route starts
       const spots = [];
       for (const road of G.HIGHWAYS.slice(5)) for (let s = 1; s < road.length; s++) {
@@ -486,7 +494,7 @@
       for (let k = 0; k < 20; k++) { const [px, pz] = loopPoint(v.ai.t, v.ai.cx, v.ai.cz, v.ai.hw, v.ai.hd); if (!slots.some(s => Math.hypot(s[0] - px, s[1] - pz) < 14)) { slots.push([px, pz]); break; } v.ai.t = rand(0, 4); }
     }
   }
-  function highwayTraffic() { for (let i = 0; i < (G.qname === 'low' ? 8 : 18); i++) { const dir = i % 2 ? 1 : -1, v = vehicle('car', 0, 0, 0xeeeeee); v.ai = { ring: true, dir, r: 480 - dir * (i % 4 < 2 ? 2.6 : 7), t: rand(0, TAU), sp: rand(20, 28) }; } }
+  function highwayTraffic() { for (let i = 0; i < (G.qname === 'low' ? 8 : 18); i++) { const dir = i % 2 ? 1 : -1, v = vehicle('car', 0, 0, 0xeeeeee); v.ai = { ring: true, dir, r: G.RING.r - dir * (i % 4 < 2 ? 2.6 : 7), t: rand(0, TAU), sp: rand(20, 28) }; } }
   function explode(p, r, dmg, mine) {
     glow(ball, 0xffe08a, p, r * 0.25, 0.35, 2.5, true); glow(ball, 0xff5a10, p, r * 0.35, 0.6, 2.2, true); glow(ball, 0x222222, p.clone().setY(p.y + 2), r * 0.3, 1.8, 2); A.burst(p, 70, 1, 0.55, 0.1, 18); A.burst(p, 20, 0.6, 0.6, 0.6, 7); A.beep(70, 0.4); A.buzz(50); A.shake(0.5);
     if (mine) {
@@ -774,7 +782,7 @@
         v.kx *= k; v.kz *= k; if (Math.hypot(v.kx, v.kz) < 0.05) v.kx = v.kz = 0;
       }
       if (v.ai && v.ai.ring) {
-        const a = v.ai; a.t += a.dir * a.sp * dt / a.r; const x = Math.cos(a.t) * a.r, z = 150 + Math.sin(a.t) * a.r; let px = x, pz = z; for (const [rx, rz] of G.RB) { const q = Math.hypot(x - rx, z - rz); if (q < 14) { const ux = x - rx, uz = z - rz, o = (ux * Math.cos(a.t) + uz * Math.sin(a.t)) || 1, s = Math.sign(o) * a.dir * a.dir, side = Math.sqrt(Math.max(0, 196 - q * q)) * (s || 1); px += Math.cos(a.t) * side; pz += Math.sin(a.t) * side; } } const dk = Math.exp(-0.7 * dt); a.sx = Math.max(-10, Math.min(10, a.sx || 0)) * dk; a.sz = Math.max(-10, Math.min(10, a.sz || 0)) * dk; px += a.sx; pz += a.sz; v.pos.set(px, ground(px, pz) + 0.4, pz); v.face = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir); v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.sp / 0.46 * dt;
+        const a = v.ai; a.t += a.dir * a.sp * dt / a.r; const x = G.RING.x + Math.cos(a.t) * a.r, z = G.RING.z + Math.sin(a.t) * a.r; let px = x, pz = z; for (const [rx, rz] of G.RB) { const q = Math.hypot(x - rx, z - rz); if (q < 14) { const ux = x - rx, uz = z - rz, o = (ux * Math.cos(a.t) + uz * Math.sin(a.t)) || 1, s = Math.sign(o) * a.dir * a.dir, side = Math.sqrt(Math.max(0, 196 - q * q)) * (s || 1); px += Math.cos(a.t) * side; pz += Math.sin(a.t) * side; } } const dk = Math.exp(-0.7 * dt); a.sx = Math.max(-10, Math.min(10, a.sx || 0)) * dk; a.sz = Math.max(-10, Math.min(10, a.sz || 0)) * dk; px += a.sx; pz += a.sz; v.pos.set(px, ground(px, pz) + 0.4, pz); v.face = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir); v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.sp / 0.46 * dt;
       } else if (v.rage) rageDrive(v, dt);
       else if (v.type === 'police' && wanted && (v.ai || v.chasing) && near(v.pos, A.P.pos, 150)) policeChase(v, dt);
       else if (v.ai) {

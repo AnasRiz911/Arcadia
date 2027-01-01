@@ -1,12 +1,6 @@
 # HANDOFF — live resume pointer
-- Phase 0: DONE, v0.40.0. Phase 1: DONE, v0.41.0.
-- Phase 2: CLAIMED (acct-0101-1430-h5k2).
-- Done: task 3 exclusion (G.manager.building.auditRoads() == []); task 1 size (WORLD_R 3000, terrain cache capped, map resized).
-- DONE: desert, farmland, plateau, lakes, river, dam (core.js shapeRegions).
-- DONE: villages (G.VILLAGES in core.js, houses in city.js; they reuse urban shopfronts).
-- DONE: highways from the ring to the three villages.
-- NEXT: task 2: flyover/elevated interchange (needs a second deck, generalise G.BRIDGE/groundAt), traffic lights (outer roads have no traffic yet); then the Phase 2 gate (check each brief item). Phase 3 note: vehicles and NPCs still use terrainH under the bridge.
-- Open: measure perf.js frame/memory on a real phone; document streaming radius (25 chunks of 96 m on Low) in ARCADIA_PROGRESS.md.
-- Headless test: serve site/ with python http.server, playwright chromium with swiftshader flags, load games/openworld.html, G.rig.load()+G.packs.load() then G.start('low',true).
-- Note: ring traffic in city.js drives an analytic circle of radius a.r around (0,150); keep the ring highway circular until traffic reads the polyline. hud.js forces #mini to 132x96 (Phase 10).
-- DONE (acct-0101-1430-h5k2): flyover interchange (G.FLYOVER in core.js). Next: Phase 2 gate, item by item.
+- Phases 0, 1, 2: DONE (v0.42.0).
+- NEXT: Phase 3, task 1 (railways): stations, level crossings, signalled stopping trains in districts.js.
+- Phase 3 notes: NPCs still use terrainH under the bridge; handle with boats. Ring traffic reads G.RING.
+- Open: measure frame rate and memory on a real phone.
+- Headless test: serve site/ with python http.server, playwright chromium with swiftshader flags, load games/openworld.html, G.rig.load()+G.packs.load() then G.start('low',true). G.player and G.padIO give test access.

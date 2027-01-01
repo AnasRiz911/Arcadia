@@ -90,3 +90,16 @@ Device steps: 1) Title screen, Back: leaves to the games list. 2) In game, Back:
 
 ## Phase 2 world size (in progress)
 Island radius 3000 m (was 950, about 10x area). Terrain streams in 96 m chunks; Low graphics uses streaming radius 2 (25 chunks). Height cache capped at 12000 tiles. Phone FPS and memory: not measured.
+
+## Phase 2 gate (acct-0101-1430-h5k2); supersedes "Phase 2 world size (in progress)" and the Phase 2 row above
+| Brief item | Status | Evidence / limit |
+| :--- | :--- | :--- |
+| 1 Streamed expansion | Done | Radius 3000 m (about 10x area), 96 m chunks, streaming radius 2 on Low (25 chunks) |
+| 1 Biomes and districts | Done | core.js shapeRegions, G.VILLAGES, industrial estate in city.js |
+| 1 Smooth elevation | Done | All 23 road polylines sampled every 2 m: no step over 0.35 m, none under 1 m height |
+| 2 Highways, interchange, flyover, ramps, tunnel, bridge, toll, service road, roundabouts | Done | Flyover driven over and under headlessly; toll charge tested earlier |
+| 2 Street furniture, markings, parking, crossings, signals | Done with limits | Signals and sidewalks are downtown only; parking is surface lots, no multi-storey |
+| 3 Single source of truth | Done with limits | Map route graph and ring traffic read the road data; no AI traffic or lane direction on outer highways (Phase 4); downtown lane grid keeps its own constants |
+| 3 Exclusion zones | Done | auditRoads() returns [] (flyover rails and piers marked as structure) |
+| perf frame/memory | BLOCKED (needs real phone) | Headless Low, software GL, at start: 372 draw calls, 541k triangles, 111 MB JS heap. Not frame-rate evidence |
+| Android APK | Built by the Release workflow on push | Result in SESSION_HISTORY.md |
