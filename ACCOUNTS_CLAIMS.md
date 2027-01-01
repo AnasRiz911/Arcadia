@@ -3,7 +3,7 @@
 | Phase | Title | Depends On | Status | Session ID | Updated / Note |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Phase 0 | Repo Audit, Progress & 8-Manager Architecture | — | DONE | acct-0101-0432-k7q2 | 007e4d1 |
-| Phase 1 | Phase 8 Controls, Icons, Rebinding, Small-Screen Fit & Back/Exit | Phase 0 | CLAIMED | acct-0101-0446-7621 | 2027-01-01T04:46:10Z (takeover from acct-0101-0439-m3x8) |
+| Phase 1 | Phase 8 Controls, Icons, Rebinding, Small-Screen Fit & Back/Exit | Phase 0 | CLAIMED | acct-0101-0447-8f03 | 2027-01-01T04:47:31Z (takeover from acct-0101-0446-7621) |
 | Phase 2 | World Expansion, Biomes & Connected Roads | Phase 1 | OPEN | — | — |
 | Phase 3 | Railways, Marine Transport, Airport & Military Base | Phase 2 | OPEN | — | — |
 | Phase 4 | Vehicle Handling, Collisions, Traffic AI & Police (1–5) | Phase 3 | OPEN | — | — |
