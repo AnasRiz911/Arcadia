@@ -15,6 +15,8 @@
     }
     const m = moistAt(x, z), f = forestAt(x, z);
     o.copy(cGrassB).lerp(cGrassA, m).lerp(cForest, f * 0.7).multiplyScalar(0.86 + n * 0.28);
+    o.lerp(cSand, G.dryAt(x, z) * 0.9);
+    const farm = G.farmAt(x, z); if (farm) o.lerp((Math.floor(x / 60) + Math.floor(z / 45)) & 1 ? cSand : cForest, farm * (Math.sin(z * 0.9) > 0 ? 0.55 : 0.3));
     o.lerp(cSand, 1 - smooth(1.4, 3.4, h + (n - 0.5) * 1.6));
     o.lerp(cWet, smooth(0.45, 0.75, noise2(x * 0.025 + 31, z * 0.025) * 0.5 + 0.5) * 0.55);
     o.lerp(cWet, smooth(0.9, -0.1, h) * 0.8);
@@ -204,6 +206,7 @@
       if (G.poiNear && G.poiNear(x, z, 13)) continue;
       const sl = slopeAt(x, z); if (sl > 0.8) continue;
       const f = forestAt(x, z), m = moistAt(x, z);
+      if ((G.dryAt(x, z) > 0.5 || G.farmAt(x, z) > 0.5) && r2 > 0.08) continue;   // open country
       if (h < 3.4) { if (h > 1.0 && r < 0.2) { put(L.palm, x, h - 0.1, z, 0.9 + r2 * 0.5, rnd() * 6.28); cols.push(x, z, 0.5); } continue; }
       if (h > 46) { if (r < 0.28) { const s = 0.8 + r2 * 2.4; put(L.rock, x, h - 0.2, z, s, rnd() * 6.28, s * (0.7 + rnd() * 0.5)); cols.push(x, z, s * 0.95); } continue; }
       if (Math.abs(x) < 112 && z > -52 && z < 112) continue;
@@ -215,11 +218,11 @@
       else if (r < dens + 0.18) put(L.bush, x, h - 0.1, z, 0.7 + r2 * 0.8, rnd() * 6.28);
     }
     // flowers in meadows
-    for (let k = 0; k < (G.Q.grass ? 60 : 24); k++) { const x = ox + rnd() * S, z = oz + rnd() * S, h = terrainH(x, z); if (G.paved(x, z, 3) || h < 3.6 || h > 40 || G.inZone(x, z) || forestAt(x, z) > 0.55 || slopeAt(x, z) > 0.5) continue; put(L.flower, x, h - 0.02, z, 0.8 + rnd() * 0.7, rnd() * 6.28); fc.push(flowerCols[(rnd() * flowerCols.length) | 0]); }
+    for (let k = 0; k < (G.Q.grass ? 60 : 24); k++) { const x = ox + rnd() * S, z = oz + rnd() * S, h = terrainH(x, z); if (G.dryAt(x, z) > 0.5 || G.paved(x, z, 3) || h < 3.6 || h > 40 || G.inZone(x, z) || forestAt(x, z) > 0.55 || slopeAt(x, z) > 0.5) continue; put(L.flower, x, h - 0.02, z, 0.8 + rnd() * 0.7, rnd() * 6.28); fc.push(flowerCols[(rnd() * flowerCols.length) | 0]); }
     // grass tufts
     const gN = G.Q.grass; let made = 0;
     for (let k = 0; k < gN * 2 && made < gN; k++) {
-      const x = ox + rnd() * S, z = oz + rnd() * S, h = terrainH(x, z); if (G.paved(x, z, 3) || h < 2.8 || h > 44 || G.inZone(x, z)) continue;
+      const x = ox + rnd() * S, z = oz + rnd() * S, h = terrainH(x, z); if (G.dryAt(x, z) > 0.5 || G.paved(x, z, 3) || h < 2.8 || h > 44 || G.inZone(x, z)) continue;
       if (rnd() < forestAt(x, z) * 0.55) continue; if (slopeAt(x, z) > 0.65) continue; if (G.poiNear && G.poiNear(x, z, 5)) continue;
       const m = moistAt(x, z); const s = 0.8 + rnd() * 1.1; put(L.grass, x, h - 0.05, z, s, rnd() * 6.28, s * (0.8 + rnd() * 0.7));
       gc.push(new C().setRGB(0.55 + (1 - m) * 0.3 + rnd() * 0.12, 0.82 + rnd() * 0.15, 0.3 + rnd() * 0.12)); made++;

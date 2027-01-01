@@ -61,6 +61,26 @@ G.paved = (x, z, margin) => {
   return false;
 };
 const TC = G.terrainCalls = { raw: 0, cached: 0 };
+/* outer regions: all beyond about 900 m, so the city and its roads keep their old ground */
+const LAKES = [[-900, -1300, 230], [1100, -1100, 260]];
+const RIVER = [[1100, -1100], [1750, -1270], [2350, -1300], [3100, -1550]];
+const DAM = [1420, -1184, 1.0, -0.26];   // centre x,z and the river's direction there
+const blob = (x, z, cx, cz, r) => smooth(r, r * 0.65, Math.hypot(x - cx, z - cz) + noise2(x * 0.008, z * 0.008) * r * 0.18);
+const dryAt = (x, z) => blob(x, z, 1700, 900, 750);
+const farmAt = (x, z) => blob(x, z, -1600, 300, 600);
+function shapeRegions(x, z, h) {
+  const dry = dryAt(x, z); if (dry) h = lerp(h, 8 + Math.abs(noise2(x * 0.018, z * 0.009)) * 7, dry);
+  const farm = farmAt(x, z); if (farm) h = lerp(h, 6.5, farm);
+  const pl = blob(x, z, 200, -1750, 480); if (pl) h = lerp(h, 42, smooth(0.35, 0.65, pl));   // steep sides
+  for (const [cx, cz, r] of LAKES) { const k = blob(x, z, cx, cz, r); if (k) h = lerp(h, -5, k); }
+  for (let i = 0; i < RIVER.length - 1; i++) {
+    const [ax, az] = RIVER[i], dx = RIVER[i + 1][0] - ax, dz = RIVER[i + 1][1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1);
+    const d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d < 60) h = lerp(h, Math.min(h, -3.5), smooth(60, 24, d));
+  }
+  const along = (x - DAM[0]) * DAM[2] + (z - DAM[1]) * DAM[3], across = (z - DAM[1]) * DAM[2] - (x - DAM[0]) * DAM[3];
+  if (Math.abs(along) < 30 && Math.abs(across) < 110) h = lerp(h, 16, smooth(16, 7, Math.abs(along / 1.033)) * smooth(110, 80, Math.abs(across)));
+  return h;
+}
 function terrainRaw(x, z) {
   TC.raw++;
   const wx = x + noise2(x * 0.0021 + 5.3, z * 0.0021 - 2.1) * 140, wz = z + noise2(x * 0.0021 - 7.7, z * 0.0021 + 9.4) * 140;
@@ -71,6 +91,7 @@ function terrainRaw(x, z) {
   const mt = smooth(0.52, 0.76, fbm(wx * 0.0017 - 30, wz * 0.0017 + 44, 3) * 0.5 + 0.5) * smooth(0.3, 0.7, mask);
   h += mt * Math.pow(rid, 2.5) * 118;
   h += fbm(x * 0.03, z * 0.03, 3) * 0.6 * mask + fbm(x * 0.012, z * 0.012, 3) * 4 * mask;
+  h = shapeRegions(x, z, h);
   const sp = smooth(140, 30, Math.hypot(x, z));              // a gentle meadow around the start
   h = lerp(h, 7 + fbm(x * 0.01, z * 0.01, 2) * 1.2, sp);
   for (const [cx, cz, hw, hd] of ZONES) { const d = Math.hypot(Math.max(Math.abs(x - cx) - hw, 0), Math.max(Math.abs(z - cz) - hd, 0)); if (d < 70) h = lerp(h, 7.5, smooth(70, 0, d)); }
@@ -100,7 +121,7 @@ function terrainH(x, z) {
 function tileH(fx, fz) { const ix = Math.floor(fx / TILE), iz = Math.floor(fz / TILE); return tileOf(ix, iz)[(fz - iz * TILE) * (TILE + 1) + (fx - ix * TILE)]; }
 function slopeAt(x, z) { const e = 1.5; const dx = terrainH(x + e, z) - terrainH(x - e, z), dz = terrainH(x, z + e) - terrainH(x, z - e); return Math.hypot(dx, dz) / (2 * e); }
 const moistAt = (x, z) => fbm(x * 0.004 + 100, z * 0.004 - 50, 3) * 0.5 + 0.5;
-const forestAt = (x, z) => smooth(0.38, 0.62, fbm(x * 0.006 - 70, z * 0.006 + 20, 3) * 0.5 + 0.5);
+const forestAt = (x, z) => smooth(0.38, 0.62, fbm(x * 0.006 - 70, z * 0.006 + 20, 3) * 0.5 + 0.5) * (1 - dryAt(x, z)) * (1 - farmAt(x, z));
 /* make sure every height tile covering a rectangle exists; stops when the time budget is spent and returns false */
 function prefetchTiles(x0, z0, x1, z1, deadline) {
   const T2 = TILE * CELL;
@@ -110,5 +131,5 @@ function prefetchTiles(x0, z0, x1, z1, deadline) {
   return true;
 }
 G.prefetchTiles = prefetchTiles;
-G.terrainH = terrainH; G.terrainRaw = terrainRaw; G.slopeAt = slopeAt;
+G.dryAt = dryAt; G.farmAt = farmAt; G.terrainH = terrainH; G.terrainRaw = terrainRaw; G.slopeAt = slopeAt;
 if (typeof module !== 'undefined') module.exports = { terrainH, slopeAt, WORLD_R, fbm, noise2, forestAt, moistAt };

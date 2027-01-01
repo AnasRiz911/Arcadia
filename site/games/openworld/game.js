@@ -224,7 +224,7 @@
   function buildMini() {
     miniBase = document.createElement('canvas'); miniBase.width = miniBase.height = MAP_N; const c = miniBase.getContext('2d'), im = c.createImageData(MAP_N, MAP_N);
     for (let j = 0; j < MAP_N; j++) for (let i = 0; i < MAP_N; i++) { const x = (i / MAP_N - 0.5) * WR * 2.2, z = (j / MAP_N - 0.5) * WR * 2.2, h = G.terrainRaw(x, z); let r, g, b;
-      if (h < -3) { r = 20; g = 62; b = 96; } else if (h < 0) { r = 52; g = 130; b = 150; } else if (h < 3) { r = 214; g = 198; b = 140; } else if (h < 34) { const f = forestAt(x, z); r = 90 - f * 40; g = 160 - f * 50; b = 60 - f * 20; } else if (h < 70) { r = 128; g = 120; b = 110; } else { r = 240; g = 244; b = 248; }
+      if (h < -3) { r = 20; g = 62; b = 96; } else if (h < 0) { r = 52; g = 130; b = 150; } else if (h < 3) { r = 214; g = 198; b = 140; } else if (G.dryAt(x, z) > 0.5) { r = 206; g = 170; b = 110; } else if (G.farmAt(x, z) > 0.5) { r = 176; g = 168; b = 72; } else if (h < 34) { const f = forestAt(x, z); r = 90 - f * 40; g = 160 - f * 50; b = 60 - f * 20; } else if (h < 70) { r = 128; g = 120; b = 110; } else { r = 240; g = 244; b = 248; }
       const k = (j * MAP_N + i) * 4; im.data[k] = r; im.data[k + 1] = g; im.data[k + 2] = b; im.data[k + 3] = 255; }
     c.putImageData(im, 0, 0); mini = $('mini'); miniCtx = mini.getContext('2d');
   }
