@@ -608,18 +608,20 @@
       const px = v.pos.x - before.x, pz = v.pos.z - before.z, pl = Math.hypot(px, pz) || 1, nx = px / pl, nz = pz / pl;
       const oa = other && other.ai && !other.rage ? other.ai.v || 0 : 0, ovx = other ? Math.sin(other.face) * oa + (other.kx || 0) : 0, ovz = other ? Math.cos(other.face) * oa + (other.kz || 0) : 0;
       const vn = (v.vx - ovx) * nx + (v.vz - ovz) * nz, closing = Math.max(0, -vn);
+      const square = Math.abs(fx * nx + fz * nz) > 0.6;   // nose or tail first, as opposed to a glancing scrape
       if (closing > 11) { damage((closing - 11) * 1.5); A.shake(Math.min(0.6, 0.1 + closing * 0.012)); A.burst(v.pos.clone().setY(v.pos.y + 1), 14, 1, 0.8, 0.4, 7); A.beep(90, 0.15); if (other) wreck(other, closing * 3); }
       if (veh !== v) return true;
       if (other && closing > 4) roadRage(other, closing);
       if (closing > 8) { const dir = fwd >= 0 ? 1 : -1; G.dent(v.car, dir); if (other) G.dent(other.car, -dir); }
       if (vn < 0) {
         /* momentum exchange: heavier vehicles shove lighter ones; walls only bounce a little and let you scrape along */
-        const mv = MASS[v.type] || 1, mo = other ? MASS[other.type] || 1 : 0, j = -(1 + 0.25) * vn / (1 / mv + (other ? 1 / mo : 0));
+        const mv = MASS[v.type] || 1, mo = other ? MASS[other.type] || 1 : 0, j = -(1 + 0.05) * vn / (1 / mv + (other ? 1 / mo : 0));
         v.vx += j / mv * nx; v.vz += j / mv * nz;
         if (other) { other.kx = (other.kx || 0) - j / mo * nx; other.kz = (other.kz || 0) - j / mo * nz; }
         const tx = -nz, tz = nx, vt = v.vx * tx + v.vz * tz; v.vx -= vt * 0.05 * tx; v.vz -= vt * 0.05 * tz;
         /* contact torque: the car swings round to run parallel to what it hit instead of crabbing sideways */
-        if (!tank0(v) && Math.hypot(v.vx, v.vz) > 3) { const dir = fwd >= 0 ? 1 : -1; v.face += angDiff(v.face, Math.atan2(dir * v.vx, dir * v.vz)) * Math.min(1, dt * 7); }
+        if (!other && square) v.vx = v.vz = 0;   // a wall stops the car dead; it is not turned aside
+        else if (!other && !tank0(v) && Math.hypot(v.vx, v.vz) > 3) { const dir = fwd >= 0 ? 1 : -1; v.face += angDiff(v.face, Math.atan2(dir * v.vx, dir * v.vz)) * Math.min(1, dt * 7); }
         v.pv = (v.pv || 0) + clamp(-(nx * fx + nz * fz) * closing * 0.03, -0.5, 0.5); v.rv = (v.rv || 0) + clamp((nx * fz - nz * fx) * closing * 0.03, -0.5, 0.5);
       }
     }
