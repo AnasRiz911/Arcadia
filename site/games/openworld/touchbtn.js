@@ -8,7 +8,8 @@
 .tb b::after{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#36e2c5 calc(var(--r,0)*1turn),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent 91%,#000 92%);mask:radial-gradient(closest-side,transparent 91%,#000 92%);pointer-events:none}
 #vpad #va,#vpad #vb{border-radius:18px;height:104px;background:linear-gradient(#ffffff2e,#0a0e16b0 45%,#0a0e16d0)!important}
 #vpad #va{width:74px;border-bottom:5px solid #36e2c5!important}#vpad #vb{width:64px;height:86px;border-bottom:5px solid #ff4d57!important}
-@media (max-height:420px){#bJump{right:96px!important;bottom:82px!important}}`;
+@media (max-height:420px){#bJump{right:96px!important;bottom:82px!important}}
+@media (max-width:480px){#arrows{left:8px!important;gap:6px!important}#arrows button{width:58px!important;height:58px!important}#pedals{right:8px!important;gap:6px!important}#pedals button{width:60px!important;height:70px!important}body #dash{bottom:auto!important;top:140px!important;left:8px!important;right:auto!important;transform:scale(.8)!important;transform-origin:left top}}`;
   document.head.appendChild(css);
   for (const [id, glyph] of [['bAtk', 'attack'], ['bJump', 'jump'], ['bRoll', 'roll']]) if ($(id) && G.icons.svg[glyph]) $(id).innerHTML = G.icons.svg[glyph];
   addEventListener('touchstart', e => {

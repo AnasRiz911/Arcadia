@@ -72,3 +72,8 @@ Every manager: `init(api) → bool`, `update(dt, ctx)`, `dispose() → bool`, `g
 | `navigation` | `nav.js`, `lanes.js` | `setTarget`, `showMap`, `routeTo`, `nextTurn`, `drawMini` |
 
 Known limits of this phase: `npc` and `traffic` still share one loop in `city.js`; `weather` is global; `mud`/`puddle` are 0 until Phase 5.
+
+## Phase 1, task 6: Android Back/Exit (BLOCKED: needs a real phone)
+Headless check passed: Controls panel -> map -> open pause menu -> resume, one step per Back.
+Device steps: 1) Title screen, Back: leaves to the games list. 2) In game, Back: pause menu; Back again: resume.
+3) Open the map, Back: map closes only. 4) Open Controls, Back: panel closes only. 5) Pause menu, "Exit to games": returns to the list.
