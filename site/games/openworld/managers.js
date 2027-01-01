@@ -52,7 +52,7 @@
     },
     moistureAt: (x, z) => typeof moistAt === 'function' ? moistAt(x, z) : 0.5,
     forestAt: (x, z) => typeof forestAt === 'function' ? forestAt(x, z) : 0,
-    getState: () => ({ terrainCalls: G.terrainCalls || 0, worldRadius: 950 }),
+    getState: () => ({ terrainCalls: G.terrainCalls || 0, worldRadius: WORLD_R }),
   };
 
   /* ---------- 3. traffic: cars, lane graph, police ---------- */

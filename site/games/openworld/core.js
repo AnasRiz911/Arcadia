@@ -30,7 +30,7 @@ function noise2(xin, yin) {
 function fbm(x, y, oct) { let sum = 0, amp = 1, f = 1, tot = 0; for (let i = 0; i < oct; i++) { sum += noise2(x * f, y * f) * amp; tot += amp; amp *= 0.5; f *= 2.03; } return sum / tot; }
 
 /* ---- the world: one island in the sea (sea level is y = 0) ---- */
-const WORLD_R = 950;
+const WORLD_R = 3000;   // island radius in metres
 /* flat ground for the city, airport (with its rail line), military base and old quarter: [x, z, halfWidth, halfDepth].
    The ring highway (radius 480 around 0,150) and its spurs must stay outside every zone: the audit in managers.js checks it. */
 const ZONES = [[0, 260, 170, 170], [360, 80, 65, 190], [-335, 120, 90, 100], [-610, 225, 74, 52]];
@@ -84,6 +84,7 @@ const TILE = 16, CELL = 2, tiles = new Map();
 function tileOf(ix, iz) {
   const key = ix * 100003 + iz; let t = tiles.get(key);
   if (!t) { t = new Float32Array((TILE + 1) * (TILE + 1)); for (let j = 0; j <= TILE; j++) for (let i = 0; i <= TILE; i++) t[j * (TILE + 1) + i] = terrainRaw((ix * TILE + i) * CELL, (iz * TILE + j) * CELL); if (tiles.size > 2400) tiles.delete(tiles.keys().next().value); tiles.set(key, t); }
+  if (tiles.size > 12000) tiles.delete(tiles.keys().next().value);   // oldest first, keeps memory flat on long drives
   return t;
 }
 function terrainH(x, z) {

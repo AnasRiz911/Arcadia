@@ -138,7 +138,7 @@
   /* ---------- crystal shards ---------- */
   function placeShards() {
     const r = mulberry32(777); const out = [];
-    for (let tries = 0; tries < 4000 && out.length < 7; tries++) { const a = r() * 6.283, d = 160 + r() * (WR * 0.72 - 160), x = Math.cos(a) * d, z = Math.sin(a) * d, h = terrainH(x, z);
+    for (let tries = 0; tries < 4000 && out.length < 7; tries++) { const a = r() * 6.283, d = 160 + r() * 524   /* shards stay near the city */, x = Math.cos(a) * d, z = Math.sin(a) * d, h = terrainH(x, z);
       if (G.inZone(x, z, 30) || h < 4 || h > 75 || slopeAt(x, z) > 0.5) continue; if (out.some(s => Math.hypot(s.x - x, s.z - z) < 230)) continue; out.push({ x, z, h }); }
     out.forEach((s, i) => { const got = (G.save.shards || [])[i]; const g = new THREE.Group(), core = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 0), new THREE.MeshStandardMaterial({ color: 0x66f0ff, emissive: 0x22c8ff, emissiveIntensity: 2.2, flatShading: true }));
       core.scale.y = 1.7; core.position.y = 3; g.add(core);
@@ -220,16 +220,17 @@
   function cull() { for (const e of [...ents]) if (e.guard < 0 && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) > 190) removeEnemy(e); }
 
   /* ---------- HUD ---------- */
+  const MAP_N = 440;
   function buildMini() {
-    miniBase = document.createElement('canvas'); miniBase.width = miniBase.height = 220; const c = miniBase.getContext('2d'), im = c.createImageData(220, 220);
-    for (let j = 0; j < 220; j++) for (let i = 0; i < 220; i++) { const x = (i / 220 - 0.5) * WR * 2.2, z = (j / 220 - 0.5) * WR * 2.2, h = terrainH(x, z); let r, g, b;
+    miniBase = document.createElement('canvas'); miniBase.width = miniBase.height = MAP_N; const c = miniBase.getContext('2d'), im = c.createImageData(MAP_N, MAP_N);
+    for (let j = 0; j < MAP_N; j++) for (let i = 0; i < MAP_N; i++) { const x = (i / MAP_N - 0.5) * WR * 2.2, z = (j / MAP_N - 0.5) * WR * 2.2, h = G.terrainRaw(x, z); let r, g, b;
       if (h < -3) { r = 20; g = 62; b = 96; } else if (h < 0) { r = 52; g = 130; b = 150; } else if (h < 3) { r = 214; g = 198; b = 140; } else if (h < 34) { const f = forestAt(x, z); r = 90 - f * 40; g = 160 - f * 50; b = 60 - f * 20; } else if (h < 70) { r = 128; g = 120; b = 110; } else { r = 240; g = 244; b = 248; }
-      const k = (j * 220 + i) * 4; im.data[k] = r; im.data[k + 1] = g; im.data[k + 2] = b; im.data[k + 3] = 255; }
+      const k = (j * MAP_N + i) * 4; im.data[k] = r; im.data[k + 1] = g; im.data[k + 2] = b; im.data[k + 3] = 255; }
     c.putImageData(im, 0, 0); mini = $('mini'); miniCtx = mini.getContext('2d');
   }
   function drawMini() {
     const W = mini.width, R = 330, s = W / (R * 2), ctx = miniCtx; ctx.clearRect(0, 0, W, W); ctx.save(); ctx.beginPath(); ctx.arc(W / 2, W / 2, W / 2, 0, 6.283); ctx.clip();
-    const px = (P.pos.x / (WR * 2.2) + 0.5) * 220, pz = (P.pos.z / (WR * 2.2) + 0.5) * 220, sw = R / (WR * 2.2) * 220; ctx.imageSmoothingEnabled = true;
+    const px = (P.pos.x / (WR * 2.2) + 0.5) * MAP_N, pz = (P.pos.z / (WR * 2.2) + 0.5) * MAP_N, sw = R / (WR * 2.2) * MAP_N; ctx.imageSmoothingEnabled = true;
     ctx.drawImage(miniBase, px - sw, pz - sw, sw * 2, sw * 2, 0, 0, W, W); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(0, 0, W, W);
     for (const e of ents) { if (e.dying) continue; const x = W / 2 + (e.pos.x - P.pos.x) * s, y = W / 2 + (e.pos.z - P.pos.z) * s; if (Math.hypot(x - W / 2, y - W / 2) < W / 2 - 3) { ctx.fillStyle = '#ff5a4d'; ctx.fillRect(x - 2, y - 2, 4, 4); } }
     for (const sh of shards) { if (sh.got) continue; let x = (sh.x - P.pos.x) * s, y = (sh.z - P.pos.z) * s; const l = Math.hypot(x, y), m = W / 2 - 9; if (l > m) { x *= m / l; y *= m / l; } ctx.fillStyle = '#66f0ff'; ctx.beginPath(); ctx.moveTo(W / 2 + x, W / 2 + y - 6); ctx.lineTo(W / 2 + x + 5, W / 2 + y); ctx.lineTo(W / 2 + x, W / 2 + y + 6); ctx.lineTo(W / 2 + x - 5, W / 2 + y); ctx.fill(); }
