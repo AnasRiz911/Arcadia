@@ -106,6 +106,22 @@
     return [fwd, -Math.sin(v.pitch) * fwd * lift - (1 - lift) * 28, stall];
   };
 
+  /* Police car steering toward (tx, tz); stops at `keep` metres and backs out when wedged. */
+  F.chase = function (v, tx, tz, speed, keep, dt) {
+    const dx = tx - v.pos.x, dz = tz - v.pos.z, d = Math.hypot(dx, dz);
+    const turn = Math.atan2(Math.sin(Math.atan2(dx, dz) - v.face), Math.cos(Math.atan2(dx, dz) - v.face));
+    if (v.last && !(v.back > 0)) {   // barely moved although driving: something is in the way
+      v.wedged = Math.hypot(v.pos.x - v.last[0], v.pos.z - v.last[1]) < v.last[2] * 0.3 ? (v.wedged || 0) + dt : 0;
+      if (v.wedged > 0.8) { v.back = 1; v.wedged = 0; }
+    }
+    const want = v.back > 0 ? -7 : d <= keep ? 0 : Math.min(speed, (d - keep) * 1.4 + 1) * (Math.abs(turn) > 1.2 ? 0.45 : 1);
+    v.back = Math.max(0, (v.back || 0) - dt);
+    v.cs = (v.cs || 0) + (want - (v.cs || 0)) * (1 - Math.exp(-(d <= keep + 2 ? 7 : 2.5) * dt));
+    v.face += Math.max(-2 * dt, Math.min(2 * dt, turn)) * Math.min(1, Math.abs(v.cs) / 4) * (v.cs < 0 ? -1 : 1);
+    v.last = [v.pos.x, v.pos.z, Math.abs(v.cs) * dt];
+    v.pos.x += Math.sin(v.face) * v.cs * dt; v.pos.z += Math.cos(v.face) * v.cs * dt;
+  };
+
   /* Advances the player; P.pos is left at the interpolated position for drawing. */
   F.move = function (P, dt, limit, onLand) {
     if (!world) init();

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.34.0
+- Police cars now chase you, close in from different sides, ram your vehicle and search where you were last seen.
+
 ## 0.33.0
 - Wanted levels 1-5 differ in officer numbers, arrival speed, weapons and gunship fire rate.
 - Helicopter rotors need about three seconds to spin up before lifting off.

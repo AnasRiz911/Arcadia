@@ -596,6 +596,17 @@
   /* ---------- frame ---------- */
   /* drive round a roundabout island instead of through it */
   function around(x, z) { for (const [rx, rz] of G.RB) { const R = Math.abs(rx) === 58 ? 8 : 14, dx = x - rx, dz = z - rz, q = Math.hypot(dx, dz); if (q < R) { const ux = q > 0.1 ? dx / q : 1, uz = q > 0.1 ? dz / q : 0; return [rx + ux * R, rz + uz * R]; } } return [x, z]; }
+  /* chase what is seen, otherwise search the last known spot; several cars close in from different sides */
+  function policeChase(v, dt) {
+    v.ai = null; v.chasing = true;
+    const P = A.P.pos, seen = spots(v.pos, 80); if (seen) lastSeen.copy(P);
+    const T = seen ? P : lastSeen, side = cars.indexOf(v) * 2.4, far = Math.hypot(T.x - v.pos.x, T.z - v.pos.z) > 16, r = veh && far ? 9 : 0;
+    G.phys.chase(v, T.x + Math.sin(side) * r, T.z + Math.cos(side) * r, seen ? 24 : 12, veh ? 2.5 : 7, dt);
+    G.world.collide(v.pos, 1.6); v.pos.y = ground(v.pos.x, v.pos.z) + 0.2; v.g.position.copy(v.pos); v.g.rotation.set(0, v.face, 0);
+    for (const w of v.wheels) w.roll.rotation.x += v.cs * dt / (w.r || 0.46);
+    v.ramT = Math.max(0, (v.ramT || 0) - dt);
+    if (veh && v !== veh && !v.ramT && Math.abs(v.cs) > 6 && near(P, v.pos, 3.6)) { v.ramT = 1.5; damage(10); A.shake(0.3); A.beep(90, 0.15); }
+  }
   /* road rage: ram the player, then drive off */
   function rageDrive(v, dt) {
     const r = v.rage; if (r.mode === 'wait') return; r.t -= dt;
@@ -641,6 +652,7 @@
       if (v.ai && v.ai.ring) {
         const a = v.ai; a.t += a.dir * a.sp * dt / a.r; const x = Math.cos(a.t) * a.r, z = 150 + Math.sin(a.t) * a.r; let px = x, pz = z; for (const [rx, rz] of G.RB) { const q = Math.hypot(x - rx, z - rz); if (q < 14) { const ux = x - rx, uz = z - rz, o = (ux * Math.cos(a.t) + uz * Math.sin(a.t)) || 1, s = Math.sign(o) * a.dir * a.dir, side = Math.sqrt(Math.max(0, 196 - q * q)) * (s || 1); px += Math.cos(a.t) * side; pz += Math.sin(a.t) * side; } } const dk = Math.exp(-0.7 * dt); a.sx = Math.max(-10, Math.min(10, a.sx || 0)) * dk; a.sz = Math.max(-10, Math.min(10, a.sz || 0)) * dk; px += a.sx; pz += a.sz; v.pos.set(px, ground(px, pz) + 0.4, pz); v.face = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir); v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.sp / 0.46 * dt;
       } else if (v.rage) rageDrive(v, dt);
+      else if (v.type === 'police' && wanted && (v.ai || v.chasing) && near(v.pos, A.P.pos, 150)) policeChase(v, dt);
       else if (v.ai) {
         const a = v.ai, hx = Math.sin(v.face), hz = Math.cos(v.face), town = a.cx === 0, alongZ = Math.abs(hz) > 0.7, green = (G.uTime.value % 16 < 8) === alongZ;
         const along = alongZ ? (v.pos.z - CITY.z) * Math.sign(hz) : (v.pos.x - CITY.x) * Math.sign(hx), gap = ((-along % 40) + 40) % 40;
