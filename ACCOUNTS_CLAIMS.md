@@ -1,0 +1,19 @@
+# Arcadia Wilds — Account Self-Assignment Queue
+
+| Phase | Title | Depends On | Status | Session ID | Updated / Note |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Phase 0 | Repo Audit, Progress & 8-Manager Architecture | — | CLAIMED | acct-0101-0432-k7q2 | 2027-01-01T04:32:22Z |
+| Phase 1 | Phase 8 Controls, Icons, Rebinding, Small-Screen Fit & Back/Exit | Phase 0 | OPEN | — | — |
+| Phase 2 | World Expansion, Biomes & Connected Roads | Phase 1 | OPEN | — | — |
+| Phase 3 | Railways, Marine Transport, Airport & Military Base | Phase 2 | OPEN | — | — |
+| Phase 4 | Vehicle Handling, Collisions, Traffic AI & Police (1–5) | Phase 3 | OPEN | — | — |
+| Phase 5 | Regional Weather & Surface Physics | Phase 4 | OPEN | — | — |
+| Phase 6 | Pedestrians & Living-World AI | Phase 5 | OPEN | — | — |
+| Phase 7 | Buildings, Businesses, Properties & Safe Houses | Phase 6 | OPEN | — | — |
+| Phase 8 | Transport Variety, Radial Wheel & Contextual Prompts | Phase 7 | OPEN | — | — |
+| Phase 9 | Toggleable, Save-Safe Cheat Menu | Phase 8 | OPEN | — | — |
+| Phase 10 | Flagship UI/UX, Menu Selector, Circular Radar & Loading Screen | Phase 9 | OPEN | — | — |
+| Phase 11 | Accurate World Map & Turn-by-Turn GPS | Phase 10 | OPEN | — | — |
+| Phase 12 | Maximum FPS, Frame-Pacing & Android Asset Optimisation | Phase 11 | OPEN | — | — |
+| Phase 13 | Full Integration QA & Defect-Fix Pass | Phase 12 | OPEN | — | — |
+| Phase 14 | Documentation, Final Android Build & Git Release | Phase 13 | OPEN | — | — |
