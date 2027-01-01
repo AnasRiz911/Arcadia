@@ -22,7 +22,7 @@
   const cooling = (id, left) => { full[id] = left > 0 ? Math.max(full[id] || 0, left) : 0; ring(id, full[id] ? left / full[id] : 0); };
   setInterval(() => {
     const P = G.player; if (!P) return;
-    cooling('bAtk', P.atkT || 0); cooling('bRoll', P.roll || 0);
+    const a = G.city && G.city.ammo(); cooling('bAtk', a && a.reloading ? a.left : P.atkT || 0); cooling('bRoll', P.roll || 0);
     ring('bJump', P.maxSt && P.st < P.maxSt - 1 ? Math.max(0, P.st / P.maxSt) : 0);   // stamina
   }, 80);
 })();

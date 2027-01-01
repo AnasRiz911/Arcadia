@@ -20,3 +20,4 @@
 | 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | STARTED | | task 1 leftover, then 5, 6 |
 | 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | HANDOFF | | Done: tasks 2,3,4,6(code), task 1 buttons; HUD overlap audit clean at 360x640, 640x360, 915x412, 1024x768 (foot+drive). Next: check pause menu, Controls panel and map cards for clipping at those sizes; verify steering-wheel option; then run Phase 1 gate, bump version, CHANGELOG |
 | 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | STARTED | | menu clipping, steering wheel, gate |
+| 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | GATE-PASSED | | Phase 1 gate passed, v0.41.0; BLOCKED: real phone Back/Exit, real controller. Next OPEN: Phase 2 task 1 (streamed world expansion) |

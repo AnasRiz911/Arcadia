@@ -745,7 +745,7 @@
     aiming: () => weapon > 0 && !veh,
     reload,
     wanted: () => wanted,
-    ammo: () => ({ gun: GUNS[weapon].n, mag: ammo[weapon], reserve: reserve[weapon], reloading: reloadT > 0 }),
+    ammo: () => ({ gun: GUNS[weapon].n, mag: ammo[weapon], reserve: reserve[weapon], reloading: reloadT > 0, left: Math.max(0, reloadT) }),
     held() { if ((veh || weapon === 2) && A.IN.hold) shoot(); },
     camDist() { return !veh ? 0 : (veh.type === 'plane' ? 22 : veh.type === 'heli' ? 17 : 11) * Math.sqrt(veh.k || 1) * (G.zoom || 1); },
     blocked(p) { return boxes.some(b => p.y < b.top && Math.abs(p.x - b.x) < b.w + 0.4 && Math.abs(p.z - b.z) < b.d + 0.4); },

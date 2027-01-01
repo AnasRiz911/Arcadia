@@ -18,7 +18,7 @@
     ['camera', 'Camera', 'KeyV', 11, 'camera'], ['map', 'Map', 'KeyM', 8, 'map'], ['pause', 'Pause / Back', 'Escape', 9, 'pause'],
   ].map(([id, label, def, pad, glyph]) => ({ id, label, def, pad, glyph }));
   const BY = Object.fromEntries(ACTIONS.map(a => [a.id, a]));
-  const DEFAULT_TOUCH = { layout: 'standard', steer: 'stick', scale: 100, opacity: 80, haptics: true };
+  const DEFAULT_TOUCH = { layout: 'standard', steer: 'arrows', scale: 100, opacity: 80, haptics: true };
 
   const C = G.controls = { actions: ACTIONS, listening: null };
   let keys = Object.assign({}, store.get('binds', {})), pads = Object.assign({}, store.get('padBinds', {}));
