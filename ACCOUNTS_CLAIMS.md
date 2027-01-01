@@ -4,7 +4,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Phase 0 | Repo Audit, Progress & 8-Manager Architecture | — | DONE | acct-0101-0432-k7q2 | 007e4d1 |
 | Phase 1 | Phase 8 Controls, Icons, Rebinding, Small-Screen Fit & Back/Exit | Phase 0 | DONE | acct-0101-0456-w9d4 | Phase 1 gate passed, v0.41.0; BLOCKED: real phone Back/Exit, real controller. Next OPEN: Phase 2 task 1 (streamed world expansion) |
-| Phase 2 | World Expansion, Biomes & Connected Roads | Phase 1 | HANDOFF | acct-0101-0549-s4h7 | task 2: clean junction markings (lane lines cross at ring junctions), tunnels, interchanges/ramps/exits, toll plazas, service roads, traffic lights, parking, crossings, cycle lanes, bus stops; then the Phase 2 gate |
+| Phase 2 | World Expansion, Biomes & Connected Roads | Phase 1 | CLAIMED | acct-0101-0550-j3c5 | junction markings |
 | Phase 3 | Railways, Marine Transport, Airport & Military Base | Phase 2 | OPEN | — | — |
 | Phase 4 | Vehicle Handling, Collisions, Traffic AI & Police (1–5) | Phase 3 | OPEN | — | — |
 | Phase 5 | Regional Weather & Surface Physics | Phase 4 | OPEN | — | — |
