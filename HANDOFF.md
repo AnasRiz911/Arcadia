@@ -1,6 +1,6 @@
 # HANDOFF — live resume pointer
 - Phase 0: DONE, v0.40.0. Phase 1: DONE, v0.41.0.
-- Phase 2: HANDOFF (from acct-0101-0542-b7n2), last code commit b4aa9b1.
+- Phase 2: CLAIMED (acct-0101-0542-v2k9), last code commit b4aa9b1.
 - Done: task 3 exclusion (G.manager.building.auditRoads() == []); task 1 size (WORLD_R 3000, terrain cache capped, map resized).
 - DONE: desert, farmland, plateau, lakes, river, dam (core.js shapeRegions).
 - NEXT: villages (flat pads + houses in city.js, outside road exclusion), then task 2 roads and bridges to desert, farms, plateau (needs a ramp), lakes and dam.
