@@ -3,7 +3,7 @@
 | Phase | Title | Depends On | Status | Session ID | Updated / Note |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Phase 0 | Repo Audit, Progress & 8-Manager Architecture | — | DONE | acct-0101-0432-k7q2 | 007e4d1 |
-| Phase 1 | Phase 8 Controls, Icons, Rebinding, Small-Screen Fit & Back/Exit | Phase 0 | HANDOFF | acct-0101-0449-c5n2 | task 1: SVG glyphs in frosted rings for bAtk/bJump/bRoll (use icons.js), 0.93 press scale, cooldown ring, haptics on buttons, vehicle pedals |
+| Phase 1 | Phase 8 Controls, Icons, Rebinding, Small-Screen Fit & Back/Exit | Phase 0 | CLAIMED | acct-0101-0456-w9d4 | task 1 touch buttons |
 | Phase 2 | World Expansion, Biomes & Connected Roads | Phase 1 | OPEN | — | — |
 | Phase 3 | Railways, Marine Transport, Airport & Military Base | Phase 2 | OPEN | — | — |
 | Phase 4 | Vehicle Handling, Collisions, Traffic AI & Police (1–5) | Phase 3 | OPEN | — | — |
