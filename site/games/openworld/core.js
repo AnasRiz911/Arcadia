@@ -124,6 +124,8 @@ function tileOf(ix, iz) {
 /* river bridge: terrainH (what feet and wheels stand on) is the deck; naturalH (what the ground mesh shows) stays the river bed */
 const BRIDGE = { x: 2000, z0: -1365, z1: -1200, y: 7.5, half: 10 };
 function terrainH(x, z) { return Math.abs(x - BRIDGE.x) < BRIDGE.half && z > BRIDGE.z0 && z < BRIDGE.z1 ? BRIDGE.y : naturalH(x, z); }
+/* height-aware ground: anyone well below the deck stands or swims on the river bed, not the bridge */
+G.groundAt = (x, z, y) => y < BRIDGE.y - 1.5 ? naturalH(x, z) : terrainH(x, z);
 function naturalH(x, z) {
   TC.cached++;
   const gx = x / CELL, gz = z / CELL, fx = Math.floor(gx), fz = Math.floor(gz), u = gx - fx, v = gz - fz;

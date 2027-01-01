@@ -209,8 +209,8 @@
     {   // river bridge deck, guard rails and piers
       const b = G.BRIDGE, L = b.z1 - b.z0, z = (b.z0 + b.z1) / 2;
       B(S, b.half * 2, 0.8, L, 0x282b30, b.x, b.y - 0.15, z); B(S, 0.5, 0.05, L, 0xf2c94c, b.x, b.y + 0.28, z);
-      for (const s of [-1, 1]) { const x = b.x + s * (b.half - 0.25); B(S, 0.5, 1.1, L, 0xb0bac4, x, b.y + 0.8, z); boxes.push({ x, z, w: 0.25, d: L / 2, top: b.y + 1.35 }); }
-      for (const o of [-45, 0, 45]) B(S, 3, 13, 4, 0x8a8f96, b.x, b.y - 7, z + o);
+      for (const s of [-1, 1]) { const x = b.x + s * (b.half - 0.25); B(S, 0.5, 1.1, L, 0xb0bac4, x, b.y + 0.8, z); boxes.push({ x, z, w: 0.25, d: L / 2, top: b.y + 1.35, base: b.y - 0.6 }); }
+      for (const o of [-45, 0, 45]) { B(S, 3, 13, 4, 0x8a8f96, b.x, b.y - 7, z + o); boxes.push({ x: b.x, z: z + o, w: 1.5, d: 2, top: b.y - 0.6 }); }
       G.pave([[b.x, b.z0], [b.x, b.z1]], b.half * 2);
     }
     {   // outer highways (index 5 on): streetlights every 55 m and a direction sign where each route starts
@@ -783,7 +783,7 @@
       const base = G.world.collide;
       G.world.collide = (p, r) => {
         if (p.y - ground(p.x, p.z) < 12) base(p, r);
-        for (const b of boxes) { if (p.y > b.top) continue; const dx = p.x - b.x, dz = p.z - b.z, ox = b.w + r - Math.abs(dx), oz = b.d + r - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) p.x += dx < 0 ? -ox : ox; else p.z += dz < 0 ? -oz : oz; } }
+        for (const b of boxes) { if (p.y > b.top || p.y + 1.7 < b.base) continue; const dx = p.x - b.x, dz = p.z - b.z, ox = b.w + r - Math.abs(dx), oz = b.d + r - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) p.x += dx < 0 ? -ox : ox; else p.z += dz < 0 ? -oz : oz; } }
         solid(p, r);
       };
       G.IN = A.IN; beam = new THREE.SpotLight(0xfff1d0, 0, 70, 0.55, 0.5, 1.3); S.add(beam, beam.target); buildCity(); details(); dressing(); fleet(); highwayTraffic(); ui(); if (G.districts) G.districts.build(S, boxes);

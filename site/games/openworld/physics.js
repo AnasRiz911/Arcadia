@@ -14,7 +14,7 @@
     world = new RAPIER.World({ x: 0, y: -GRAV, z: 0 });
     boxes = G.city.boxes;
     for (const b of boxes) {
-      const hy = (b.top + 20) / 2;
+      const hy = (b.top - (b.base === undefined ? -20 : b.base)) / 2;
       const c = world.createCollider(RAPIER.ColliderDesc.cuboid(b.w, hy, b.d).setTranslation(b.x, b.top - hy, b.z));
       if (b.w === 1.4 && b.d > 8) { train = b; trainCol = c; }   // the shuttle train moves
     }
@@ -151,7 +151,7 @@
       const m = kcc.computedMovement(), was = P.vy;
       sim.x += m.x; sim.y += m.y; sim.z += m.z;
       let on = kcc.computedGrounded() && P.vy <= 0;
-      const floor = Math.max(terrainH(sim.x, sim.z), P.swim ? -0.7 : -99);   // water surface, and never under the ground
+      const floor = Math.max(G.groundAt(sim.x, sim.z, sim.y), P.swim ? -0.7 : -99);   // water surface, and never under the ground
       if (sim.y <= floor) { sim.y = floor; on = true; }
       if (on) { P.vy = 0; if (was < -14) onLand(-was); } else if (was > 0 && m.y < was * STEP * 0.5) P.vy = 0;  // head bump
       P.grounded = on;

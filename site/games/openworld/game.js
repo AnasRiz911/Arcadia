@@ -182,7 +182,7 @@
     const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw); let ix = IN.mx, iy = IN.my; const il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; }
     IN.dx = -sy * iy + cy * ix; IN.dz = -cy * iy - sy * ix; const mag = Math.min(1, il);
     if (IN.atk) { IN.atk = false; if (!G.city.fire()) startAttack(); } if (IN.dodge) { IN.dodge = false; startRoll(); }
-    const h = terrainH(P.pos.x, P.pos.z); P.swim = h < -0.45; let spd = P.swim ? 3.6 : 6.4; const wantSprint = IN.sprint && mag > 0.1 && !P.swim && P.st > 1 && P.atkT <= 0;
+    const h = G.groundAt(P.pos.x, P.pos.z, P.pos.y); P.swim = h < -0.45; let spd = P.swim ? 3.6 : 6.4; const wantSprint = IN.sprint && mag > 0.1 && !P.swim && P.st > 1 && P.atkT <= 0;
     if (wantSprint) { spd = 10.4; P.st -= 15 * dt; P.stT = 0.6; } if (P.atkT > 0) spd *= 0.35;
     let tx = IN.dx * spd * mag, tz = IN.dz * spd * mag;
     if (P.roll > 0) { P.roll -= dt; tx = P.rollDir.x * 15; tz = P.rollDir.z * 15; P.vx = tx; P.vz = tz; }
@@ -192,9 +192,9 @@
     if (G.phys && G.phys.loaded) G.phys.move(P, dt, limit, v => { P.hp -= Math.min(30, (v - 14) * 3); if (P.hp <= 0) hurtPlayer(1, 0, 0); });
     else {
     const ox = P.pos.x, oz = P.pos.z; P.pos.x += P.vx * dt; P.pos.z += P.vz * dt;
-    const nh = terrainH(P.pos.x, P.pos.z); if (P.grounded && nh - h > 0.55 * Math.max(0.016, dt) * 60 && slopeAt(P.pos.x, P.pos.z) > 1.15) { P.pos.x = ox; P.pos.z = oz; P.vx = P.vz = 0; }
+    const nh = G.groundAt(P.pos.x, P.pos.z, P.pos.y); if (P.grounded && nh - h > 0.55 * Math.max(0.016, dt) * 60 && slopeAt(P.pos.x, P.pos.z) > 1.15) { P.pos.x = ox; P.pos.z = oz; P.vx = P.vz = 0; }
     limit(P.pos);
-    const gy = Math.max(terrainH(P.pos.x, P.pos.z), P.swim ? -0.7 + Math.sin(G.uTime.value * 2) * 0.08 : -99);
+    const gy = Math.max(G.groundAt(P.pos.x, P.pos.z, P.pos.y), P.swim ? -0.7 + Math.sin(G.uTime.value * 2) * 0.08 : -99);
     P.vy -= 24 * dt; P.pos.y += P.vy * dt; if (P.pos.y <= gy) { P.pos.y = gy; if (P.vy < -14) { P.hp -= Math.min(30, (-P.vy - 14) * 3); if (P.hp <= 0) hurtPlayer(1, 0, 0); } P.vy = 0; P.grounded = true; } else if (P.pos.y > gy + 0.15) P.grounded = false;
     }
     if (P.atkT > 0) { P.atkT -= dt; const dur = P.combo === 3 ? 0.55 : 0.4; if (!P.atkHit && P.atkT < dur * 0.62) doHit(); } else P.comboT -= dt;
