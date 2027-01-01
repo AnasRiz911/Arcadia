@@ -103,3 +103,11 @@ Island radius 3000 m (was 950, about 10x area). Terrain streams in 96 m chunks; 
 | 3 Exclusion zones | Done | auditRoads() returns [] (flyover rails and piers marked as structure) |
 | perf frame/memory | BLOCKED (needs real phone) | Headless Low, software GL, at start: 372 draw calls, 541k triangles, 111 MB JS heap. Not frame-rate evidence |
 | Android APK | Built by the Release workflow on push | Result in SESSION_HISTORY.md |
+
+## Phase 3 (in progress)
+| Task | Status | Evidence / limit |
+| :--- | :--- | :--- |
+| 1 Railways | Done in headless tests | rail.js. Barriers tested through G.rail.blocks, not by watching a car stop. Line not drawn on the map. Phone not tested |
+| 2 Water and marine | Not started | |
+| 3 Airport | Not started (earlier static airport only) | |
+| 4 Military base | Not started (earlier walls and buildings only) | |
