@@ -363,6 +363,13 @@
   const posts = [];
   const SIZE = { tank: [1.9, 3], plane: [1, 4.8], heli: [1.3, 2.4] };
   const tank0 = v => v.type === 'tank' || v.type === 'heli' || v.type === 'plane';
+  /* road handling per class: top m/s, acc and brake m/s2, grip = how fast sideways slip dies, cap = cornering limit, lock = steering angle */
+  const HANDLING = {
+    car: { top: 38, acc: 17, brake: 34, grip: 12, cap: 30, lock: 0.52 },
+    police: { top: 44, acc: 20, brake: 38, grip: 13.5, cap: 33, lock: 0.54 },
+    ambulance: { top: 31, acc: 11, brake: 26, grip: 9, cap: 23, lock: 0.46 },
+    tank: { top: 13, acc: 8, brake: 34 },
+  };
   const MASS = { car: 1, police: 1.15, ambulance: 1.8, tank: 6, heli: 1.5, plane: 1.5 };
   /* body suspension: a spring and damper for pitch and roll, driven by acceleration (weight transfer) */
   function suspend(v, aL, aY, dt) {
@@ -559,9 +566,9 @@
       roll = high > 1 ? v.steer * 0.7 : 0;
     } else {
       const fwd0 = fwd, lat0 = lat, tank = t === 'tank', hand = !tank && (K('Space') || IN.c), slope = (deck(v.pos.x + fx * 2, v.pos.z + fz * 2) - deck(v.pos.x - fx * 2, v.pos.z - fz * 2)) / 4;
-      const top = tank ? 13 : 38;
-      if (gas > 0) fwd += (fwd < 0 ? 30 : (tank ? 8 : 17) * (1 - fwd / top)) * gas * dt;
-      else if (gas < 0) fwd += (fwd > 0 ? 34 : fwd > -10 ? 9 : 0) * gas * dt;
+      const H = HANDLING[t] || HANDLING.car, top = H.top;
+      if (gas > 0) fwd += (fwd < 0 ? 30 : H.acc * (1 - fwd / top)) * gas * dt;
+      else if (gas < 0) fwd += (fwd > 0 ? H.brake : fwd > -10 ? 9 : 0) * gas * dt;
       else fwd = damp(fwd, 0, 0.5, dt);
       fwd -= slope * 9 * dt;
       if (hand) fwd = damp(fwd, 0, 0.7, dt);
@@ -569,9 +576,9 @@
       else {
         /* tyres: steering lock shrinks with speed, cornering is limited by grip, and grip fades once the car slides */
         const wet = G.manager.weather.grip(v.pos.x, v.pos.z), sp = Math.abs(fwd), slip = Math.abs(lat), sat = clamp((slip - 4) / 9, 0, 1);
-        lat = damp(lat, 0, (hand ? 1.8 : 12) * (1 - 0.65 * sat) * wet, dt);
-        const want = fwd * Math.tan(v.steer * 0.52 / (1 + sp * sp / 500)) / 2.8 * (hand ? 1.5 : 1);
-        const cap = 30 * wet * (1 - 0.35 * sat) * (hand ? 1.8 : 1) / Math.max(sp, 5);
+        lat = damp(lat, 0, (hand ? 1.8 : H.grip) * (1 - 0.65 * sat) * wet, dt);
+        const want = fwd * Math.tan(v.steer * H.lock / (1 + sp * sp / 500)) / 2.8 * (hand ? 1.5 : 1);
+        const cap = H.cap * wet * (1 - 0.35 * sat) * (hand ? 1.8 : 1) / Math.max(sp, 5);
         yaw = clamp(want, -cap, cap);
         fwd -= Math.sign(fwd) * Math.min(slip, 12) * 0.25 * dt;
         if (sat > 0.25 && sp > 8 && !hand) A.burst(new V3(v.pos.x - fx * 2, gy + 0.2, v.pos.z - fz * 2), 2, 0.6, 0.6, 0.6, 2.5);
