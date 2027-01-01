@@ -77,3 +77,13 @@ Known limits of this phase: `npc` and `traffic` still share one loop in `city.js
 Headless check passed: Controls panel -> map -> open pause menu -> resume, one step per Back.
 Device steps: 1) Title screen, Back: leaves to the games list. 2) In game, Back: pause menu; Back again: resume.
 3) Open the map, Back: map closes only. 4) Open Controls, Back: panel closes only. 5) Pause menu, "Exit to games": returns to the list.
+
+## Phase 1 gate (acct-0101-0456-w9d4)
+| Task | Status | Evidence |
+| :--- | :--- | :--- |
+| 1 Touch buttons, joystick, vehicle controls, layouts | Done | touchbtn.js, game.js, hud.js, nav.js wheel; headless touch tests |
+| 2 Glyph library | Done (earlier session) | icons.js; PlayStation/Xbox live switching BLOCKED (needs real controllers) |
+| 3 Rebinding | Done | controls.js; pad capture tested with mock pad |
+| 4 Gamepad polish | Done in code | mock pad; real rumble BLOCKED (needs controller) |
+| 5 Small screens | Done | HUD overlap and menu clipping checks at 360x640, 640x360, 915x412, 1024x768 |
+| 6 Back/Exit | BLOCKED (needs real phone) | layered Back checked headless; steps above |

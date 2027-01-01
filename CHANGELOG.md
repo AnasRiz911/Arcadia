@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.41.0
+- New touch buttons with cooldown, reload and stamina rings; floating joystick with sprint; working steering-wheel option.
+- Controller and key rebinding, pressure-sensitive triggers, controller notices.
+- Back closes panels one at a time; portrait driving layout no longer overlaps.
+
 ## 0.40.0
 - Internal: the world now runs through one coordinator with eight managers (streaming, terrain, traffic, NPCs, weather, transport, buildings, navigation). No gameplay change.
 
