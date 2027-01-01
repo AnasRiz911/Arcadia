@@ -46,7 +46,8 @@ const HIGHWAYS = [HW, [[0, 420], [0, 630]], [[240, -90], [300, -142], [380.8, -1
   // village highways: ring to farm (north of the old quarter), desert and lakeside
   [[-480, 150], [-560, 110], [-720, 110], [-1100, 220], [-1400, 300], [-1548, 300]],
   [[380.8, 442.2], [700, 620], [1200, 860], [1648, 900]],
-  [[-240, -265.7], [-380, -520], [-520, -840], [-580, -1000], [-648, -1000]]];
+  [[-240, -265.7], [-380, -520], [-520, -840], [-580, -1000], [-648, -1000]],
+  [[0, -330], [100, -650], [200, -950], [200, -1620]]];   // north road; the last leg ramps up the plateau
 const STREETS = [...[-20, 30, 80].map(z => [[-105, z], [105, z]]), ...[-58, 58].map(x => [[x, -45], [x, 105]])];
 const SEGS = []; for (const [list, hw] of [[ROADS, 5], [HIGHWAYS, 10], [STREETS, 4.5]]) for (const r of list) for (let i = 1; i < r.length; i++) SEGS.push([...r[i - 1], ...r[i], hw]);
 const RB = [[0, 630], [380.8, -142.2], [-443.5, -33.7], [0, -330], [-58, 30], [58, 30]]; G.RB = RB;
@@ -101,7 +102,10 @@ function terrainRaw(x, z) {
   h = lerp(h, 7 + fbm(x * 0.01, z * 0.01, 2) * 1.2, sp);
   for (const [cx, cz, hw, hd] of ZONES) { const d = Math.hypot(Math.max(Math.abs(x - cx) - hw, 0), Math.max(Math.abs(z - cz) - hd, 0)); if (d < 70) h = lerp(h, 7.5, smooth(70, 0, d)); }
   const rd = roadD(x, z), reach = 14 + Math.abs(h - 7.5) * 1.5;
-  if (rd < reach) h = lerp(h, 7.5, smooth(reach, 5, rd));
+  if (z < -950 && z > -1720 && Math.abs(x - 200) < 90) {   // plateau ramp (about 6%): replaces the flat road grading here
+    const ry = lerp(7.5, 42, clamp((-950 - z) / 600, 0, 1)), d = Math.abs(x - 200);
+    h = lerp(h, ry, smooth(40 + Math.abs(h - ry) * 1.2, 16, d) * smooth(-1720, -1650, z));
+  } else if (rd < reach) h = lerp(h, 7.5, smooth(reach, 5, rd));
   return h;
 }
 /* Cached height field: 2 m lattice (the same one the terrain mesh uses), 16x16-cell tiles built on demand, bilinear lookups.
