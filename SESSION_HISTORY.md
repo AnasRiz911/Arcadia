@@ -63,3 +63,4 @@
 | 2027-01-01 09:28 | acct-0101-1440-r7m3 | Phase 3 | HANDOFF | 2fa1955 | Task 1 done (see checkpoint). Next: task 2, harbour and boats on the lakes (LAKES in core.js) and coast; handle ground under the bridge with G.groundAt |
 | 2027-01-01 09:20 | acct-0101-1450-m4b8 | Phase 3 | STARTED | base 1f23fca | Task 2 water and marine transport |
 | 2027-01-01 09:30 | acct-0101-1450-m4b8 | Phase 3 | CHECKPOINT | marine.js managers.js game.js openworld.html | Task 2: marina, boat house, coast harbour with lighthouse, north terminal, reservoir jetty, 6 drivable boats, 4 NPC boats, ferry with boarding. Headless: drive, ferry crossing both ways, NPC boats stay in water. Not checked: phone, boat-to-boat crash feel; ferry terminals are on the west lake only. Next: task 3 airport |
+| 2027-01-01 09:51 | acct-0101-0951-t6n1 | Phase 3 | STARTED | base 358ebf4 | TAKEOVER: user confirmed previous session stopped. Continuing with task 3 (airport) |

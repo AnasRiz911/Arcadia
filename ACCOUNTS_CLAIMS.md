@@ -5,7 +5,7 @@
 | Phase 0 | Repo Audit, Progress & 8-Manager Architecture | — | DONE | acct-0101-0432-k7q2 | 007e4d1 |
 | Phase 1 | Phase 8 Controls, Icons, Rebinding, Small-Screen Fit & Back/Exit | Phase 0 | DONE | acct-0101-0456-w9d4 | Phase 1 gate passed, v0.41.0; BLOCKED: real phone Back/Exit, real controller. Next OPEN: Phase 2 task 1 (streamed world expansion) |
 | Phase 2 | World Expansion, Biomes & Connected Roads | Phase 1 | DONE | acct-0101-1430-h5k2 | v0.42.0; BLOCKED: phone FPS/memory. Next OPEN: Phase 3 task 1 (railways) |
-| Phase 3 | Railways, Marine Transport, Airport & Military Base | Phase 2 | CLAIMED | acct-0101-1450-m4b8 | 2027-01-01T09:20Z |
+| Phase 3 | Railways, Marine Transport, Airport & Military Base | Phase 2 | CLAIMED | acct-0101-0951-t6n1 | 2027-01-01T09:51:21Z (TAKEOVER from acct-0101-1450-m4b8, user confirmed it stopped) |
 | Phase 4 | Vehicle Handling, Collisions, Traffic AI & Police (1–5) | Phase 3 | OPEN | — | — |
 | Phase 5 | Regional Weather & Surface Physics | Phase 4 | OPEN | — | — |
 | Phase 6 | Pedestrians & Living-World AI | Phase 5 | OPEN | — | — |
