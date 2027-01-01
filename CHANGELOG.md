@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.40.0
+- Internal: the world now runs through one coordinator with eight managers (streaming, terrain, traffic, NPCs, weather, transport, buildings, navigation). No gameplay change.
+
 ## 0.39.0
 - Engine, rotor, police siren and rain sounds.
 - Wet roads reduce tyre grip while it rains.

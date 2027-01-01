@@ -23,9 +23,9 @@
   const set = (p, v) => p.setTargetAtTime(v, ac.currentTime, 0.08);
   setInterval(() => {
     const quiet = !G.player || G.mapOpen || document.hidden || document.getElementById('menu').classList.contains('on');
-    const ride = !quiet && G.city.ride(), sp = ride ? Math.abs(ride.sp) : 0, flying = ride && (ride.type === 'heli' || ride.type === 'plane');
+    const ride = !quiet && G.manager.traffic.ride(), sp = ride ? Math.abs(ride.sp) : 0, flying = ride && (ride.type === 'heli' || ride.type === 'plane');
     level.engine = ride ? (flying ? 0.05 : 0.025 + Math.min(0.035, sp / 900)) : 0;
-    level.siren = !quiet && G.city.chased() ? 0.025 : 0;
+    level.siren = !quiet && G.manager.traffic.chased() ? 0.025 : 0;
     level.rain = !quiet && G.cinema ? Math.min(1, G.cinema.rain) * 0.07 : 0;
     if (!ac) return;
     set(engine.gain, level.engine); set(siren.gain, level.siren); set(rain.gain, level.rain);

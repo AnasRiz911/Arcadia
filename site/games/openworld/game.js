@@ -318,12 +318,11 @@
     G.shadowStep = gov.shadowTick++ % gov.shadowSkip === 0;
     const PR = G.prof; let _t = PR.s();
     if (!G.city.drive(dt)) updPlayer(dt); G.city.held(); PR.e('player', _t); _t = PR.s();
-    G.city.update(dt); PR.e('city', _t); _t = PR.s();
-    G.env.update(dt); for (const e of [...ents]) updEnemy(e, dt); updOrbs(dt); updShards(dt); updParts(dt); PR.e('env+misc', _t);
-    _t = PR.s(); spawnT -= dt; if (spawnT <= 0) { spawnT = 1.6 - 0.5 * G.night; cull(); } G.world.update(P.pos.x, P.pos.z, 4); PR.e('world', _t);
+    G.manager.update(dt, { P, cam: G.camera, between: d => { for (const e of [...ents]) updEnemy(e, d); updOrbs(d); updShards(d); updParts(d); }, beforeStreaming: () => { spawnT -= dt; if (spawnT <= 0) { spawnT = 1.6 - 0.5 * G.night; cull(); } } });
+    _t = PR.s();
     if (slash.userData.t > 0) { slash.userData.t -= dt; slash.material.opacity = Math.max(0, slash.userData.t / 0.22) * 0.8; slash.position.set(P.pos.x, P.pos.y + 1.1, P.pos.z); }
     updCamera(dt); updHud(dt); saveT -= dt; if (saveT <= 0) { saveT = 15; save(); }
-    _t = PR.s(); if (G.districts) G.districts.update(dt, G.camera);
+    _t = PR.s(); G.manager.updateTransport(dt, G.camera);
     G.rig.update(G.camera, dt); PR.e('rig+dist', _t);
     if (G.shadowStep && G.renderer.shadowMap.enabled) G.renderer.shadowMap.needsUpdate = true;
     G.shakeAmt = shake;
@@ -336,7 +335,7 @@
       G.initGfx($('c'), q); initParts(); buildHero(); buildMini(); bindInput();
       const s2 = G.save; if (s2.lvl) { P.lvl = s2.lvl; P.xp = s2.xp || 0; P.maxHp = 100 + 15 * (P.lvl - 1); P.maxSt = 100 + 6 * (P.lvl - 1); P.gold = s2.gold || 0; P.kills = s2.kills || 0; G.time = s2.time || 8.5; }
       P.hp = P.maxHp; P.st = P.maxSt; P.pos.set(0, terrainH(0, 0), 0); if (s2.x !== undefined) P.pos.set(s2.x, terrainH(s2.x, s2.z), s2.z); cam.pos.set(P.pos.x, P.pos.y + 12, P.pos.z + 8); addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); }); addEventListener('resize', resize); resize();
-      G.city.init({ P, IN, cam, ents, msg, burst, beep, buzz, hurtPlayer, hurtEnemy, hero: () => hero.g, key: k => keys[k], shake: n => shake = Math.max(shake, n) }); G.world.update(P.pos.x, P.pos.z, 1e6); running = true; requestAnimationFrame(frame);
+      G.manager.init(); G.city.init({ P, IN, cam, ents, msg, burst, beep, buzz, hurtPlayer, hurtEnemy, hero: () => hero.g, key: k => keys[k], shake: n => shake = Math.max(shake, n) }); G.world.update(P.pos.x, P.pos.z, 1e6); running = true; requestAnimationFrame(frame);
     }
     setPaused(false); msg('Welcome to Arcadia', 2.5);
   };

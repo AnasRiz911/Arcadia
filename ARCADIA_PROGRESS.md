@@ -1,0 +1,74 @@
+# Arcadia Wilds — Progress Audit
+
+Audited at v0.39.0 by session acct-0101-0432-k7q2 (Phase 0) from the real files in `site/games/openworld/`. Status: **Done / Partial / Missing / Broken**. Headless checks ran in Chrome with software GL, so they prove logic and wiring, not phone speed.
+
+## Phase 0 task table
+
+| Task | Status | Evidence |
+| :--- | :--- | :--- |
+| 1. Inspect html, all openworld JS, Kotlin app, version, changelog | Done | Read load order (`openworld.html`), public APIs of core/world/city/districts/lanes/nav/missions/env/game/audio/hud |
+| 2. This file, mapping Phases 5–8 and 8–20 | Done | Tables below |
+| 3. `managers.js` with `ArcadiaWorldManager` + 8 adapters | Done | `site/games/openworld/managers.js`, loaded right after `core.js` |
+| 4. Route update and key queries through the manager | Done | `game.js` frame → `G.manager.update/updateTransport`; `G.manager.init()` in `G.start`; `city.js` tyre grip → `weather.grip`; `audio.js` → `traffic.ride/chased`; `missions.js` → `navigation.setTarget/showMap` |
+| 5. Interface contracts documented | Done | Section "Manager contracts" |
+| Syntax check (`node --check` on every non-bundle JS) | Done | all pass |
+| Runtime check (headless Chrome, Low) | Done | `G.manager.getState()`: ready, `missing: []`, 25 chunks, 35 cars, 24 peds, 144 boxes; no page errors; `npc.audit()` → 0 units inside buildings, 0 overlapping cars |
+| Android APK build | BLOCKED (local) | No Android SDK in this sandbox; built by GitHub Actions on push (result recorded in SESSION_HISTORY.md) |
+| Real phone test | BLOCKED (no device) | |
+
+## Feature audit (Phases 5–8 of the last plan)
+
+| Item | Status | Where / note |
+| :--- | :--- | :--- |
+| Lane graph | Partial | `lanes.js`, 9×9 downtown grid only; no highways/roundabouts in the graph |
+| Police chase | Partial | sight-based officers, patrol cars chase; no arrest/comply flow, no ramming/flanking |
+| Wanted 1–5 | Done | `city.js` `crime()/wanted`, heat decay |
+| Buoyancy | Done | ditched vehicles float ~3 s then sink (`physics.js`) |
+| Flight physics | Partial | heli tilt flight done; plane thrust/lift/stall basic |
+| Missions (delivery/taxi) + paid heal | Done | `missions.js`, city streets only |
+| Economy | Partial | coins from jobs; no shops/repair/property spend |
+| Audio | Done | `audio.js` engine, rotor, siren, rain |
+| Weather | Partial | global rain + wetness (`cinema.js`), wet grip; not regional, no mud/puddle physics |
+| GPS | Partial | `nav.js` + `lanes.js` route in the city only, turn prompts |
+| Gamepad | Partial | `gamepad.js` fixed mapping, no rebinding, no analog triggers |
+| Touch control layouts | Missing | one fixed layout |
+| Key/gamepad rebinding | Missing | |
+| Small-screen fit | Partial | not verified on 360×640 / 640×360 |
+| Android Back/Exit | Partial | `arcadiaBack` toggles pause only; no layered back; real-device test BLOCKED |
+
+## Master-plan Phases 8–20 (repo prompt-pack numbering)
+
+| Phase | Status |
+| :--- | :--- |
+| 0 Architecture | Done (this phase) |
+| 1 Controls/icons/rebinding/fit/back | Missing (see above) |
+| 2 World expansion, biomes, highways | Partial — 950 m radius world, chunk streaming, one city, highways as polylines; no 10× expansion |
+| 3 Railways, marine, airport, military | Partial — train on loop track, airport and military quarter props; no crossings/boats/ferries/airport AI |
+| 4 Handling/traffic/police | Partial (see above) |
+| 5 Regional weather | Partial |
+| 6 Pedestrians | Partial — spawn audit clean, no schedules/crossings/panic |
+| 7 Buildings/businesses/safe houses | Missing interactions (solid boxes only) |
+| 8 Transport variety/radial wheel/prompts | Partial — cars, heli, plane, bikes; no wheel, single contextual prompt |
+| 9 Cheat menu | Partial — `G.god` toggle only |
+| 10 UI/menu/radar/loading | Broken — `hud.js` forces `#mini` to a 132×96 rectangle; competing style blocks; plain loading text |
+| 11 World map & GPS | Partial |
+| 12 FPS/Android optimisation | Partial — LOD, batching, tile cache done; no DRS, no lazy loading of ~24 MB bundles, 1% low not tracked |
+| 13 QA | Missing |
+| 14 Docs/release | Missing |
+
+## Manager contracts
+
+Every manager: `init(api) → bool`, `update(dt, ctx)`, `dispose() → bool`, `getState()`. `ctx = { P, px, pz, cam, budgetMs }`. Access: `G.manager.<name>`. `G.manager.update(dt, {P, cam, between, beforeStreaming})` runs traffic → npc → weather → `between` → `beforeStreaming` → streaming; `G.manager.updateTransport(dt, cam)` runs after the camera moves.
+
+| Manager (`G.manager.`) | Wraps | Queries |
+| :--- | :--- | :--- |
+| `streaming` | `world.js` | `eachCollider(x,z,fn)`, `collide(pos,r)`; `dispose()` resets chunks |
+| `terrain` | `core.js` | `heightAt`, `exactHeightAt`, `slopeAt`, `distanceToRoad`, `isWater`, `surfaceAt` → water/road/sand/rock/forest/grass, `moistureAt`, `forestAt` |
+| `traffic` | `city.js`, `lanes.js` | `chased`, `wanted`, `ride`, `route`, `nextTurn`, `joinLane`, `stepLane`, `cars` |
+| `npc` | `city.js` units | `units`, `near(x,z,r,kind)`, `audit` (update is a no-op: units step inside the traffic loop) |
+| `weather` | `env.js`, `cinema.js` | `state`, `getSurfaceCondition(x,z)` → `{wet,mud,puddle,grip,rain}`, `grip`, `setRain` (global until Phase 5) |
+| `transport` | `districts.js` | `ready` |
+| `building` | `city.js` boxes, `knock.js` | `boxes`, `posts`, `blocked(p)`, `near`, `isFree` |
+| `navigation` | `nav.js`, `lanes.js` | `setTarget`, `showMap`, `routeTo`, `nextTurn`, `drawMini` |
+
+Known limits of this phase: `npc` and `traffic` still share one loop in `city.js`; `weather` is global; `mud`/`puddle` are 0 until Phase 5.

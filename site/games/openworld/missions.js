@@ -17,7 +17,7 @@
   function leg(kind, stage, from) {
     const to = spot(from), d = Math.abs(to.x - from.x) + Math.abs(to.z - from.z);
     job = { kind, stage, to, time: 30 + d / 7, pay: Math.round((20 + d / 5) * (kind === 'taxi' ? 1.5 : 1) * (1 + Math.min(done, 20) * 0.05)) };
-    G.nav.set(to);
+    G.manager.navigation.setTarget(to);
   }
   J.start = kind => leg(kind, kind === 'taxi' ? 'pickup' : 'drop', G.player.pos);
   J.heal = () => {
@@ -28,10 +28,10 @@
   };
   for (const [label, run] of [['📦 Delivery job', () => J.start('delivery')], ['🚕 Taxi job', () => J.start('taxi')], ['❤ Heal: 30 coins', J.heal]]) {
     const b = document.createElement('button'); b.textContent = label;
-    b.onclick = () => { run(); G.nav.show(false); };
+    b.onclick = () => { run(); G.manager.navigation.showMap(false); };
     panel.insertBefore(b, panel.children[1]);
   }
-  const end = text => { job = null; G.nav.set(null); say(text, 4); };
+  const end = text => { job = null; G.manager.navigation.setTarget(null); say(text, 4); };
   setInterval(() => {
     const now = performance.now(), dt = Math.min(0.25, (now - last) / 1000); last = now;
     const P = G.player;

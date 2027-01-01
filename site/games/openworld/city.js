@@ -451,7 +451,7 @@
       if (tank) { lat = damp(lat, 0, 20, dt); yaw = v.steer * 1.1; }
       else {
         /* tyres: steering lock shrinks with speed, cornering is limited by grip, and grip fades once the car slides */
-        const wet = 1 - 0.3 * ((G.cinema && G.cinema.wet) || 0), sp = Math.abs(fwd), slip = Math.abs(lat), sat = clamp((slip - 4) / 9, 0, 1);
+        const wet = G.manager.weather.grip(v.pos.x, v.pos.z), sp = Math.abs(fwd), slip = Math.abs(lat), sat = clamp((slip - 4) / 9, 0, 1);
         lat = damp(lat, 0, (hand ? 1.8 : 12) * (1 - 0.65 * sat) * wet, dt);
         const want = fwd * Math.tan(v.steer * 0.52 / (1 + sp * sp / 500)) / 2.8 * (hand ? 1.5 : 1);
         const cap = 30 * wet * (1 - 0.35 * sat) * (hand ? 1.8 : 1) / Math.max(sp, 5);
@@ -744,6 +744,7 @@
     fire() { if (!weapon) return false; shoot(); return true; },
     aiming: () => weapon > 0 && !veh,
     reload,
+    wanted: () => wanted,
     ammo: () => ({ gun: GUNS[weapon].n, mag: ammo[weapon], reserve: reserve[weapon], reloading: reloadT > 0 }),
     held() { if ((veh || weapon === 2) && A.IN.hold) shoot(); },
     camDist() { return !veh ? 0 : (veh.type === 'plane' ? 22 : veh.type === 'heli' ? 17 : 11) * Math.sqrt(veh.k || 1) * (G.zoom || 1); },
