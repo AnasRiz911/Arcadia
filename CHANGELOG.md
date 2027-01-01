@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.38.0
+- Delivery and taxi jobs with time limits and coin pay, started from the map, plus a paid heal.
+
 ## 0.37.0
 - GPS: in the city the route follows the streets on both maps, with left and right turn prompts, and updates when you leave it.
 

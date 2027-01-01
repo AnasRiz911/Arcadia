@@ -23,7 +23,7 @@ const css=document.createElement('style');css.textContent=`
 #way i{display:block;font-style:normal;font-size:34px;line-height:1;color:#ffd23f}
 #map{position:absolute;inset:0;z-index:4;background:#08101cf2;display:none;gap:16px;align-items:center;justify-content:center;color:#fff;font:13px system-ui;pointer-events:auto}
 #map canvas{width:min(88vh,62vw);height:min(88vh,62vw);border-radius:16px;touch-action:none}
-#map div{display:flex;flex-direction:column;gap:8px;width:min(28vw,190px)}#map button{padding:10px;border-radius:999px;border:0;background:#24344d;color:#fff;font-weight:700}`;
+#map div{max-height:94vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;width:min(28vw,190px)}#map button{padding:10px;border-radius:999px;border:0;background:#24344d;color:#fff;font-weight:700}`;
 document.head.appendChild(css);
 const add=(tag,id,html)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html||'';document.body.appendChild(e);return e};
 const chev=d=>`<button data-d="${d}" aria-label="${d<0?'Steer left':'Steer right'}"><svg viewBox="0 0 24 24"><path d="${d<0?'M15 4 7 12l8 8':'M9 4l8 8-8 8'}"/></svg></button>`;
