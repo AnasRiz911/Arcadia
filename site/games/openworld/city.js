@@ -34,6 +34,7 @@
   /* ---------- static world ---------- */
   const ROADS = G.ROADS;
   function ribbon(pts, width, color, lift) {
+    if (width > 3) G.pave(pts, width);
     const pos = [], idx = []; let rows = 0;
     for (let s = 0; s < pts.length - 1; s++) {
       const [ax, az] = pts[s], [bx, bz] = pts[s + 1], L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 4), px = -(bz - az) / L, pz = (bx - ax) / L;

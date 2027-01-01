@@ -48,6 +48,17 @@ for (const [x, z] of RB) SEGS.push([x - 0.1, z, x + 0.1, z, Math.abs(x) === 58 ?
 /* distance from the nearest road edge */
 function roadD(x, z) { let m = 1e9; for (const [ax, az, bx, bz, w] of SEGS) { const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t) - w; if (d < m) m = d; } return m; }
 Object.assign(G, { ROADS, HIGHWAYS, roadD });
+/* every paved strip (streets, runways, lots) registers here, so plants and rocks can stay off all of them */
+G.pavedSegs = [];
+G.pave = (pts, width) => { for (let i = 0; i < pts.length - 1; i++) G.pavedSegs.push([pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], width / 2]); };
+G.paved = (x, z, margin) => {
+  if (roadD(x, z) < margin) return true;
+  for (const [ax, az, bx, bz, w] of G.pavedSegs) {
+    const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    if (Math.hypot(x - ax - dx * t, z - az - dz * t) < w + margin) return true;
+  }
+  return false;
+};
 const TC = G.terrainCalls = { raw: 0, cached: 0 };
 function terrainRaw(x, z) {
   TC.raw++;

@@ -22,3 +22,4 @@
 | 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | STARTED | | menu clipping, steering wheel, gate |
 | 2027-01-01 | acct-0101-0456-w9d4 | Phase 1 | GATE-PASSED | | Phase 1 gate passed, v0.41.0; BLOCKED: real phone Back/Exit, real controller. Next OPEN: Phase 2 task 1 (streamed world expansion) |
 | 2027-01-01 | acct-0101-0521-r3k8 | Phase 2 | STARTED | | task 3 road exclusion zones first, then tasks 1-2 |
+| 2027-01-01 | acct-0101-0521-r3k8 | Phase 2 | HANDOFF | | Done: task 3 plant exclusion (G.pave/G.paved). Next: task 3 rail-track exclusion and buildings check, then task 1 (enlarge WR in core.js, biomes in terrainRaw, chunk streaming), task 2 roads/bridges/tunnels |
