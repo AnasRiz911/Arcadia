@@ -5,6 +5,8 @@
   const CITY = { x: 0, z: 260 }, HOSP = { x: -60, z: 200 };
   const WEAPONS = { cop: ['m9', 'g18', 'm9', 'mini004'], soldier: ['m4a1', 'scarl', 'ak47', 'g36', 'mini002', 'mini005'], thug: ['miniuzi', 'm1917', 'deserteagle', 'm1014', 'mini001', 'mini003', 'mini006'] };
   const units = [], cars = [], boxes = [], shots = [], jets = [];
+  /* wanted level 1-5: officers on scene, seconds between arrivals. 1-2 batons on foot, 3+ guns, 4+ soldiers and a gunship, 5 fires faster. */
+  const LEVEL = [null, [2, 4], [4, 3], [6, 2.5], [8, 2], [10, 1.5]];
   let A, S, weapon = 0, cd = 0, veh = null, wanted = 0, heat = 0, raidT = 90, copT = 0, gunship = null, lampMat, prompt, wbtn;
   const GUNS = [{ n: '⚔️ Sword', model: 'katana_01' }, { n: '🔫 Pistol', dmg: 28, rate: 0.32, rng: 70, mag: 12, rl: 1.2, model: 'm9', kick: 0.012 }, { n: '💥 Rifle', dmg: 17, rate: 0.1, rng: 90, mag: 30, rl: 1.8, model: 'm4a1', kick: 0.006 }, { n: '🚀 Rocket', dmg: 160, rate: 1.1, mag: 1, rl: 2.2, model: 'm82b', kick: 0.03 }];
   const ammo = [0, 12, 30, 1], reserve = [0, 96, 240, 6]; let reloadT = 0, reloading = 0, equipped = null;
@@ -287,7 +289,7 @@
       if (wanted && d < 90 && !seen) {   // search where the player was last seen
         const sx = lastSeen.x - u.pos.x, sz = lastSeen.z - u.pos.z, q = Math.hypot(sx, sz);
         if (q > 3) { sp = 4; u.face = Math.atan2(sx, sz); u.pos.x += sx / q * sp * dt; u.pos.z += sz / q * sp * dt; }
-      } else if (wanted && d < 90 && u.kind === 'cop' && !veh) {
+      } else if (wanted && d < 90 && u.kind === 'cop' && !veh && wanted < 3) {
         u.face = Math.atan2(dx, dz); if (d > 1.7) { sp = 6.6; u.pos.x += dx / d * sp * dt; u.pos.z += dz / d * sp * dt; }
         u.cd -= dt; if (d <= 1.9 && u.cd <= 0 && !P.dead) { u.cd = 1.1; damage(7); A.beep(130, 0.08); }
       } else if (wanted && d < 90) {
@@ -425,7 +427,8 @@
     if (t === 'heli') {
       // thrust follows the nose, momentum carries on
       fwd = damp(fwd, IN.my * 34, 0.8, dt); lat = damp(lat, 0, 1.2, dt); v.face -= v.steer * 1.7 * dt;
-      v.thr = damp(v.thr, (K('Space') || IN.a ? 14 : 0) - (K('ShiftLeft') || IN.b ? 12 : 0), 3, dt); v.pos.y = clamp(v.pos.y + v.thr * dt, gy, 340);
+      v.rotor = high > 1 ? 1 : Math.min(1, (v.rotor || 0) + dt / 3);   // no lift until the blades are up to speed
+      v.thr = damp(v.thr, ((K('Space') || IN.a) && v.rotor >= 1 ? 14 : 0) - (K('ShiftLeft') || IN.b ? 12 : 0), 3, dt); v.pos.y = clamp(v.pos.y + v.thr * dt, gy, 340);
       if (high < 0.5 && v.thr <= 0) { fwd *= 0.9; lat *= 0.9; }
       v.pitch = fwd * 0.008; roll = v.steer * 0.25;
     } else if (t === 'plane') {
@@ -579,13 +582,13 @@
     if (gunship) {
       const p = gunship.g.position, dx = P.x - p.x, dz = P.z - p.z, d = Math.hypot(dx, dz) || 1; gunship.spin.rotation.y += dt * 25;
       if (d > 30) { p.x += dx / d * 22 * dt; p.z += dz / d * 22 * dt; } p.y = damp(p.y, P.y + 22, 1, dt); gunship.g.rotation.y = Math.atan2(dx, dz);
-      gunship.cd -= dt; if (gunship.cd <= 0 && d < 60 && wanted) { gunship.cd = 0.5; tracer(p.clone(), P.clone().setY(P.y + 1), 0xff5533); if (Math.random() < 0.45) damage(6); }
+      gunship.cd -= dt; if (gunship.cd <= 0 && d < 60 && wanted) { gunship.cd = wanted >= 5 ? 0.3 : 0.5; tracer(p.clone(), P.clone().setY(P.y + 1), 0xff5533); if (Math.random() < 0.45) damage(6); }
       if (gunship.hp <= 0 || wanted < 4) { if (gunship.hp <= 0) explode(p.clone(), 8, 30, false); S.remove(gunship.g); gunship = null; }
     }
     copT -= dt;
     if (wanted && copT <= 0) {
-      copT = 2.5; const n = units.filter(u => u.kind !== 'ped' && !u.dead && !u.post).length;
-      if (n < wanted * 2) for (let k = 0; k < 8; k++) { const a = rand(0, TAU), x = P.x + Math.cos(a) * 45, z = P.z + Math.sin(a) * 45; if (terrainH(x, z) > 0.5 && clearSpot(x, z, 1, 30)) { person(wanted >= 4 ? 'soldier' : 'cop', x, z); break; } }
+      copT = LEVEL[wanted][1]; const n = units.filter(u => u.kind !== 'ped' && !u.dead && !u.post).length;
+      if (n < LEVEL[wanted][0]) for (let k = 0; k < 8; k++) { const a = rand(0, TAU), x = P.x + Math.cos(a) * 45, z = P.z + Math.sin(a) * 45; if (terrainH(x, z) > 0.5 && clearSpot(x, z, 1, 30)) { person(wanted >= 4 ? 'soldier' : 'cop', x, z); break; } }
     }
     if (near(P, { x: -340, z: 120 }, 75) && wanted < 3) { A.msg('Restricted military area!', 2); crime(3); }
     if (wanted) { if (units.some(u => u.kind !== 'ped' && !u.dead && spots(u.pos, 55))) heat = Math.max(heat, 12); heat -= dt; if (heat <= 0) { wanted--; heat = 10; if (!wanted) A.msg('You lost them', 2); } }
@@ -659,7 +662,7 @@
         if (v.car) { suspend(v, (a.v - (a.lv === undefined ? a.v : a.lv)) / Math.max(dt, 0.001), -angDiff(f0, v.face) / Math.max(dt, 0.001) * a.v, dt); a.lv = a.v; v.g.rotation.set(v.dp || 0, v.face, v.dr || 0, 'YXZ'); } else v.g.rotation.y = v.face;
       }
       v.g.visible = near(v.pos, A.P.pos, v.type === 'car' ? 180 : 320);
-      for (const s of v.spin) s.rotation.y += dt * (v === veh ? 28 : 2);
+      for (const s of v.spin) s.rotation.y += dt * (v !== veh ? 2 : v.type === 'heli' ? 2 + 26 * (v.rotor || 0) : 28);
       if (v.lights.length) { const on = Math.sin(G.uTime.value * 12) > 0 || !wanted; v.lights[0].visible = on; v.lights[1].visible = !on || !wanted; }
     }
     for (let i = shots.length - 1; i >= 0; i--) {
