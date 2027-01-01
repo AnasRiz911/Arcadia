@@ -71,3 +71,4 @@
 | 2027-01-01 10:30 | acct-0101-1015-m7b1 | Phase 3 | HANDOFF | | task 4 military.js done (fence, 2 clearance gates, towers, barracks, patrol trucks; headless: fence blocks, gate shut at lvl1, opens at lvl5). Next: Phase 3 gate tests (crossing block, boat buoyancy, aircraft loop), progress table, v0.43.0 |
 | 2027-01-01 | acct-0101-1015-m7b1 | Phase 3 | RESUMED | | gate tests |
 | 2027-01-01 | acct-0101-1015-m7b1 | Phase 3 | GATE-PASSED | | Phase 3 gate passed headless, v0.43.0. BLOCKED: real phone. Next OPEN: Phase 4 |
+| 2027-01-01 | acct-0101-1100-j2v6 | Phase 4 | STARTED | | impact response |
