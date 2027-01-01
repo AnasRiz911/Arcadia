@@ -233,6 +233,16 @@
         B(S, 0.25, 3.2, 0.25, 0x888c93, x, y + 1.6, z); posts.push([x, z, 0.3]);
       });
     }
+    for (const [vx, vz] of G.VILLAGES) {   // zebra crossing, bus stop and parking bays
+      const y = ground(vx, vz);
+      for (let o = -2.8; o <= 2.8; o += 1.1) B(S, 4, 0.03, 0.55, 0xffffff, vx - 12, y + 0.13, vz + o);
+      const sx = vx + 12, sz = vz + 5.6;
+      B(S, 5, 0.15, 2, 0x2f6db5, sx, y + 2.6, sz); B(S, 5, 2.2, 0.1, 0x9fc4d8, sx, y + 1.25, sz + 0.9); B(S, 4, 0.12, 0.5, 0x8a6a48, sx, y + 0.55, sz + 0.4);
+      for (const o of [-2.35, 2.35]) { B(S, 0.15, 2.6, 0.15, 0x333a42, sx + o, y + 1.3, sz - 0.8); posts.push([sx + o, sz - 0.8, 0.15]); }
+      boxes.push({ x: sx, z: sz + 0.9, w: 2.5, d: 0.1, top: y + 2.4 });
+      B(S, 40, 0.08, 10, 0x3a3d42, vx, y + 0.05, vz + 27); G.pave([[vx - 20, vz + 27], [vx + 20, vz + 27]], 10);
+      for (let x = -20; x <= 20; x += 4) B(S, 0.15, 0.03, 5, 0xffffff, vx + x, y + 0.11, vz + 29);
+    }
     for (const [vx, vz] of G.VILLAGES) {   // one street with four houses on each side
       B(S, 104, 0.1, 7, 0x3a3d42, vx, ground(vx, vz) + 0.06, vz); G.pave([[vx - 52, vz], [vx + 52, vz]], 7);
       for (let i = 0; i < 4; i++) for (const side of [-1, 1]) building(vx - 36 + i * 24, vz + side * 15, 10 + (i & 1) * 2, 5 + ((i + side + 1) % 3), 9, [0xe8d8b8, 0xc9785a, 0xd9e0e4, 0xb7a27a][(i + (side > 0 ? 2 : 0)) % 4]);
