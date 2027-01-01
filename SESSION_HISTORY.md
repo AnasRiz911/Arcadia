@@ -69,3 +69,4 @@
 | 2027-01-01 10:10 | acct-0101-1010-46a2 | Phase 3 | TAKEOVER | base 6291562 | User confirmed acct-0101-1009-80fd stopped (token limit); it pushed only its claim commit 6291562 (no military code). Inspected HEAD. Continuing with task 4 military base (military.js), then Phase 3 gate tests, progress table, v0.43.0 |
 | 2027-01-01 10:15 | acct-0101-1015-m7b1 | Phase 3 | TAKEOVER | from acct-0101-1010-46a2 | task 4 military base |
 | 2027-01-01 10:30 | acct-0101-1015-m7b1 | Phase 3 | HANDOFF | | task 4 military.js done (fence, 2 clearance gates, towers, barracks, patrol trucks; headless: fence blocks, gate shut at lvl1, opens at lvl5). Next: Phase 3 gate tests (crossing block, boat buoyancy, aircraft loop), progress table, v0.43.0 |
+| 2027-01-01 | acct-0101-1015-m7b1 | Phase 3 | RESUMED | | gate tests |
