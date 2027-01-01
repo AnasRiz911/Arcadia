@@ -664,9 +664,9 @@
         a.stuck = obstacle ? (a.stuck || 0) + dt : 0; if (a.stuck > 1.2) a.pass = 3.5; a.pass = Math.max(0, (a.pass || 0) - dt);
         a.off = damp(a.off || 0, a.pass ? 3.8 : 0, 2.5, dt);
         const blocked = (!town && !green && gap > 6 && gap < 10) || a.wait > 0 || queue || (obstacle && !a.pass);
-        const loop = n => loopPoint(n, a.cx, a.cz, a.hw, a.hd), slow = G.phys.turn(a.t, loop, 7)[3];
-        a.v = damp(a.v || 0, blocked ? 0 : a.pass ? 5 : slow ? Math.min(a.sp, 5) : a.sp, blocked ? 9 : slow ? 3 : 1.5, dt); a.t = (a.t + a.v * dt / (2 * a.hw)) % 4; for (const w of v.wheels) w.roll.rotation.x += a.v / (w.r || 0.46) * dt;
-        let [x, z, f] = G.phys.turn(a.t, loop, 7); x += Math.cos(f) * a.off; z -= Math.sin(f) * a.off; [x, z] = around(x, z);
+        const loop = n => loopPoint(n, a.cx, a.cz, a.hw, a.hd), graph = !town && (a.lane || (a.lane = G.lanes.join(CITY.x, CITY.z, ...G.phys.turn(a.t, loop, 7).slice(0, 3)))), slow = graph ? G.lanes.step(graph, 0)[3] : G.phys.turn(a.t, loop, 7)[3];
+        a.v = damp(a.v || 0, blocked ? 0 : a.pass ? 5 : slow ? Math.min(a.sp, 5) : a.sp, blocked ? 9 : slow ? 3 : 1.5, dt); if (!graph) a.t = (a.t + a.v * dt / (2 * a.hw)) % 4; for (const w of v.wheels) w.roll.rotation.x += a.v / (w.r || 0.46) * dt;
+        let [x, z, f] = graph ? G.lanes.step(graph, a.v * dt) : G.phys.turn(a.t, loop, 7); x += Math.cos(f) * a.off; z -= Math.sin(f) * a.off; [x, z] = around(x, z);
         const sm = Math.hypot(a.sx || 0, a.sz || 0); if (sm > 10) { a.sx *= 10 / sm; a.sz *= 10 / sm; } x += a.sx || 0; z += a.sz || 0; const dk = Math.exp(-0.7 * dt); a.sx = (a.sx || 0) * dk; a.sz = (a.sz || 0) * dk;
         const mx = x - v.pos.x, mz = z - v.pos.z, head = Math.hypot(mx, mz) > 0.03 && Math.hypot(mx, mz) < 4 ? Math.atan2(mx, mz) : f;
         v.pos.set(x, ground(x, z) + 0.15, z); if (sm > 0.3) G.world.collide(v.pos, 1.6); const f0 = v.face; v.face += angDiff(v.face, head) * Math.min(1, dt * 8); v.g.position.copy(v.pos);

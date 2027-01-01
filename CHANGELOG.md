@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.36.0
+- City traffic drives a lane graph: cars choose their way at each junction instead of circling fixed blocks.
+
 ## 0.35.0
 - Helicopters now move by tilting: they pitch into acceleration and bank into turns.
 - Ditched cars and aircraft float and bob for about three seconds before sinking.
