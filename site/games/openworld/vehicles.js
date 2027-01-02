@@ -29,7 +29,7 @@
       const bg = geometry(d.name + ':b', d.parts), body = new T.Mesh(bg.geo, bg.keys.map(pick)); body.castShadow = true; g.add(body);
       const wheels = [];
       d.wheels.forEach((w, wi) => { const wg = geometry(d.name + ':w' + wi, w.parts), grp = new T.Group(), roll = new T.Group(), m = new T.Mesh(wg.geo, wg.keys.map(pick)); m.castShadow = true; grp.position.set(w.c[0], w.c[1], w.c[2]); roll.add(m); grp.add(roll); g.add(grp); wheels.push({ w: grp, roll, front: w.c[2] > 0, r: w.r || 0.35 }); });
-      return { g, wheels, doors: [], head, tail, body, imported: true, name: d.name, roofY: d.size[1] + d.mn[1], roofZ: -0.1, halfLen: d.size[2] / 2 - 0.15, dentR: 1.1 * d.size[2] / 4.6 };
+      return { g, wheels, doors: [], head, tail, body, imported: true, name: d.name, size: d.size, roofY: d.size[1] + d.mn[1], roofZ: -0.1, halfLen: d.size[2] / 2 - 0.15, dentR: 1.1 * d.size[2] / 4.6 };
     },
   };
   const proc = G.makeCar;

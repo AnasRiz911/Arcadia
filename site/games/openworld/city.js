@@ -369,8 +369,18 @@
     police: { top: 44, acc: 20, brake: 38, grip: 13.5, cap: 33, lock: 0.54 },
     ambulance: { top: 31, acc: 11, brake: 26, grip: 9, cap: 23, lock: 0.46 },
     tank: { top: 13, acc: 8, brake: 34 },
+    /* civilian classes, worked out from the size of the supplied model (no bus, truck or motorbike model exists in the packs) */
+    compact: { top: 35, acc: 15, brake: 32, grip: 13.5, cap: 28, lock: 0.56 },
+    sedan: { top: 38, acc: 17, brake: 34, grip: 12, cap: 30, lock: 0.52 },
+    suv: { top: 36, acc: 15.5, brake: 31, grip: 10.5, cap: 25, lock: 0.5 },
+    sports: { top: 52, acc: 24, brake: 40, grip: 15, cap: 36, lock: 0.5 },
+    large: { top: 36, acc: 13, brake: 28, grip: 10, cap: 24, lock: 0.48 },
   };
-  const MASS = { car: 1, police: 1.15, ambulance: 1.8, tank: 6, heli: 1.5, plane: 1.5 };
+  const MASS = { car: 1, police: 1.15, ambulance: 1.8, tank: 6, heli: 1.5, plane: 1.5, compact: 0.85, sedan: 1, suv: 1.3, sports: 0.95, large: 1.5 };
+  const carClass = s => !s ? null : s[1] < 1.4 ? 'sports' : s[1] > 1.85 ? 'suv' : s[2] > 5.3 ? 'large' : s[2] < 4 ? 'compact' : 'sedan';
+  /* tyre friction by surface: the weather manager adds rain and mud on top */
+  const MU = { road: 1, sand: 0.55, grass: 0.72, forest: 0.7, rock: 0.85, water: 0.3 };
+  const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
   /* body suspension: a spring and damper for pitch and roll, driven by acceleration (weight transfer) */
   function suspend(v, aL, aY, dt) {
     dt = Math.min(dt, 0.04); const tp = clamp(-aL * 0.0032, -0.06, 0.06), tr = clamp(aY * 0.0036, -0.1, 0.1);
@@ -563,7 +573,7 @@
   function drive(dt) {
     if (!veh) return false;
     const v = veh, IN = A.IN, P = A.P, K = A.key, t = v.type, air = t === 'heli' || t === 'plane';
-    const gas = clamp(IN.my + Number(IN.a || 0) - (air ? 0 : Number(IN.b || 0)), -1, 1), turn = clamp(IN.mx, -1, 1);
+    const gas = v.flipT > 0 ? 0 : clamp(IN.my + Number(IN.a || 0) - (air ? 0 : Number(IN.b || 0)), -1, 1), turn = clamp(IN.mx, -1, 1);
     const up = K('Space') || IN.a, down = K('ShiftLeft') || IN.b;
     IN.jump = IN.dodge = false;
     v.steer = damp(v.steer, turn, turn ? 4.5 : 10, dt);
@@ -590,11 +600,14 @@
       roll = high > 1 ? v.steer * 0.7 : 0;
     } else {
       const fwd0 = fwd, lat0 = lat, tank = t === 'tank', hand = !tank && (K('Space') || IN.c), slope = (deck(v.pos.x + fx * 2, v.pos.z + fz * 2) - deck(v.pos.x - fx * 2, v.pos.z - fz * 2)) / 4;
-      const H = HANDLING[t] || HANDLING.car, top = H.top;
-      if (gas > 0) fwd += (fwd < 0 ? 30 : H.acc * (1 - fwd / top)) * gas * dt;
+      if (v.cls === undefined) v.cls = t === 'car' && v.car ? carClass(v.car.size) : null;
+      const H = HANDLING[v.cls || t] || HANDLING.car, top = H.top;
+      /* traction: the tyres cannot push harder than friction allows, so a steep or slippery climb stalls and rolls back */
+      const sc = G.manager.weather.getSurfaceCondition(v.pos.x, v.pos.z), mu = (MU[G.manager.terrain.surfaceAt(v.pos.x, v.pos.z)] || 0.7) * sc.grip * (1 - 0.35 * (sc.mud || 0)), cosT = 1 / Math.sqrt(1 + slope * slope), sinT = slope * cosT;
+      if (gas > 0) fwd += (fwd < 0 ? 30 : Math.min(H.acc * (1 - fwd / top), mu * 9.81 * cosT)) * gas * dt;
       else if (gas < 0) fwd += (fwd > 0 ? H.brake : fwd > -10 ? 9 : 0) * gas * dt;
       else fwd = damp(fwd, 0, 0.5, dt);
-      fwd -= slope * 9 * dt;
+      fwd -= sinT * 9.81 * dt;
       if (hand) fwd = damp(fwd, 0, 0.7, dt);
       if (tank) { lat = damp(lat, 0, 20, dt); yaw = v.steer * 1.1; }
       else {
@@ -617,7 +630,27 @@
       v.face -= yaw * dt;
       if (hand && Math.abs(fwd) > 10) A.burst(new V3(v.pos.x - fx * 2, gy + 0.2, v.pos.z - fz * 2), 2, 0.5, 0.5, 0.5, 2);
       if (wet) { v.pos.y = G.phys.float(v.sunk, bed); v.vy = 0; } else G.phys.settle(v, w.y, dt, damage);
-      const k = Math.min(1, dt * (off ? 1.5 : 12)); v.pitch += ((off ? v.pitch : w.pitch) - v.pitch) * k; roll = v.roadRoll = (v.roadRoll || 0) + ((off ? 0 : w.roll) - (v.roadRoll || 0)) * k;
+      /* in the air the body keeps the spin it had at take-off; on landing a bad angle hurts, and a very bad one rolls the car onto its roof */
+      const prevOff = v.off; v.off = off;
+      if (off) {
+        v.vyAir = v.vy; v.airT = (v.airT || 0) + dt; v.ap = v.ap || 0; v.ar = v.ar || 0;
+        v.pitch += v.ap * dt; v.roadRoll = (v.roadRoll || 0) + v.ar * dt; const dr = Math.exp(-0.3 * dt); v.ap *= dr; v.ar *= dr; roll = v.roadRoll;
+      } else {
+        if (prevOff && v.airT > 0.25) {
+          const ep = wrapA(v.pitch - w.pitch), er = wrapA((v.roadRoll || 0) - w.roll), hitV = -(v.vyAir || 0), tilt = Math.max(Math.abs(ep) / 1.1, Math.abs(er) / 0.95);
+          v.pitch = wrapA(v.pitch); v.roadRoll = wrapA(v.roadRoll || 0);
+          if (tilt > 1 && hitV > 3) { v.flipT = 4; v.roadRoll = Math.PI; damage(25 + hitV * 3); fwd *= 0.4; lat *= 0.4; A.msg('Rolled over!', 2); }
+          else if (tilt > 0.4 && hitV > 3) { damage(hitV * tilt * 3); A.shake && A.shake(0.3); }
+        }
+        v.airT = 0;
+        const p0 = v.pitch, r0 = v.roadRoll || 0, k = Math.min(1, dt * 12);
+        if (v.flipT > 0) {
+          v.flipT -= dt; v.roadRoll = roll = Math.PI; fwd = damp(fwd, 0, 1.2, dt); lat = damp(lat, 0, 1.2, dt); yaw = 0; v.pitch += (w.pitch - v.pitch) * k;
+          if (v.flipT <= 0) { A.msg('Car back on its wheels', 1.5); }
+        } else { v.pitch += (w.pitch - v.pitch) * k; roll = v.roadRoll = wrapA(r0) + (w.roll - wrapA(r0)) * k; }
+        v.ap = Math.max(-0.7, Math.min(0.7, (v.ap || 0) + ((v.pitch - p0) / Math.max(dt, 0.001) - (v.ap || 0)) * Math.min(1, dt * 8)));
+        v.ar = Math.max(-0.9, Math.min(0.9, (v.ar || 0) + ((roll - r0) / Math.max(dt, 0.001) - (v.ar || 0)) * Math.min(1, dt * 8) + (v.flipT > 0 ? 0 : clamp(lat, -12, 12) * 0.004)));
+      }
     }
     // keep momentum in world space (the old heading), so a turning car can slide
     if (air) {
@@ -647,7 +680,7 @@
       if (closing > 8) { const dir = fwd >= 0 ? 1 : -1; G.dent(v.car, dir); if (other) G.dent(other.car, -dir); }
       if (vn < 0) {
         /* momentum exchange: heavier vehicles shove lighter ones; walls only bounce a little and let you scrape along */
-        const mv = MASS[v.type] || 1, mo = other ? MASS[other.type] || 1 : 0, j = -(1 + 0.05) * vn / (1 / mv + (other ? 1 / mo : 0));
+        const mv = MASS[v.cls || v.type] || 1, mo = other ? MASS[other.cls || other.type] || 1 : 0, j = -(1 + 0.05) * vn / (1 / mv + (other ? 1 / mo : 0));
         v.vx += j / mv * nx; v.vz += j / mv * nz;
         if (other) { other.kx = (other.kx || 0) - j / mo * nx; other.kz = (other.kz || 0) - j / mo * nz; }
         const tx = -nz, tz = nx, vt = v.vx * tx + v.vz * tz; v.vx -= vt * 0.05 * tx; v.vz -= vt * 0.05 * tz;
