@@ -362,6 +362,18 @@
       u.village = [vx, vz]; u.s = s0; u.late = n === 0;   // one in four stays out at night
     }
   }
+  /* beach walkers: find the shoreline between a lake road end and the water, then pace along it */
+  function beachgoers() {
+    for (const [sx, sz, lx, lz] of [[-710, -1100, -900, -1300], [800, -1000, 1100, -1100]]) {
+      const L = Math.hypot(lx - sx, lz - sz), ux = (lx - sx) / L, uz = (lz - sz) / L;
+      let t = 0; while (t < L && terrainH(sx + ux * t, sz + uz * t) > 2.2) t += 2;
+      const x = sx + ux * (t - 3), z = sz + uz * (t - 3);
+      for (let n = 0; n < 4; n++) {
+        const o = -18 + n * 12, u = person('ped', x - uz * o, z + ux * o);
+        u.beach = [x - uz * 20, z + ux * 20, x + uz * 20, z - ux * 20, -ux, -uz]; u.s = 20 - o; u.late = false;
+      }
+    }
+  }
   let eventT = 12;
   function streetEvent() {
     if (units.filter(u => u.fight && !u.dead).length > 3) return;
@@ -432,6 +444,10 @@
       if (u.flee > 0) { u.flee -= dt; sp = 6; u.face = Math.atan2(-dx, -dz); u.pos.x += Math.sin(u.face) * sp * dt; u.pos.z += Math.cos(u.face) * sp * dt; }
       else if (u.village) { u.s += dt * 1.4; const [x, z, f] = villagePoint(u.s, u.village[0], u.village[1]), k = Math.min(1, dt * 2); u.pos.x += (x - u.pos.x) * k; u.pos.z += (z - u.pos.z) * k; u.face = f; sp = 1.4;
         const h = G.time === undefined ? 12 : G.time; if (!u.late && (h > 21 || h < 6)) u.g.visible = false; }
+      else if (u.beach) { u.s += dt * 0.9; const [ax, az, bx, bz, ix, iz] = u.beach, m = (u.s / 40) % 2, f = m > 1 ? 2 - m : m; let x = ax + (bx - ax) * f, z = az + (bz - az) * f; for (let n = 0; n < 20 && terrainH(x, z) < 1.2; n++) { x += ix * 2; z += iz * 2; }   // keep to dry sand
+        const k = Math.min(1, dt * 2);
+        u.pos.x += (x - u.pos.x) * k; u.pos.z += (z - u.pos.z) * k; u.face = Math.atan2(bx - ax, bz - az) + (m > 1 ? Math.PI : 0); sp = 0.9;
+        const h = G.time === undefined ? 12 : G.time; if (h > 19 || h < 7) u.g.visible = false; }
       else { u.t = (u.t + dt * 0.05) % 4; const [x, z, f] = loopPoint(u.t, u.block[0], u.block[1], 13, 13), k = Math.min(1, dt * 2); u.pos.x += (x - u.pos.x) * k; u.pos.z += (z - u.pos.z) * k; u.face = f; sp = 1.5; }
     } else {
       if (!wanted && !u.post) { u.dead = 0.4; return; }
@@ -967,6 +983,7 @@
       G.IN = A.IN; beam = new THREE.SpotLight(0xfff1d0, 0, 70, 0.55, 0.5, 1.3); S.add(beam, beam.target); buildCity(); details(); dressing(); fleet(); highwayTraffic(); ui(); if (G.districts) G.districts.build(S, boxes);
       for (let i = 0; i < (G.qname === 'low' ? 24 : 70); i++) ped();
       villagers();
+      beachgoers();
       for (const [x, z] of [[-325, 70], [-325, 165], [-365, 120], [-280, 120]]) person('soldier', x, z).post = true;
     },
     update, drive, use, cycle, toll,
