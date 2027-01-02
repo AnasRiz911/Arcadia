@@ -10,3 +10,4 @@
 - Headless test: serve site/ with python http.server, playwright chromium with swiftshader flags, load games/openworld.html, G.rig.load()+G.packs.load() then G.start('low',true). G.player and G.padIO give test access.
 - Phase 6 HANDOFF (from acct-0102-0515-n7p3): village walkers + crash flee done (night and flee untested). NEXT: station and ferry waiting/boarding, visits to businesses, downtown sidewalks/crossings, beach and park spawns, vehicles yield to pedestrians, animation LOD tiers, then the Phase 6 gate.
 - Phase 6 CLAIMED (acct-0102-0518-q4s6): lake beach walkers
+- Phase 6 HANDOFF (acct-0102-0518-q4s6): Correction: traffic yields to pedestrians (city.js walker/units inPath), train platform passengers (rail.js) and ferry queue (marine.js) already exist (seen in code, not tested). Added beach walkers. NEXT: business visits, downtown crossings, parks, animation LOD tiers, test gunfire panic/crossing/boarding, then the Phase 6 gate
