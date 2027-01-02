@@ -390,6 +390,42 @@
   /* gunfire: about a third drop and stay put, the rest run */
   function panic(p) { let n = 0; for (const u of units) if (u.kind === 'ped' && near(u.pos, p, 25)) { if (n++ % 3 === 0) { u.duck = 4; u.flee = 0; } else u.flee = 5; } }
   const peds = () => units.filter(u => u.kind === 'ped' && !u.dead).map(u => ({ x: u.pos.x, z: u.pos.z, flee: u.flee > 0, duck: u.duck > 0, pause: u.pause > 0, cross: u.cross, park: !!u.park, shown: u.g.visible }));
+  /* village safe houses (rest, heal, save) and repair bays (20 coins). One button, shown only where it works */
+  const FEE = 20;
+  let siteBtn = null;
+  const siteAt = () => {
+    if (!A || A.P.dead) return null;
+    for (const [vx, vz] of G.VILLAGES) {
+      if (!veh && Math.hypot(A.P.pos.x - (vx - 36), A.P.pos.z - (vz - 9)) < 4) return 'house';
+      if (veh && veh.type !== 'heli' && veh.type !== 'plane' && Math.hypot(veh.pos.x - (vx + 14), veh.pos.z - (vz + 27)) < 7) return 'repair';
+    }
+    return null;
+  };
+  function useSite() {
+    const at = siteAt(); if (!at) return;
+    if (at === 'house') {
+      if (wanted) return A.msg('Not while the police are after you', 2);
+      G.time = ((G.time || 0) + 8) % 24; A.P.hp = A.P.maxHp; G.saveNow(); A.msg('Rested 8 hours. Health restored, progress saved.', 3);
+    } else {
+      if (veh.hp >= veh.hp0) return A.msg('No damage to repair', 2);
+      if (A.P.gold < FEE) return A.msg('Not enough coins', 2);
+      A.P.gold -= FEE; veh.hp = veh.hp0; G.saveNow(); A.msg('Vehicle repaired: ' + FEE + ' coins', 2);
+    }
+  }
+  function sites() {
+    const board = (text, color, x, z) => {
+      const c = document.createElement('canvas'); c.width = 384; c.height = 96; const g = c.getContext('2d');
+      g.fillStyle = color; g.fillRect(0, 0, 384, 96); g.fillStyle = '#fff'; g.font = 'bold 48px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 192, 50, 360);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide })); m.position.set(x, ground(x, z) + 3.4, z); S.add(m);
+    };
+    for (const [vx, vz] of G.VILLAGES) {
+      board('SAFE HOUSE', '#14603a', vx - 36, vz - 10.2); board('REPAIRS ' + FEE, '#8a4b12', vx + 14, vz + 32);
+      for (const o of [-2.2, 2.2]) B(S, 0.2, 3, 0.2, 0x555b66, vx + 14 + o, ground(vx, vz) + 1.5, vz + 32);
+    }
+    siteBtn = document.createElement('button'); siteBtn.id = 'sitebtn'; siteBtn.style.cssText = 'position:absolute;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;z-index:3;padding:12px 22px;border-radius:999px;border:2px solid #fffa;background:#0a0e16cc;color:#fff;font:800 14px system-ui';
+    siteBtn.onclick = useSite; document.body.appendChild(siteBtn);
+    addEventListener('keydown', e => { if (e.code === 'KeyY' && !e.repeat) useSite(); });
+  }
   let eventT = 12;
   function streetEvent() {
     if (units.filter(u => u.fight && !u.dead).length > 3) return;
@@ -905,6 +941,8 @@
     if (side) tollSide = side;
   }
   function update(dt) {
+    for (const v of cars) if (v.hp0 === undefined) v.hp0 = v.hp;
+    if (siteBtn) { const at = siteAt(), text = at === 'house' ? 'Rest and save' : at ? 'Repair: ' + FEE + ' coins' : ''; if (siteBtn.textContent !== text) siteBtn.textContent = text; siteBtn.style.display = text ? 'block' : 'none'; }
     toll(veh);
     if (G.military) G.military.update(dt, S);
     if (G.works) G.works.update(S);
@@ -1018,7 +1056,7 @@
       for (let i = 0; i < (G.qname === 'low' ? 24 : 70); i++) ped();
       villagers();
       beachgoers();
-      crossers(); parkers();
+      crossers(); parkers(); sites();
       for (const [x, z] of [[-325, 70], [-325, 165], [-365, 120], [-280, 120]]) person('soldier', x, z).post = true;
     },
     update, drive, use, cycle, toll, panic, peds,

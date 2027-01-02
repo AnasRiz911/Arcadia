@@ -248,6 +248,7 @@
 
   /* ---------- save ---------- */
   G.save = store.get('wilds', {});
+  G.saveNow = () => save();
   function save() { store.set('wilds', { lvl: P.lvl, xp: P.xp, hp: P.maxHp, st: P.maxSt, gold: P.gold, kills: P.kills, shards: shards.map(s => s.got), time: G.time, x: P.pos.x, z: P.pos.z }); }
 
   /* ---------- input ---------- */
