@@ -39,6 +39,7 @@
       else if (k === 'atk') IN.atk = IN.hold = on;
       else if (on) { if (k === 'lightsOn' || k === 'doorsOpen') G.city.toggle(k); else if (k === 'cam') G.zoom = zooms[++z % 3]; else if (k === 'horn') beep(300, 0.4); else if (k === 'use') G.city.use(); else G.city.cycle(); }
     };
+    if (k === 'gun') { b.addEventListener('pointerdown', e => { e.preventDefault(); G.wheel.touch.down(); }); for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => G.wheel.touch.up()); continue; }
     b.addEventListener('pointerdown', set(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, set(false));
   }
   setInterval(() => document.body.classList.toggle('armed', /tank|heli|plane/i.test(document.getElementById('vname').textContent)), 150);

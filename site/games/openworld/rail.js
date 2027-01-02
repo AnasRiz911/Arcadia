@@ -3,7 +3,7 @@
    Stations, a signalled stopping train with doors, level crossings, and boarding for the player and pedestrians. */
 (function () {
   const Y = 7.5, VMAX = 18, ACC = 1.6, DWELL = 14, CARS = ['tr_loco', 'tr_w2', 'tr_w1', 'tr_w3', 'tr_w4'];
-  let S, T, path, total, len, stations, crossings = [], cars = [], people = [], btn, riding = false, built = false, clock = 0;
+  let S, T, path, total, len, stations, crossings = [], cars = [], people = [], riding = false, built = false, clock = 0;
   const train = { s: 0, v: 0, dir: 1, next: 1, state: 'dwell', wait: DWELL, door: 0 };
 
   const mat = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o || {}));
@@ -155,13 +155,6 @@
     if (riding) { riding = false; const st = stations[train.next]; G.player.pos.set(st.door[0], Y + 0.4, st.door[1]); G.player.vy = 0; G.city.seat(false); }
     else if (!G.city.ride() && !G.player.dead && nearDoor()) { riding = true; G.city.seat(true); say('Aboard. Leave at any station.'); }
   }
-  function button() {
-    const open = train.state === 'dwell' && train.door > 0.5, show = open && (riding || (!G.city.ride() && !G.player.dead && !!nearDoor()));
-    const text = riding ? 'Leave train' : 'Board train';
-    if (btn.textContent !== text) btn.textContent = text;
-    btn.style.display = show ? 'block' : 'none';
-  }
-
   G.rail = {
     build(scene) {
       if (!G.propPack || !G.propPack.props) return false;
@@ -177,14 +170,16 @@
         return pads.some(p => { const dx = x - p.x, dz = z - p.z, along = dx * Math.sin(p.a) + dz * Math.cos(p.a), off = dx * Math.cos(p.a) - dz * Math.sin(p.a); return Math.abs(along) < 32 && off > 2.3 && off < 6.9; }) ? Math.max(h, Y + 0.3) : h;
       };
       train.s = stopAt(stations[0]); train.next = 0; place();
-      btn = document.createElement('button'); btn.id = 'railbtn'; btn.style.cssText = 'position:absolute;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;z-index:3;padding:12px 22px;border-radius:999px;border:2px solid #fffa;background:#0a0e16cc;color:#fff;font:800 14px system-ui';
-      btn.onclick = toggle; document.body.appendChild(btn);
-      addEventListener('keydown', e => { if (e.code === 'KeyT' && !e.repeat) toggle(); });
+      G.prompts.add(() => {
+        if (!(train.state === 'dwell' && train.door > 0.5)) return null;
+        if (riding) return { id: 'train', verb: 'Leave train', run: toggle, transport: true, x: G.player.pos.x, y: Y, z: G.player.pos.z };
+        const c = !G.city.ride() && !G.player.dead && nearDoor(); return c ? { id: 'train', verb: 'Board train', run: toggle, transport: true, x: c.x, y: Y + 0.4, z: c.z } : null;
+      });
       built = true; return true;
     },
     update(dt, cam) {
       if (!built || !dt) return; clock += dt;
-      drive(dt); place(); signals(); gates(dt); strike(dt); pedestrians(dt); button();
+      drive(dt); place(); signals(); gates(dt); strike(dt); pedestrians(dt);
       for (const c of cars) c.g.visible = Math.hypot(c.x - cam.position.x, c.z - cam.position.z) < 500;
     },
     /* called by the game loop before on-foot movement: true while the player is a passenger */

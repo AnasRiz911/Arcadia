@@ -51,8 +51,8 @@
     const [x, y] = stick(pad.axes[0], pad.axes[1]);
     if (x || y || moving) { moving = !!(x || y); io.IN.ly = -y; G.steer(x); }
     const [cx, cy] = stick(pad.axes[2], pad.axes[3]), slow = held.aim === undefined ? 1 : 0.45;   // finer aim while aiming
-    io.cam.yaw -= cx * 2.8 * slow * dt;
-    io.cam.pitch = Math.max(-0.15, Math.min(1.15, io.cam.pitch + cy * 1.9 * slow * dt));
+    if (!G.wheelOpen) io.cam.yaw -= cx * 2.8 * slow * dt;
+    if (!G.wheelOpen) io.cam.pitch = Math.max(-0.15, Math.min(1.15, io.cam.pitch + cy * 1.9 * slow * dt));
     const P = G.player;
     if (P) {   // rumble when hurt
       if (hp !== null && P.hp < hp && pad.vibrationActuator) pad.vibrationActuator.playEffect('dual-rumble', { duration: 180, strongMagnitude: 0.8, weakMagnitude: 0.4 }).catch(() => { });

@@ -392,7 +392,6 @@
   const peds = () => units.filter(u => u.kind === 'ped' && !u.dead).map(u => ({ x: u.pos.x, z: u.pos.z, flee: u.flee > 0, duck: u.duck > 0, pause: u.pause > 0, cross: u.cross, park: !!u.park, shown: u.g.visible }));
   /* village safe houses (rest, heal, save) and repair bays (20 coins). One button, shown only where it works */
   const FEE = 20, PRICE = 200, SLOTS = 4, SNACK = 10, PUMPS = { x: 961, z: 723 };   // station: 20 m off the desert highway
-  let siteBtn = null, takeBtn = null;
   /* owned cars: stored as paint colours, kept apart from the main save */
   const garage = () => { try { return JSON.parse(localStorage.getItem('wildsGarage')) || []; } catch (e) { return []; } };
   const keep = list => { try { localStorage.setItem('wildsGarage', JSON.stringify(list)); return true; } catch (e) { return false; } };
@@ -464,9 +463,15 @@
       board('CARS ' + PRICE, '#1d4f8a', vx - 14, vz + 32);
       for (const o of [-2.2, 2.2]) B(S, 0.2, 3, 0.2, 0x555b66, vx + 14 + o, ground(vx, vz) + 1.5, vz + 32);
     }
-    siteBtn = document.createElement('button'); siteBtn.id = 'sitebtn'; siteBtn.style.cssText = 'position:absolute;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;z-index:3;padding:12px 22px;border-radius:999px;border:2px solid #fffa;background:#0a0e16cc;color:#fff;font:800 14px system-ui';
-    siteBtn.onclick = useSite; document.body.appendChild(siteBtn);
-    takeBtn = siteBtn.cloneNode(); takeBtn.id = 'takebtn'; takeBtn.style.bottom = 'calc(194px + env(safe-area-inset-bottom))'; takeBtn.onclick = takeCar; document.body.appendChild(takeBtn);
+    G.prompts.add(() => {
+      const out = [], at = siteAt(), p = veh ? veh.pos : A.P.pos;
+      const verb = { house: 'Enter Safe House: rest and save', repair: 'Repair: ' + FEE + ' coins', store: 'Store car', shop: 'Buy food: ' + SNACK + ' coins', dealer: 'Buy car: ' + PRICE + ' coins' }[at];
+      const can = at === 'repair' ? veh && veh.hp < veh.hp0 && A.P.gold >= FEE : at === 'dealer' ? A.P.gold >= PRICE : at === 'shop' ? A.P.hp < A.P.maxHp && A.P.gold >= SNACK : at === 'store' ? garage().length < SLOTS : !wanted;
+      if (verb && can) out.push({ id: 'site', verb, run: useSite, x: p.x, y: p.y, z: p.z });
+      const n = at === 'house' ? garage().length : 0; if (n) out.push({ id: 'take', verb: 'Take out car (' + n + ')', run: takeCar, x: p.x + 0.1, y: p.y, z: p.z });
+      const v = !veh && !A.P.dead && A.hero().visible && nearVehicle(); if (v) out.push({ id: 'car', verb: 'Drive ' + v.type, run: use, transport: true, x: v.pos.x, y: v.pos.y, z: v.pos.z });
+      return out;
+    });
     addEventListener('keydown', e => { if (e.code === 'KeyY' && !e.repeat) useSite(); });
   }
   let eventT = 12;
@@ -985,8 +990,6 @@
   }
   function update(dt) {
     for (const v of cars) if (v.hp0 === undefined) v.hp0 = v.hp;
-    if (siteBtn) { const at = siteAt(), text = { house: 'Rest and save', repair: 'Repair: ' + FEE + ' coins', store: 'Store car', shop: 'Buy food: ' + SNACK + ' coins', dealer: 'Buy car: ' + PRICE + ' coins' }[at] || ''; if (siteBtn.textContent !== text) siteBtn.textContent = text; siteBtn.style.display = text ? 'block' : 'none'; }
-    if (takeBtn) { const n = siteAt() === 'house' ? garage().length : 0, t = n ? 'Take out car (' + n + ')' : ''; if (takeBtn.textContent !== t) takeBtn.textContent = t; takeBtn.style.display = t ? 'block' : 'none'; }
     toll(veh);
     if (G.military) G.military.update(dt, S);
     if (G.works) G.works.update(S);
@@ -1056,7 +1059,8 @@
     if (on) { const x = Math.sin(veh.face), z = Math.cos(veh.face); beam.position.set(veh.pos.x + x * 2.4, veh.pos.y + 1.1, veh.pos.z + z * 2.4); beam.target.position.set(veh.pos.x + x * 18, veh.pos.y, veh.pos.z + z * 18); }
     for (const v of cars) if (v.car) { v.car.head.emissiveIntensity = v.lightsOn || (v.ai && night > 0.4) ? 3 : 0; const open = v.doorsOpen && Math.abs(v.sp) < 4; for (const o of v.car.doors) o.h.rotation.y = damp(o.h.rotation.y, open ? -o.s * 1.15 : 0, 7, dt); }
     if (near(A.P.pos, { x: HOSP.x, z: HOSP.z + 8 }, 14) && !A.P.dead) A.P.hp = Math.min(A.P.maxHp, A.P.hp + 25 * dt);
-    const v = !veh && nearVehicle(), text = (wanted ? '★'.repeat(wanted) + ' ' : '') + (veh ? '' : v ? '🚪 Take the ' + v.type : '');
+    const text = wanted ? '★'.repeat(wanted) : '';
+    { const b = document.querySelector('#side [data-k="use"]'); if (b) b.style.visibility = veh || nearVehicle() ? '' : 'hidden'; }   // no dead buttons
     if (prompt.textContent !== text) prompt.textContent = text;
   }
 
@@ -1082,10 +1086,12 @@
     prompt = $('prompt'); wbtn = $('bGun');
     const tap = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
     tap('bGun', cycle); tap('bUse', use);
-    addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyE') use(); if (e.code === 'KeyR') reload(); if (e.code === 'KeyL') G.city.toggle('lightsOn'); if (e.code === 'KeyO') G.city.toggle('doorsOpen'); if (e.code === 'KeyG') cycle(); });
+    addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyE' && !G.prompts.act()) use(); if (e.code === 'KeyL') G.city.toggle('lightsOn'); if (e.code === 'KeyO') G.city.toggle('doorsOpen'); });
     for (const id of ['va', 'vb', 'vc']) { const b = $(id), set = on => e => { e.preventDefault(); const k = b.dataset.k; if (k === 'f') A.IN.atk = A.IN.hold = on; else A.IN[k] = on; }; b.addEventListener('pointerdown', set(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, set(false)); }
   }
   G.city = {
+    guns: () => GUNS.map((g, i) => ({ name: g.n, mag: ammo[i], reserve: reserve[i], size: g.mag || 1, equipped: i === weapon })),
+    select(i) { if (i === weapon || !GUNS[i]) return; weapon = i; reloadT = 0; if (wbtn) wbtn.textContent = gunLabel(); A.msg(GUNS[i].n, 1); },
     boxes, posts, units, cars,
     audit() { let inside = 0, tot = 0, asleep = 0; for (const c of cars) if (c.asleep) asleep++; for (const u of units) { if (u.dead) continue; tot++; if (boxes.some(b => u.pos.y < b.top && Math.abs(u.pos.x - b.x) < b.w && Math.abs(u.pos.z - b.z) < b.d)) inside++; } let overlap = 0; for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) if (cars[i].ai && cars[j].ai && Math.hypot(cars[i].pos.x - cars[j].pos.x, cars[i].pos.z - cars[j].pos.z) < 2.5) overlap++; return { units: tot, insideBuildings: inside, overlappingCars: overlap, asleepCars: asleep, awakeAiCars: cars.filter(c => c.ai && !c.asleep).length }; },
     init(api) {

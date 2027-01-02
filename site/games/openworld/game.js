@@ -331,7 +331,7 @@
   function frame(now) {
     requestAnimationFrame(frame); if (!running) return;
     gov.tick++; if (gov.div > 1 && gov.tick % gov.div) return;          // even pacing at a fraction of the refresh rate
-    const t0 = performance.now(), raw = now - last || 16.7, dt = Math.max(0, Math.min(0.05, raw / 1000)); last = now; if (paused || G.mapOpen) return;
+    const t0 = performance.now(), raw = now - last || 16.7, dt = Math.max(0, Math.min(0.05, raw / 1000)) * (G.wheelOpen ? 0.25 : 1); last = now; if (paused || G.mapOpen) return;
     G.shadowStep = gov.shadowTick++ % gov.shadowSkip === 0;
     const PR = G.prof; let _t = PR.s();
     if (!(G.rail && G.rail.ride()) && !(G.marine && G.marine.ride(dt)) && !G.city.drive(dt)) updPlayer(dt); G.city.held(); PR.e('player', _t); _t = PR.s();

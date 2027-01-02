@@ -3,7 +3,7 @@
    Docks and terminals, a marina with boat house, a coast harbour with lighthouse, drivable boats, NPC boats and a ferry. */
 (function () {
   const DECK = 0.6, LAKE = [-900, -1300], RES = [1100, -1100];
-  let T, S, IN, cam, btn, clock = 0, built = false, helm = null, aboard = false, lamp;
+  let T, S, IN, cam, clock = 0, built = false, helm = null, aboard = false, lamp;
   const boats = [], docks = [], wakes = [], waiting = [];
   let ferry;
 
@@ -152,9 +152,7 @@
       for (let i = 0; i < 40; i++) { const m = new T.Mesh(ring, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); m.visible = false; S.add(m); wakes.push({ m, t: 0 }); }
       const base = G.groundAt;
       G.groundAt = (x, z, y) => { const h = base(x, z, y); return y > -0.9 && onDock(x, z) ? Math.max(h, DECK) : h; };
-      btn = document.createElement('button'); btn.id = 'boatbtn'; btn.style.cssText = 'position:absolute;left:50%;bottom:calc(138px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;z-index:3;padding:12px 22px;border-radius:999px;border:2px solid #fffa;background:#0a0e16cc;color:#fff;font:800 14px system-ui';
-      btn.onclick = toggle; document.body.appendChild(btn);
-      addEventListener('keydown', e => { if (e.code === 'KeyT' && !e.repeat) toggle(); });
+      G.prompts.add(() => { const o = offer(); if (!o) return null; const P = G.player.pos; return { id: 'boat', verb: o[0], run: o[1], transport: true, x: P.x + Math.sin(G.player.face || 0) * 2, y: Math.max(0, P.y - 0.4), z: P.z + Math.cos(G.player.face || 0) * 2 }; });
       G.manager.streaming.dispose();   // replant the chunks now that docks and buildings are reserved
       built = true; return true;
     },
@@ -165,7 +163,6 @@
       for (const w of wakes) if (w.t > 0) { w.t -= dt; w.m.scale.setScalar(1 + (1.6 - w.t) * 2.2); w.m.material.opacity = Math.max(0, w.t / 1.6) * 0.5; w.m.visible = w.t > 0; }
       if (lamp) lamp.rotation.y += dt * 0.9;
       for (const b of boats) b.g.visible = Math.hypot(b.x - camera.position.x, b.z - camera.position.z) < 600;
-      const o = offer(); if (o && btn.textContent !== o[0]) btn.textContent = o[0]; btn.style.display = o ? 'block' : 'none';
     },
     /* called by the game loop before on-foot movement: true while the player is on a boat */
     ride(dt) {

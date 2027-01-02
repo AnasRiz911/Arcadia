@@ -109,3 +109,4 @@
 | 2027-01-02 05:38 | acct-0102-0538-b3k9 | Phase 7 | TAKEOVER | ded927b | User reports previous session stopped. Building variety, auditRoads hits, gate, v0.47.0 |
 | 2027-01-02 06:00 | acct-0102-0538-b3k9 | Phase 7 | GATE-PASSED | estates.js airport.js military.js managers.js city.js | v0.47.0. Headless: businesses and safe house with reload, boats/ferry, road audit [], no page errors. BLOCKED: real phone. Next OPEN: Phase 8 |
 | 2027-01-02 05:54 | acct-0102-1124-p8d2 | Phase 8 | STARTED | bb1bfd9 | Order: contextual prompts, radial wheel, new vehicle types |
+| 2027-01-02 06:00 | acct-0102-1124-p8d2 | Phase 8 | CHECKPOINT | prompts.js wheel.js | Contextual pill and radial wheel done; headless: car enter/exit, shops+reload, boats, ferry, train board/leave pass, no errors. Next: vehicle variety |

@@ -111,6 +111,7 @@
       if (!this.marineBuilt && G.districts.built) this.marineBuilt = G.marine.build(G.scene);
       if (!this.estatesBuilt && this.marineBuilt) this.estatesBuilt = G.estates.build(G.scene);
       if (this.estatesBuilt) G.estates.update();
+      G.prompts.update(dt);
       if (!this.airportBuilt && G.districts.built) this.airportBuilt = G.airport.build(G.scene);
       timed('rig+dist', () => { G.districts.update(dt, c.cam); G.rail.update(dt, c.cam); G.marine.update(dt, c.cam); G.airport.update(dt, c.cam); });
     },
