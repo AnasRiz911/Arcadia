@@ -1,18 +1,10 @@
 # HANDOFF — live resume pointer
-- Phase 6 CLAIMED (acct-0102-0715-c8m4): starting task 1
+- Phase 7 DONE (v0.47.0, headless). NEXT OPEN: Phase 8 (transport variety, radial quick selector, contextual prompts). BLOCKED: real phone.
+- Phase 6 DONE (v0.46.0).
 - Phase 4 DONE: Phase 4 gate passed headless, v0.44.0. BLOCKED: real phone; bike/truck/bus/pickup classes and lower-detail meshes (not in supplied models). Next OPEN: Phase 5
 - Phase 5 DONE: Phase 5 gate passed headless, v0.45.0. BLOCKED: real phone (frame rate). Next OPEN: Phase 6
 - Phases 0, 1, 2: DONE (v0.42.0).
-- Phase 4 HANDOFF (acct-0102-0421-r5c3): DONE+tested: classes from model size, traction-limited climbing (dry 178 m vs wet mud 48 m), airborne spin + landing damage + rollover (cliff test), traffic sleep >260 m, roundabout heading (slip 0.9->0.22 rad), grid cars stop at red, engine smoke. NEXT: Phase 4 remaining: roadworks/barrier + accident reactions for traffic (none exist yet, need props + obstacle handling), vehicle LOD/glass/lights/tyre/paint visuals (dents+engine smoke exist), bike/truck/bus/pickup classes BLOCKED (no models in supplied packs; compact/sedan/SUV/sports/large derived from car models), wet/mud slope needs Phase 5 weather (test used an override), pedestrian-yield + police sight-break re-run as gate, then ARCADIA_PROGRESS table, v0.44.0
 - Phase 3 DONE: Phase 3 gate passed headless, v0.43.0. BLOCKED: real phone. Next OPEN: Phase 4
 - Phase 3 notes: NPCs still use terrainH under the bridge; handle with boats. Ring traffic reads G.RING.
 - Open: measure frame rate and memory on a real phone.
 - Headless test: serve site/ with python http.server, playwright chromium with swiftshader flags, load games/openworld.html, G.rig.load()+G.packs.load() then G.start('low',true). G.player and G.padIO give test access.
-- Phase 6 HANDOFF (from acct-0102-0515-n7p3): village walkers + crash flee done (night and flee untested). NEXT: station and ferry waiting/boarding, visits to businesses, downtown sidewalks/crossings, beach and park spawns, vehicles yield to pedestrians, animation LOD tiers, then the Phase 6 gate.
-- Phase 6 CLAIMED (acct-0102-0518-q4s6): lake beach walkers
-- Phase 6 HANDOFF (acct-0102-0518-q4s6): Correction: traffic yields to pedestrians (city.js walker/units inPath), train platform passengers (rail.js) and ferry queue (marine.js) already exist (seen in code, not tested). Added beach walkers. NEXT: business visits, downtown crossings, parks, animation LOD tiers, test gunfire panic/crossing/boarding, then the Phase 6 gate
-- Phase 6 CLAIMED (acct-0102-0521-z8w1): finish Phase 6
-- Phase 6 DONE (v0.46.0). Next OPEN: Phase 7. Fix first or in Phase 13: 9 auditRoads hits near military base and airport; phone FPS unmeasured.
-- Phase 7 HANDOFF (acct-0102-0528-g5j2): safe houses and repair bays done and tested headless. NEXT: safe house vehicle storage, dealership, fuel/service, shops tied to coins, building variety and grounding audit, then the Phase 7 gate. Use [skip ci] until the version is bumped, or Release fails on the existing tag.
-- Phase 7 HANDOFF (acct-0102-0530-d6m9): dealership and car storage done and tested headless. NEXT: fuel/service station, shops tied to coins, building variety and grounding audit (no buildings on roads/rail/water), then the Phase 7 gate and v0.47.0.
-- Phase 7 HANDOFF (acct-0102-0532-m3t8): station and shops done; placement audit run. NEXT: building variety (farmhouses, warehouses, mansions etc), resolve the 9 auditRoads hits near military base and airport, then the Phase 7 gate and v0.47.0.

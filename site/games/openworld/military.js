@@ -16,7 +16,7 @@
     H.fence(R, ZG.map(z => [R.x1, z, 8]), { h: 3.4, color: 0x5d6650 });
     for (const z of ZG) {
       gates.push(H.gate({ x: R.x1, z, axis: 'z', half: 8, label: 'MILITARY\nRESTRICTED', bg: '#5a1a12', side: 0, rule: c => c.d < 17 && c.wanted === 0 && cleared() }));
-      for (const [dx, dz] of [[8, -6], [14, 6]]) put(R.x1 + dx, z + dz, 1.2, 1.1, 5, CONCRETE);   // chicane in front of each gate
+      for (const [dx, dz] of [[8, -6], [14, 6]]) if (put(R.x1 + dx, z + dz, 1.2, 1.1, 5, CONCRETE)) G.city.boxes[G.city.boxes.length - 1].barrier = true;   // chicane in front of each gate
     }
     for (const x of [R.x0 + 4, R.x1 - 4]) for (const z of [R.z0 + 4, R.z1 - 4]) {                   // guard towers
       if (put(x, z, 2, 8, 2, 0x6b6f66)) { const y = gy(x, z); S.add(H.box(null, 4.2, 2, 4.2, OLIVE, x, y + 9, z)); S.add(H.box(null, 5, 0.3, 5, 0x2f3626, x, y + 10.2, z)); }

@@ -109,6 +109,8 @@
       if (!G.districts) return;
       if (!this.railBuilt && G.districts.built) this.railBuilt = G.rail.build(G.scene);
       if (!this.marineBuilt && G.districts.built) this.marineBuilt = G.marine.build(G.scene);
+      if (!this.estatesBuilt && this.marineBuilt) this.estatesBuilt = G.estates.build(G.scene);
+      if (this.estatesBuilt) G.estates.update();
       if (!this.airportBuilt && G.districts.built) this.airportBuilt = G.airport.build(G.scene);
       timed('rig+dist', () => { G.districts.update(dt, c.cam); G.rail.update(dt, c.cam); G.marine.update(dt, c.cam); G.airport.update(dt, c.cam); });
     },
@@ -136,7 +138,7 @@
     auditRoads() {
       const isle = b => (G.RB || []).some(([x, z]) => Math.abs(b.x - x) < 1 && Math.abs(b.z - z) < 1), bad = [];
       for (const b of this.boxes()) {
-        if (b.deck || b.top < 3 || isle(b) || (b.w === 1.4 && b.d > 8)) continue;   // deck: flyover rails and piers are part of the structure
+        if (b.deck || b.barrier || b.top < 3 || isle(b) || (b.w === 1.4 && b.d > 8)) continue;   // deck: flyover rails and piers are part of the structure
         let inside = 0; for (const [a, c] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) if (G.roadD(b.x + a * b.w, b.z + c * b.d) < -0.5) inside++;
         if (inside) bad.push({ x: Math.round(b.x), z: Math.round(b.z), w: b.w, d: b.d, inside });
       }

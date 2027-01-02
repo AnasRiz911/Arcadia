@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.47.0
+- New buildings: farmhouse and barn, country house, mansion, hotel, restaurant, shopping centre, apartments, garage, multi-storey car park and lake cafe, with windows that light up at night.
+- Safe houses, repair bays, a service station, food shops and car dealerships with a car on display.
+- Gates and checkpoints no longer block parts of the road they should not.
+
 ## 0.46.0
 - Pedestrians in the three villages and on two lake shores, and walkers in the downtown parks.
 - Downtown walkers cross at zebras when traffic has red, and stop at shopfronts.

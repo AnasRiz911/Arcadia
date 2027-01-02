@@ -144,3 +144,13 @@ BLOCKED: real-phone check (no device); bike, truck, bus, pickup classes and lowe
 | Real phone frame rate | BLOCKED | no device |
 
 Open defect outside Phase 6: auditRoads() lists 9 colliders near the military base (x about -240) and airport (x 295); same result on b40a4b6.
+
+## Phase 7 gate (acct-0102-0538-b3k9)
+| Task | Status | Evidence / limit |
+| :--- | :--- | :--- |
+| 1 Variety | Done | estates.js (10 plots) plus existing towers, village homes, warehouses, boat house. No enterable interiors |
+| 1 Grounding, signs, windows, night light | Done | Each new plot is checked for level, dry ground. Night glow not viewed on screen |
+| 1 Nothing on road, rail, water, bridge | Done | auditRoads() []; rail 0; the only boxes over water are the bridge's own rails and piers |
+| 2 Businesses | Done | Headless: food, repair bay, service station, dealer with display car |
+| 3 Safe houses | Done | Headless: rest 8 h, heal, save, store a car, reload, take it out |
+| Real phone | BLOCKED (no device) | Frame rate, touch and buttons untested |

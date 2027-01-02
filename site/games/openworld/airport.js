@@ -55,11 +55,11 @@
       for (let i = 0; i < 6; i++) { const f = (i + 0.5) / 6 * 2 * h; hub.box(pivot, ax === 'z' ? 0.18 : 0.9, 0.18, ax === 'z' ? 0.9 : 0.18, i % 2 ? 0xd8dde3 : 0xd23b3b, ax === 'z' ? 0 : f, 0, ax === 'z' ? f : 0); }
       const lamp = new T.Mesh(new T.SphereGeometry(0.22, 10, 8), new T.MeshBasicMaterial({ color: 0xff2222 })), [lx, lz] = P(h + 0.6, 0); lamp.position.set(lx, 1.85, lz); g.add(lamp);
       // guard booth beside the road, with a window
-      const [bx, bz] = P(-(h + 3.4), o.side || 0); hub.box(g, 3, 2.6, 3, 0xcdd3da, bx, 1.3, bz); hub.box(g, 3.3, 0.2, 3.3, 0x39424d, bx, 2.7, bz);
+      const [bx, bz] = P(-(h + (o.booth || 3.4)), o.side || 0); hub.box(g, 3, 2.6, 3, 0xcdd3da, bx, 1.3, bz); hub.box(g, 3.3, 0.2, 3.3, 0x39424d, bx, 2.7, bz);
       const win = hub.box(g, ax === 'z' ? 0.05 : 1.8, 0.9, ax === 'z' ? 1.8 : 0.05, 0x9fd4ff, bx + (ax === 'z' ? 1.52 : 0), 1.7, bz + (ax === 'z' ? 0 : 1.52)); win.material = new T.MeshBasicMaterial({ color: 0xa8d8ff });
       hub.solid(o.x + bx, o.z + bz, 1.5, 1.5, y + 2.8);
       hub.sign(o.label, o.x + P(0, 0)[0], y + 4.3, o.z + P(0, 0)[1], ax === 'z' ? Math.PI / 2 : 0, 6.5, o.bg);
-      const stop = hub.solid(o.x, o.z, ax === 'z' ? 0.25 : h, ax === 'z' ? h : 0.25, y + 1.5, y);
+      const stop = hub.solid(o.x, o.z, ax === 'z' ? 0.25 : h, ax === 'z' ? h : 0.25, y + 1.5, y); stop.barrier = true;   // a gate arm spans its road on purpose
       const gt = { x: o.x, z: o.z, open: 0, want: 0, rule: o.rule, name: o.label, stop, top: y + 1.5, warned: 0,
         update(dt, ctx) {
           const w = gt.rule(ctx) ? 1 : 0; gt.want = w;
@@ -91,12 +91,12 @@
     const ROADS = [[[160, 180], [260, 120], [330, 80]], [[330, 80], [240, -90], [60, -120]]];
     const crossZ = r => { for (let i = 1; i < r.length; i++) { const [a, b] = [r[i - 1], r[i]]; if ((a[0] - R.x0) * (b[0] - R.x0) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (R.x0 - a[0]) / (b[0] - a[0]); } return null; };
     const zMain = crossZ(ROADS[0]), zServ = crossZ(ROADS[1]);
-    hub.fence(R, [[R.x0, zMain, 7], [R.x0, zServ, 7]], { color: 0x9aa3ad });
+    hub.fence(R, [[R.x0, zMain, 7], [R.x0, zServ, 11]], { color: 0x9aa3ad });
     const open = ctx => ctx.wanted === 0 || ctx.d > 30;          // locked while the player is wanted
     gates.push(hub.gate({ x: R.x0, z: zMain, axis: 'z', half: 6, label: 'AIRPORT\nMAIN GATE', rule: c => c.d < 17 && c.wanted === 0, side: 0 }));
-    gates.push(hub.gate({ x: R.x0, z: zServ, axis: 'z', half: 6, label: 'AIRPORT\nSERVICE GATE', rule: c => c.d < 17 && c.wanted === 0, side: 0, bg: '#5a3a0d' }));
+    gates.push(hub.gate({ x: R.x0, z: zServ, axis: 'z', half: 10.5, booth: 5.4, label: 'AIRPORT\nSERVICE GATE', rule: c => c.d < 17 && c.wanted === 0, side: 0, bg: '#5a3a0d' }));
     // security posts: a watch hut at each gate with an officer, and two more on the airside fence
-    for (const gt of gates) { const o = G.city.person('cop', gt.x + 2.5, gt.z - 6); if (o) { o.post = true; gt.guard = o; } }
+    for (const gt of gates) { const o = G.city.person('cop', gt.x + 2.5, gt.stop.d + gt.z + 1.5); if (o) { o.post = true; gt.guard = o; } }
     for (const [x, z] of [[R.x1 - 3, R.z0 + 3], [R.x1 - 3, R.z1 - 3]]) { const y = gy(x, z); hub.box(null, 3, 2.4, 3, 0xcdd3da, x, y + 1.2, z); hub.box(null, 3.4, 0.2, 3.4, 0x39424d, x, y + 2.5, z); hub.solid(x, z, 1.5, 1.5, y + 2.6); const w = hub.box(null, 2, 0.8, 0.05, 0xa8d8ff, x - 1.52, y + 1.6, z); w.material = new T.MeshBasicMaterial({ color: 0xa8d8ff }); w.rotation.y = Math.PI / 2; }
     // airside: the fence is the edge of the public area
     hub.sign('AIRSIDE\nAUTHORISED ONLY', R.x0 - 1.2, gy(R.x0, 40) + 3.2, 40, Math.PI / 2, 5, '#7a1212');

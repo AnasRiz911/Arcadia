@@ -408,6 +408,13 @@
     }
     return null;
   };
+  /* showroom: the car on the plinth is the one you get; the next colour goes up after a sale */
+  const PAINTS = [0xd9352c, 0x2d7dd2, 0x2fae66], show = new Map();
+  function preview(vx, vz) {
+    const old = show.get(vx), n = old ? old.n + 1 : 0, color = PAINTS[n % PAINTS.length]; if (old) S.remove(old.g);
+    const v = vehicle('car', vx - 19, vz + 27, color, 0); cars.splice(cars.indexOf(v), 1); v.g.position.y += 0.25;   // on display, not drivable
+    show.set(vx, { g: v.g, color, n });
+  }
   function useSite() {
     const at = siteAt(); if (!at) return;
     if (at === 'store') {
@@ -417,7 +424,7 @@
     } else if (at === 'dealer') {
       if (A.P.gold < PRICE) return A.msg('Not enough coins', 2);
       const [vx, vz] = G.VILLAGES.find(([x]) => Math.abs(A.P.pos.x - x) < 60);
-      A.P.gold -= PRICE; vehicle('car', vx - 8, vz + 27, [0xd9352c, 0x2d7dd2, 0x2fae66][Math.floor(Math.random() * 3)], 0); G.saveNow(); A.msg('Car bought. Store it at the safe house to keep it.', 3);
+      A.P.gold -= PRICE; vehicle('car', vx - 8, vz + 27, show.get(vx).color, 0); preview(vx, vz); G.saveNow(); A.msg('Car bought. Store it at the safe house to keep it.', 3);
     } else if (at === 'shop') {
       if (A.P.hp >= A.P.maxHp) return A.msg('You are already at full health', 2);
       if (A.P.gold < SNACK) return A.msg('Not enough coins', 2);
@@ -451,6 +458,7 @@
       board('SERVICE ' + FEE, '#8a4b12', x, z - 3.4);
     }
     for (const [vx, vz] of G.VILLAGES) {
+      preview(vx, vz); B(S, 3.2, 0.25, 5.4, 0xd8dde3, vx - 19, ground(vx - 19, vz + 27) + 0.12, vz + 27);
       board('SHOP', '#6b2d7a', vx + 36, vz - 10.2);
       board('SAFE HOUSE', '#14603a', vx - 36, vz - 10.2); board('REPAIRS ' + FEE, '#8a4b12', vx + 14, vz + 32);
       board('CARS ' + PRICE, '#1d4f8a', vx - 14, vz + 32);
