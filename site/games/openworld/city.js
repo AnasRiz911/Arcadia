@@ -374,6 +374,22 @@
       }
     }
   }
+  /* downtown crossers use painted zebras across north-south streets; park walkers stay on the lawns */
+  function crossers() {
+    for (const [i, j] of [[1, 3], [2, 4], [5, 3], [1, 5], [2, 1], [5, 5]]) {
+      const bx = CITY.x - 140 + i * 40, z = CITY.z - 140 + j * 40;
+      for (let o = 16; o <= 24; o += 1.4) B(S, 0.6, 0.03, 4, 0xffffff, bx + o, ground(bx + o, z) + 0.31, z);
+      const u = person('ped', bx + 13, z); u.cross = [bx + 13, bx + 27, z]; u.to = 1;
+    }
+  }
+  function parkers() {
+    for (const i of [3, 4]) for (const j of [3, 4]) for (let n = 0; n < 2; n++) {
+      const cx = CITY.x - 140 + i * 40, cz = CITY.z - 140 + j * 40, t = rand(0, 4), [x, z] = loopPoint(t, cx, cz, 9, 9), u = person('ped', x, z); u.park = [cx, cz]; u.t = t;
+    }
+  }
+  /* gunfire: about a third drop and stay put, the rest run */
+  function panic(p) { let n = 0; for (const u of units) if (u.kind === 'ped' && near(u.pos, p, 25)) { if (n++ % 3 === 0) { u.duck = 4; u.flee = 0; } else u.flee = 5; } }
+  const peds = () => units.filter(u => u.kind === 'ped' && !u.dead).map(u => ({ x: u.pos.x, z: u.pos.z, flee: u.flee > 0, duck: u.duck > 0, pause: u.pause > 0, cross: u.cross, park: !!u.park, shown: u.g.visible }));
   let eventT = 12;
   function streetEvent() {
     if (units.filter(u => u.fight && !u.dead).length > 3) return;
@@ -438,10 +454,27 @@
     if (u.down > 0 && !u.dead) { u.down -= dt; if (u.down < 0.9 && !u._g && u.rig && u.rig.anim) { u._g = true; u.rig.once('getup', u.down + 0.1); } if (u.down <= 0) u._g = false; u.g.position.copy(u.pos); u.g.rotation.set(-Math.min(1.45, u.down * 2), u.face, 0, 'YXZ'); return; }
     if (u.dead) { u.dead -= dt; u.g.rotation.x = Math.max(-1.55, u.g.rotation.x - dt * 6); if (u.dead <= 0) { S.remove(u.g); units.splice(units.indexOf(u), 1); if (u.kind === 'ped') ped(); } return; }
     const dx = P.pos.x - u.pos.x, dz = P.pos.z - u.pos.z, d = Math.hypot(dx, dz) || 1; let sp = 0;
+    // level of detail: pedestrians beyond 45 m update every 4th frame with the time saved up
+    if (u.kind === 'ped' && d > 45 && !u.fight) { u.acc = (u.acc || 0) + dt; u.n = (u.n || 0) + 1; if (u.n % 4) return; dt = u.acc; u.acc = 0; }
     const seen = u.kind !== 'ped' && wanted > 0 && spots(u.pos, 70); if (seen) lastSeen.copy(P.pos);
     u.g.visible = d < 100; if (d > 170 && u.kind === 'ped') return;
     if (u.kind === 'ped') {
       if (u.flee > 0) { u.flee -= dt; sp = 6; u.face = Math.atan2(-dx, -dz); u.pos.x += Math.sin(u.face) * sp * dt; u.pos.z += Math.cos(u.face) * sp * dt; }
+      else if (u.duck > 0) u.duck -= dt;
+      else if (wanted > 0 && d < 18) u.face = Math.atan2(dx, dz);   // stop and watch police action
+      else if (u.pause > 0) u.pause -= dt;
+      else if (u.cross) {   // wait at the kerb until north-south traffic has just turned red
+        const [x0, x1, z] = u.cross, goal = u.to ? x1 : x0, t = G.uTime.value % 16;
+        if (!u.going && t >= 8 && t < 9.5) u.going = true;
+        if (u.going) { sp = 2.2; const step = goal - u.pos.x, m = Math.min(Math.abs(step), sp * dt); u.pos.x += Math.sign(step) * m; u.face = Math.sign(step) * Math.PI / 2; if (Math.abs(goal - u.pos.x) < 0.2) { u.going = false; u.to = u.to ? 0 : 1; u.pause = rand(3, 8); } }
+        else u.face = goal > u.pos.x ? Math.PI / 2 : -Math.PI / 2;
+        u.pos.z += (z - u.pos.z) * Math.min(1, dt);
+      }
+      else if ((u.next = (u.next === undefined ? rand(10, 40) : u.next) - dt) < 0) {   // stop at a shopfront or spot
+        u.next = rand(20, 45); u.pause = rand(2, 5);
+        if (u.block) u.face = Math.atan2(u.block[0] - u.pos.x, u.block[1] - u.pos.z); else if (u.village) u.face = u.pos.z > u.village[1] ? 0 : Math.PI;
+      }
+      else if (u.park) { u.t = (u.t + dt * 0.03) % 4; const [x, z, f] = loopPoint(u.t, u.park[0], u.park[1], 9, 9), k = Math.min(1, dt * 2); u.pos.x += (x - u.pos.x) * k; u.pos.z += (z - u.pos.z) * k; u.face = f; sp = 1.1; }
       else if (u.village) { u.s += dt * 1.4; const [x, z, f] = villagePoint(u.s, u.village[0], u.village[1]), k = Math.min(1, dt * 2); u.pos.x += (x - u.pos.x) * k; u.pos.z += (z - u.pos.z) * k; u.face = f; sp = 1.4;
         const h = G.time === undefined ? 12 : G.time; if (!u.late && (h > 21 || h < 6)) u.g.visible = false; }
       else if (u.beach) { u.s += dt * 0.9; const [ax, az, bx, bz, ix, iz] = u.beach, m = (u.s / 40) % 2, f = m > 1 ? 2 - m : m; let x = ax + (bx - ax) * f, z = az + (bz - az) * f; for (let n = 0; n < 20 && terrainH(x, z) < 1.2; n++) { x += ix * 2; z += iz * 2; }   // keep to dry sand
@@ -463,6 +496,7 @@
         u.cd -= dt; if (u.cd <= 0 && d < 34 && !P.dead) { u.cd = u.kind === 'soldier' ? 0.8 : 1.5; tracer(u.pos.clone().setY(u.pos.y + 1.4), P.pos.clone().setY(P.pos.y + 1.2), 0xffaa55); if (Math.random() < 0.55) damage(u.kind === 'soldier' ? 7 : 5); }
       }
     }
+    if (u.kind === 'ped') { u.g.scale.y = u.duck > 0 ? 0.65 : 1; const h = G.time === undefined ? 12 : G.time; if ((h > 22 || h < 6) && (u.block || u.park || u.cross)) { if (u.night === undefined) u.night = Math.random() < 0.5; if (u.night) u.g.visible = false; } }
     G.world.collide(u.pos, 0.4); u.pos.y = ground(u.pos.x, u.pos.z) + 0.2;
     u.ph += dt * sp * 2.2; u.legs[0].rotation.x = Math.sin(u.ph) * (sp ? 0.8 : 0); u.legs[1].rotation.x = -u.legs[0].rotation.x;
     u.g.position.copy(u.pos); u.g.rotation.y = u.face;
@@ -769,7 +803,7 @@
     if (!veh) A.P.face = Math.atan2(fx, fz);
     if (i !== 3) { const t = rayWorld(from, to); if (t < 0.999) { const hit = from.clone().lerp(to, Math.max(0, t - 0.01)); if (best && Math.hypot(best.p.x - from.x, best.p.z - from.z) > Math.hypot(hit.x - from.x, hit.z - from.z) + 0.3) best = null; to = hit; } }
     if (W.kick && !veh) { A.shake(0.04 + W.kick * 3); if (A.cam && A.cam.pitch !== undefined) A.cam.pitch = Math.min(1.2, A.cam.pitch + W.kick); }
-    for (const u of units) if (u.kind === 'ped' && near(u.pos, A.P.pos, 25)) u.flee = 5;
+    panic(A.P.pos);
     if (i === 3) { const m = new THREE.Mesh(geo, M(0xff8822, { emissive: 0xff5500 })); m.scale.set(0.35, 0.35, 0.9); m.position.copy(from); S.add(m); m.lookAt(to); shots.push({ m, t: 3, v: to.sub(from).normalize().multiplyScalar(85) }); A.beep(100, 0.25); return; }
     tracer(from, to, 0xfff2a0); glow(ball, 0xffc040, from.clone().addScaledVector(to.clone().sub(from).normalize(), 0.8), 0.22, 0.07, 1, true); A.burst(from, 2, 1, 0.8, 0.3, 2); A.beep(i === 1 ? 160 : 210, 0.04); if (best) best.hit(W.dmg);
   }
@@ -984,9 +1018,10 @@
       for (let i = 0; i < (G.qname === 'low' ? 24 : 70); i++) ped();
       villagers();
       beachgoers();
+      crossers(); parkers();
       for (const [x, z] of [[-325, 70], [-325, 165], [-365, 120], [-280, 120]]) person('soldier', x, z).post = true;
     },
-    update, drive, use, cycle, toll,
+    update, drive, use, cycle, toll, panic, peds,
     toggle(k) { const v = veh || nearVehicle(); if (!v || !v.car) return; v[k] = !v[k]; if (k === 'doorsOpen' && Math.abs(v.sp) >= 4) A.msg('Stop to open the doors', 1.5); beep(k === 'lightsOn' ? 700 : 240, 0.08); },
     ride: () => veh && { type: veh.type, sp: veh.sp || 0 },
     /* used by rail.js: move the player (or their vehicle) out of the train's way, and seat them aboard */

@@ -182,6 +182,6 @@
       P.pos.set(b.x, helm ? 0.9 : 2.2, b.z); P.face = b.face; P.vx = P.vy = P.vz = 0; P.swim = false; return true;
     },
     toggle,
-    getState: () => ({ built, docks: docks.map(d => ({ name: d.name, end: d.end.map(Math.round), depth: +depth(d.end[0], d.end[1]).toFixed(1) })), boats: boats.map(b => ({ kind: b.kind, npc: !!b.route, x: Math.round(b.x), z: Math.round(b.z), v: +b.v.toFixed(1), depth: +depth(b.x, b.z).toFixed(1) })), ferry: ferry && { state: ferry.state, to: ferry.to }, helm: !!helm, aboard }),
+    getState: () => ({ built, ferryAboard: waiting.filter(q => q.gone > 0).length, ferryWaiting: waiting.length, docks: docks.map(d => ({ name: d.name, end: d.end.map(Math.round), depth: +depth(d.end[0], d.end[1]).toFixed(1) })), boats: boats.map(b => ({ kind: b.kind, npc: !!b.route, x: Math.round(b.x), z: Math.round(b.z), v: +b.v.toFixed(1), depth: +depth(b.x, b.z).toFixed(1) })), ferry: ferry && { state: ferry.state, to: ferry.to }, helm: !!helm, aboard }),
   };
 })();

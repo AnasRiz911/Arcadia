@@ -197,7 +197,7 @@
     blocks(pos, face) {
       return crossings.some(c => { if (!c.closed) return false; const dx = c.x - pos.x, dz = c.z - pos.z, f = dx * Math.sin(face) + dz * Math.cos(face); return f > 6 && f < 15 && Math.abs(dx * Math.cos(face) - dz * Math.sin(face)) < c.hw + 3; });
     },
-    getState: () => ({ built, train: { state: train.state, s: Math.round(train.s), v: +train.v.toFixed(1), next: stations && stations[train.next].name, door: +train.door.toFixed(2), dir: train.dir }, riding, crossings: crossings.map(c => ({ x: Math.round(c.x), z: Math.round(c.z), closed: c.closed })) }),
+    getState: () => ({ built, aboard: people.filter(q => q.gone > 0).length, waiting: people.length, train: { state: train.state, s: Math.round(train.s), v: +train.v.toFixed(1), next: stations && stations[train.next].name, door: +train.door.toFixed(2), dir: train.dir }, riding, crossings: crossings.map(c => ({ x: Math.round(c.x), z: Math.round(c.z), closed: c.closed })) }),
     toggle,
   };
 })();
