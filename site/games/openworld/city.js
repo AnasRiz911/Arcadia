@@ -391,14 +391,16 @@
   function panic(p) { let n = 0; for (const u of units) if (u.kind === 'ped' && near(u.pos, p, 25)) { if (n++ % 3 === 0) { u.duck = 4; u.flee = 0; } else u.flee = 5; } }
   const peds = () => units.filter(u => u.kind === 'ped' && !u.dead).map(u => ({ x: u.pos.x, z: u.pos.z, flee: u.flee > 0, duck: u.duck > 0, pause: u.pause > 0, cross: u.cross, park: !!u.park, shown: u.g.visible }));
   /* village safe houses (rest, heal, save) and repair bays (20 coins). One button, shown only where it works */
-  const FEE = 20, PRICE = 200, SLOTS = 4;
+  const FEE = 20, PRICE = 200, SLOTS = 4, SNACK = 10, PUMPS = { x: 961, z: 723 };   // station: 20 m off the desert highway
   let siteBtn = null, takeBtn = null;
   /* owned cars: stored as paint colours, kept apart from the main save */
   const garage = () => { try { return JSON.parse(localStorage.getItem('wildsGarage')) || []; } catch (e) { return []; } };
   const keep = list => { try { localStorage.setItem('wildsGarage', JSON.stringify(list)); return true; } catch (e) { return false; } };
   const siteAt = () => {
     if (!A || A.P.dead) return null;
+    if (veh && veh.type !== 'heli' && veh.type !== 'plane' && Math.hypot(veh.pos.x - PUMPS.x, veh.pos.z - PUMPS.z) < 8) return 'repair';
     for (const [vx, vz] of G.VILLAGES) {
+      if (!veh && Math.hypot(A.P.pos.x - (vx + 36), A.P.pos.z - (vz - 9)) < 4) return 'shop';
       if (!veh && Math.hypot(A.P.pos.x - (vx - 36), A.P.pos.z - (vz - 9)) < 4) return 'house';
       if (!veh && Math.hypot(A.P.pos.x - (vx - 14), A.P.pos.z - (vz + 27)) < 4) return 'dealer';
       if (veh && veh.type === 'car' && Math.abs(veh.pos.x - (vx - 36)) < 7 && Math.abs(veh.pos.z - vz) < 6) return 'store';
@@ -416,6 +418,10 @@
       if (A.P.gold < PRICE) return A.msg('Not enough coins', 2);
       const [vx, vz] = G.VILLAGES.find(([x]) => Math.abs(A.P.pos.x - x) < 60);
       A.P.gold -= PRICE; vehicle('car', vx - 8, vz + 27, [0xd9352c, 0x2d7dd2, 0x2fae66][Math.floor(Math.random() * 3)], 0); G.saveNow(); A.msg('Car bought. Store it at the safe house to keep it.', 3);
+    } else if (at === 'shop') {
+      if (A.P.hp >= A.P.maxHp) return A.msg('You are already at full health', 2);
+      if (A.P.gold < SNACK) return A.msg('Not enough coins', 2);
+      A.P.gold -= SNACK; A.P.hp = Math.min(A.P.maxHp, A.P.hp + 40); G.saveNow(); A.msg('Bought food: +40 health', 2);
     } else if (at === 'house') {
       if (wanted) return A.msg('Not while the police are after you', 2);
       G.time = ((G.time || 0) + 8) % 24; A.P.hp = A.P.maxHp; G.saveNow(); A.msg('Rested 8 hours. Health restored, progress saved.', 3);
@@ -437,7 +443,15 @@
       g.fillStyle = color; g.fillRect(0, 0, 384, 96); g.fillStyle = '#fff'; g.font = 'bold 48px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 192, 50, 360);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide })); m.position.set(x, ground(x, z) + 3.4, z); S.add(m);
     };
+    {   // service station: canopy, two pumps and a price sign
+      const { x, z } = PUMPS, y = ground(x, z);
+      B(S, 11, 0.4, 7, 0xd9452c, x, y + 4.6, z);
+      for (const o of [-5, 5]) { B(S, 0.3, 4.6, 0.3, 0xd0d4da, x + o, y + 2.3, z - 3); posts.push([x + o, z - 3, 0.3]); }
+      for (const o of [-2.5, 2.5]) { B(S, 0.8, 1.5, 0.5, 0xeef0f2, x + o, y + 0.75, z - 3); posts.push([x + o, z - 3, 0.5]); }
+      board('SERVICE ' + FEE, '#8a4b12', x, z - 3.4);
+    }
     for (const [vx, vz] of G.VILLAGES) {
+      board('SHOP', '#6b2d7a', vx + 36, vz - 10.2);
       board('SAFE HOUSE', '#14603a', vx - 36, vz - 10.2); board('REPAIRS ' + FEE, '#8a4b12', vx + 14, vz + 32);
       board('CARS ' + PRICE, '#1d4f8a', vx - 14, vz + 32);
       for (const o of [-2.2, 2.2]) B(S, 0.2, 3, 0.2, 0x555b66, vx + 14 + o, ground(vx, vz) + 1.5, vz + 32);
@@ -963,7 +977,7 @@
   }
   function update(dt) {
     for (const v of cars) if (v.hp0 === undefined) v.hp0 = v.hp;
-    if (siteBtn) { const at = siteAt(), text = { house: 'Rest and save', repair: 'Repair: ' + FEE + ' coins', store: 'Store car', dealer: 'Buy car: ' + PRICE + ' coins' }[at] || ''; if (siteBtn.textContent !== text) siteBtn.textContent = text; siteBtn.style.display = text ? 'block' : 'none'; }
+    if (siteBtn) { const at = siteAt(), text = { house: 'Rest and save', repair: 'Repair: ' + FEE + ' coins', store: 'Store car', shop: 'Buy food: ' + SNACK + ' coins', dealer: 'Buy car: ' + PRICE + ' coins' }[at] || ''; if (siteBtn.textContent !== text) siteBtn.textContent = text; siteBtn.style.display = text ? 'block' : 'none'; }
     if (takeBtn) { const n = siteAt() === 'house' ? garage().length : 0, t = n ? 'Take out car (' + n + ')' : ''; if (takeBtn.textContent !== t) takeBtn.textContent = t; takeBtn.style.display = t ? 'block' : 'none'; }
     toll(veh);
     if (G.military) G.military.update(dt, S);
