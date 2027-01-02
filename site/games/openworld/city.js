@@ -545,7 +545,7 @@
       if (gunship && gunship.g.position.distanceTo(p) < r + 4) gunship.hp -= dmg;
     } else if (A.P.pos.distanceTo(p) < r) damage(dmg);
   }
-  function wreck(v, dmg) { v.hp -= dmg; if (v.hp > 0) return; S.remove(v.g); cars.splice(cars.indexOf(v), 1); crime(2); explode(v.pos.clone().setY(v.pos.y + 1), 6, 60, true); }
+  function wreck(v, dmg) { v.hp -= dmg; if (v.ai && dmg > 10) v.ai.crash = 8;   /* the driver pulls up after a hard hit */ if (v.hp > 0) return; S.remove(v.g); cars.splice(cars.indexOf(v), 1); crime(2); explode(v.pos.clone().setY(v.pos.y + 1), 6, 60, true); }
   function damage(d) {
     if (A.P.dead || G.god) return;
     if (!veh) return A.hurtPlayer(d, 0, 0);
@@ -840,6 +840,7 @@
   function update(dt) {
     toll(veh);
     if (G.military) G.military.update(dt, S);
+    if (G.works) G.works.update(S);
     if (G.knock) G.knock.update(dt);
     if (reloadT > 0) { reloadT -= dt; if (reloadT <= 0) { const i = reloading, take = Math.min(GUNS[i].mag - ammo[i], reserve[i]); ammo[i] += take; reserve[i] -= take; if (wbtn) wbtn.textContent = gunLabel(); } }
     { const want = veh ? null : GUNS[weapon].model; if (G.heroRig && G.heroRig.setWeapon && equipped !== want) { equipped = want; G.heroRig.setWeapon(want); } }
@@ -859,7 +860,7 @@
         v.kx *= k; v.kz *= k; if (Math.hypot(v.kx, v.kz) < 0.05) v.kx = v.kz = 0;
       }
       if (v.ai && v.ai.ring && !(G.rail && G.rail.blocks(v.pos, v.face))) {
-        const a = v.ai, hold = (!veh && inPath(v, A.P.pos, 16)) || units.some(u => !u.dead && inPath(v, u.pos, 16)) || cars.some(o => o !== v && inPath(v, o.pos, 12));
+        const a = v.ai, hold = (a.crash = Math.max(0, (a.crash || 0) - dt)) > 0 || (!veh && inPath(v, A.P.pos, 16)) || units.some(u => !u.dead && inPath(v, u.pos, 16)) || cars.some(o => o !== v && inPath(v, o.pos, 12));
         a.v = damp(a.v === undefined ? a.sp : a.v, hold ? 0 : a.sp, hold ? 6 : 1.2, dt); a.t += a.dir * a.v * dt / a.r; const x = G.RING.x + Math.cos(a.t) * a.r, z = G.RING.z + Math.sin(a.t) * a.r; let px = x, pz = z; for (const [rx, rz] of G.RB) { const q = Math.hypot(x - rx, z - rz); if (q < 14) { const ux = x - rx, uz = z - rz, o = (ux * Math.cos(a.t) + uz * Math.sin(a.t)) || 1, s = Math.sign(o) * a.dir * a.dir, side = Math.sqrt(Math.max(0, 196 - q * q)) * (s || 1); px += Math.cos(a.t) * side; pz += Math.sin(a.t) * side; } } const dk = Math.exp(-0.7 * dt); a.sx = Math.max(-10, Math.min(10, a.sx || 0)) * dk; a.sz = Math.max(-10, Math.min(10, a.sz || 0)) * dk; px += a.sx; pz += a.sz; { const mx = px - v.pos.x, mz = pz - v.pos.z, tan = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir), mh = Math.hypot(mx, mz) > 0.02 && Math.hypot(mx, mz) < 4 ? Math.atan2(mx, mz) : tan; v.pos.set(px, ground(px, pz) + 0.4, pz); v.face = a.fs === undefined ? tan : v.face + angDiff(v.face, mh) * Math.min(1, dt * 10); a.fs = 1; } v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.v / 0.46 * dt;
       } else if (v.ai && v.ai.ring) { v.g.position.copy(v.pos);   // waiting at a level crossing
       } else if (v.rage) rageDrive(v, dt);
@@ -869,13 +870,14 @@
         const along = alongZ ? (v.pos.z - CITY.z) * Math.sign(hz) : (v.pos.x - CITY.x) * Math.sign(hx), gap = ((-along % 40) + 40) % 40;
         const ahead = p => { const dx = p.x - v.pos.x, dz = p.z - v.pos.z, f = dx * hx + dz * hz; return f > 0 && f < 9 && Math.abs(dx * hz - dz * hx) < 2.2; };
         const walker = [A.P.pos, ...units.filter(u => !u.dead).map(u => u.pos)].some(p => (veh ? p !== A.P.pos : true) && inPath(v, p, 14));
-        const obstacle = walker || cars.some(o => o !== v && (!o.ai || o.rage) && ahead(o.pos));
-        const queue = cars.some(o => o !== v && o.ai && !o.rage && ahead(o.pos));
+        const obstacle = walker || cars.some(o => o !== v && (!o.ai || o.rage || o.ai.crash > 0) && ahead(o.pos)) || (G.works && G.works.pts.some(ahead));
+        const queue = cars.some(o => o !== v && o.ai && !o.rage && !(o.ai.crash > 0) && ahead(o.pos));
+        a.crash = Math.max(0, (a.crash || 0) - dt);
         if (town) { const k = Math.floor(a.t), f = a.t - k; if (f > 0.86 && a.stop !== k) { a.stop = k; a.wait = 1.6; } }
         a.wait = Math.max(0, (a.wait || 0) - dt);
         a.stuck = obstacle && !walker ? (a.stuck || 0) + dt : 0; if (walker) a.pass = 0; if (a.stuck > 1.2) a.pass = 3.5; a.pass = Math.max(0, (a.pass || 0) - dt);
         a.off = damp(a.off || 0, a.pass ? 3.8 : 0, 2.5, dt);
-        const blocked = (!town && !green && gap > 6 && gap < 10) || a.wait > 0 || queue || (obstacle && !a.pass);
+        const blocked = (!town && !green && gap > 6 && gap < 10) || a.wait > 0 || a.crash > 0 || queue || (obstacle && !a.pass);
         const loop = n => loopPoint(n, a.cx, a.cz, a.hw, a.hd), graph = !town && (a.lane || (a.lane = G.lanes.join(CITY.x, CITY.z, ...G.phys.turn(a.t, loop, 7).slice(0, 3)))), slow = graph ? G.lanes.step(graph, 0)[3] : G.phys.turn(a.t, loop, 7)[3];
         a.v = damp(a.v || 0, blocked ? 0 : a.pass ? 5 : slow ? Math.min(a.sp, 5) : a.sp, blocked ? 9 : slow ? 3 : 1.5, dt); if (!graph) a.t = (a.t + a.v * dt / (2 * a.hw)) % 4; for (const w of v.wheels) w.roll.rotation.x += a.v / (w.r || 0.46) * dt;
         let [x, z, f] = graph ? G.lanes.step(graph, a.v * dt) : G.phys.turn(a.t, loop, 7); x += Math.cos(f) * a.off; z -= Math.sin(f) * a.off; [x, z] = around(x, z);
