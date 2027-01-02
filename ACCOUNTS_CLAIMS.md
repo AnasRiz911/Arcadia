@@ -8,7 +8,7 @@
 | Phase 3 | Railways, Marine Transport, Airport & Military Base | Phase 2 | DONE | acct-0101-1015-m7b1 | Phase 3 gate passed headless, v0.43.0. BLOCKED: real phone. Next OPEN: Phase 4 |
 | Phase 4 | Vehicle Handling, Collisions, Traffic AI & Police (1–5) | Phase 3 | DONE | acct-0102-0438-n6e2 | Phase 4 gate passed headless, v0.44.0. BLOCKED: real phone; bike/truck/bus/pickup classes and lower-detail meshes (not in supplied models). Next OPEN: Phase 5 |
 | Phase 5 | Regional Weather & Surface Physics | Phase 4 | DONE | acct-0102-0451-v2h8 | Phase 5 gate passed headless, v0.45.0. BLOCKED: real phone (frame rate). Next OPEN: Phase 6 |
-| Phase 6 | Pedestrians & Living-World AI | Phase 5 | HANDOFF | acct-0102-0518-q4s6 | Correction: traffic yields to pedestrians (city.js walker/units inPath), train platform passengers (rail.js) and ferry queue (marine.js) already exist (seen in code, not tested). Added beach walkers. NEXT: business visits, downtown crossings, parks, animation LOD tiers, test gunfire panic/crossing/boarding, then the Phase 6 gate |
+| Phase 6 | Pedestrians & Living-World AI | Phase 5 | CLAIMED | acct-0102-0521-z8w1 | finish Phase 6 |
 | Phase 7 | Buildings, Businesses, Properties & Safe Houses | Phase 6 | OPEN | — | — |
 | Phase 8 | Transport Variety, Radial Wheel & Contextual Prompts | Phase 7 | OPEN | — | — |
 | Phase 9 | Toggleable, Save-Safe Cheat Menu | Phase 8 | OPEN | — | — |
