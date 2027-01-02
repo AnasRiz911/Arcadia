@@ -961,7 +961,7 @@
     fire() { if (!weapon) return false; shoot(); return true; },
     aiming: () => weapon > 0 && !veh,
     reload,
-    wanted: () => wanted,
+    wanted: () => wanted, crime,
     police: () => ({ wanted, arrest: arrest && +arrest.t.toFixed(1), officers: units.filter(u => u.kind !== 'ped' && !u.post && !u.dead).length }),
     person, crime, msg: (t, sec) => A.msg(t, sec), env: () => envMap, cars, units, boxes,
     ammo: () => ({ gun: GUNS[weapon].n, mag: ammo[weapon], reserve: reserve[weapon], reloading: reloadT > 0, left: Math.max(0, reloadT) }),

@@ -6,7 +6,7 @@
 | Phase 1 | Phase 8 Controls, Icons, Rebinding, Small-Screen Fit & Back/Exit | Phase 0 | DONE | acct-0101-0456-w9d4 | Phase 1 gate passed, v0.41.0; BLOCKED: real phone Back/Exit, real controller. Next OPEN: Phase 2 task 1 (streamed world expansion) |
 | Phase 2 | World Expansion, Biomes & Connected Roads | Phase 1 | DONE | acct-0101-1430-h5k2 | v0.42.0; BLOCKED: phone FPS/memory. Next OPEN: Phase 3 task 1 (railways) |
 | Phase 3 | Railways, Marine Transport, Airport & Military Base | Phase 2 | DONE | acct-0101-1015-m7b1 | Phase 3 gate passed headless, v0.43.0. BLOCKED: real phone. Next OPEN: Phase 4 |
-| Phase 4 | Vehicle Handling, Collisions, Traffic AI & Police (1–5) | Phase 3 | CLAIMED | acct-0102-0438-n6e2 | Done (headless): roadworks.js (3 lane closures, traffic passes), AI pulls up after hard hit. Next: pedestrian-yield and police 1-5 check, car-to-car impact test, vehicle visuals; then gate, v0.44.0 |
+| Phase 4 | Vehicle Handling, Collisions, Traffic AI & Police (1–5) | Phase 3 | HANDOFF | acct-0102-0438-n6e2 | Verified headless: pedestrian yield, car-car crash (no spin), police levels 1-5 (2,3 retested fresh; chase cars seen at 1-3). Next: review vehicle visual requirements (LOD/tyre/paint) against prompt, mark done or BLOCKED, then gate and v0.44.0 |
 | Phase 5 | Regional Weather & Surface Physics | Phase 4 | OPEN | — | — |
 | Phase 6 | Pedestrians & Living-World AI | Phase 5 | OPEN | — | — |
 | Phase 7 | Buildings, Businesses, Properties & Safe Houses | Phase 6 | OPEN | — | — |
