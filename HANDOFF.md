@@ -1,5 +1,5 @@
 # HANDOFF — live resume pointer
-- Phase 8 IN PROGRESS (acct-0102-1124-p8d2). DONE+tested headless: task 2 contextual pill (openworld/prompts.js: G.prompts.add providers; city/rail/marine old fixed buttons removed) and task 3 quick-wheel (openworld/wheel.js: hold gun button / Tab / G / R / pad weapon or RB, slows time). NEXT: task 1 transport variety (bikes, motorcycle, truck, bus, emergency, military drivable, speed FOV + chase lag, audio), then check Call Taxi (no taxi system yet), gate, v0.48.0. Commits use [skip ci] until version bump.
+- Phase 8 IN PROGRESS (acct-0102-1132-x7r3, takeover). Tasks 2 (prompts.js) and 3 (wheel.js) done and tested headless by the previous session. NOW: task 1 transport variety (bikes, motorcycle, truck, bus, emergency, military drivable, speed FOV + chase lag, audio), then Call Taxi check, gate, v0.48.0. Commits use [skip ci] until the version bump.
 - Phase 7 DONE (v0.47.0, headless). NEXT OPEN: Phase 8 (transport variety, radial quick selector, contextual prompts). BLOCKED: real phone.
 - Phase 6 DONE (v0.46.0).
 - Phase 4 DONE: Phase 4 gate passed headless, v0.44.0. BLOCKED: real phone; bike/truck/bus/pickup classes and lower-detail meshes (not in supplied models). Next OPEN: Phase 5
