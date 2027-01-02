@@ -846,6 +846,7 @@
     cd -= dt; const night = G.night || 0;
     uNight.value = night; for (const k in paintMats) paintMats[k].envMapIntensity = 1 - night * 0.8;
     lampMat.emissiveIntensity = 0.2 + night * 2.5;
+    for (const v of cars) if (v.hp < 90 && v.type === 'car' && v.g.visible && near(v.pos, A.P.pos, 60) && Math.random() < dt * (v.hp < 40 ? 16 : 7)) A.burst(v.pos.clone().setY(v.pos.y + 1.1), 2, 0.3, 0.3, 0.3, 1.6);   // damaged engines smoke
     for (const u of [...units]) updUnit(u, dt);
     for (const v of cars) {
       /* distance-based density: ordinary traffic far from the player sleeps (no AI cost, hidden) and resumes where it stopped */
