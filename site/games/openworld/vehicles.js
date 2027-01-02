@@ -7,7 +7,7 @@
     if (shared[key]) return shared[key]; let m;
     if (key.startsWith('tex:')) { const t = new T.TextureLoader().load(G.carPackData.textures[key.slice(4)]); t.colorSpace = T.SRGBColorSpace; t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; m = new T.MeshStandardMaterial({ map: t, roughness: 0.5, metalness: 0.35 }); }
     else if (key === 'glass') m = new T.MeshStandardMaterial({ color: 0x14202c, roughness: 0.05, metalness: 0.9, transparent: true, opacity: 0.78 });
-    else { const c = key.slice(6).split(',').map(Number); m = new T.MeshStandardMaterial({ roughness: 0.6, metalness: 0.2 }); m.color.setRGB(c[0], c[1], c[2]); }
+    else { const c = key.slice(6).split(',').map(Number); const dark = c[0] + c[1] + c[2] < 0.12;   /* near-black parts are rubber: matte; everything else is glossy paint */ m = new T.MeshStandardMaterial({ roughness: dark ? 0.95 : 0.36, metalness: dark ? 0 : 0.38 }); m.color.setRGB(c[0], c[1], c[2]); }
     if (env) { m.envMap = env; m.envMapIntensity = 0.7; } return shared[key] = m;
   }
   function geometry(id, parts) {

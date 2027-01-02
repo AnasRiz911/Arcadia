@@ -90,3 +90,4 @@
 | 2027-01-02 04:38 | acct-0102-0438-n6e2 | Phase 4 | TAKEOVER | from acct-0102-0434-504b | roadworks + traffic accident reactions |
 | 2027-01-02 | acct-0102-0438-n6e2 | Phase 4 | HANDOFF | | Done (headless): roadworks.js (3 lane closures, traffic passes), AI pulls up after hard hit. Next: pedestrian-yield and police 1-5 check, car-to-car impact test, vehicle visuals; then gate, v0.44.0 |
 | 2027-01-02 | acct-0102-0438-n6e2 | Phase 4 | HANDOFF | | Verified headless: pedestrian yield, car-car crash (no spin), police levels 1-5 (2,3 retested fresh; chase cars seen at 1-3). Next: review vehicle visual requirements (LOD/tyre/paint) against prompt, mark done or BLOCKED, then gate and v0.44.0 |
+| 2027-01-02 | acct-0102-0438-n6e2 | Phase 4 | GATE-PASSED | | Phase 4 gate passed headless, v0.44.0. BLOCKED: real phone; bike/truck/bus/pickup classes and lower-detail meshes (not in supplied models). Next OPEN: Phase 5 |

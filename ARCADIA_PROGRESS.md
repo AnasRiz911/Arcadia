@@ -112,3 +112,13 @@ Island radius 3000 m (was 950, about 10x area). Terrain streams in 96 m chunks; 
 | 3 Airport | Done in headless tests | airport.js. Accelerated run: taxi in, park, taxi out |
 | 4 Military base | Done in headless tests | military.js. Fence blocks on foot; gates shut at level 1, open at level 5. Vehicle impact untested |
 | Gate | Passed headless | Crossings report blocking (a stopping car was not watched). Real phone: BLOCKED, no device |
+
+## Phase 4 gate (acct-0102-0438-n6e2)
+| Test | Result (headless only) |
+| :--- | :--- |
+| High-speed solid collision | Car stops head-on, no rotation |
+| Cliff flip | Passed (acct-0102-0421-r5c3) |
+| Roundabout turn | Passed (acct-0102-0421-r5c3) |
+| Pedestrian yield | Traffic stops about 12 m short |
+| Police sight-break escape | Level 1 cleared about 40 s after leaving the area (distance, not a wall) |
+BLOCKED: real-phone check (no device); bike, truck, bus, pickup classes and lower-detail meshes (models not supplied). Arrest flow exists, not exercised in this session.

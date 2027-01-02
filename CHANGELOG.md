@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.44.0
+- Walls stop cars instead of spinning them; handling by vehicle size, grip-limited climbing, rollovers.
+- Traffic handles roadworks, crashes, pedestrians and roundabouts; police search, chase and can order you to stop.
+- Glossy paint, matte tyres, engine smoke.
+
 ## 0.43.0
 - Railway with stations and level crossings, harbour and boats, a working airport, and a barricaded military base with clearance gates.
 
