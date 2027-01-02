@@ -848,6 +848,9 @@
     lampMat.emissiveIntensity = 0.2 + night * 2.5;
     for (const u of [...units]) updUnit(u, dt);
     for (const v of cars) {
+      /* distance-based density: ordinary traffic far from the player sleeps (no AI cost, hidden) and resumes where it stopped */
+      if (v !== veh && v.type === 'car' && v.ai && !v.rage && !v.kx && !v.kz && !near(v.pos, A.P.pos, 260) && !(veh && near(v.pos, veh.pos, 260))) { v.g.visible = false; v.asleep = true; continue; }
+      v.asleep = false;
       if (v === veh) v.kx = v.kz = 0;
       else if (v.kx || v.kz) {
         const k = Math.exp(-2.2 * dt);
@@ -856,7 +859,7 @@
       }
       if (v.ai && v.ai.ring && !(G.rail && G.rail.blocks(v.pos, v.face))) {
         const a = v.ai, hold = (!veh && inPath(v, A.P.pos, 16)) || units.some(u => !u.dead && inPath(v, u.pos, 16)) || cars.some(o => o !== v && inPath(v, o.pos, 12));
-        a.v = damp(a.v === undefined ? a.sp : a.v, hold ? 0 : a.sp, hold ? 6 : 1.2, dt); a.t += a.dir * a.v * dt / a.r; const x = G.RING.x + Math.cos(a.t) * a.r, z = G.RING.z + Math.sin(a.t) * a.r; let px = x, pz = z; for (const [rx, rz] of G.RB) { const q = Math.hypot(x - rx, z - rz); if (q < 14) { const ux = x - rx, uz = z - rz, o = (ux * Math.cos(a.t) + uz * Math.sin(a.t)) || 1, s = Math.sign(o) * a.dir * a.dir, side = Math.sqrt(Math.max(0, 196 - q * q)) * (s || 1); px += Math.cos(a.t) * side; pz += Math.sin(a.t) * side; } } const dk = Math.exp(-0.7 * dt); a.sx = Math.max(-10, Math.min(10, a.sx || 0)) * dk; a.sz = Math.max(-10, Math.min(10, a.sz || 0)) * dk; px += a.sx; pz += a.sz; v.pos.set(px, ground(px, pz) + 0.4, pz); v.face = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir); v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.v / 0.46 * dt;
+        a.v = damp(a.v === undefined ? a.sp : a.v, hold ? 0 : a.sp, hold ? 6 : 1.2, dt); a.t += a.dir * a.v * dt / a.r; const x = G.RING.x + Math.cos(a.t) * a.r, z = G.RING.z + Math.sin(a.t) * a.r; let px = x, pz = z; for (const [rx, rz] of G.RB) { const q = Math.hypot(x - rx, z - rz); if (q < 14) { const ux = x - rx, uz = z - rz, o = (ux * Math.cos(a.t) + uz * Math.sin(a.t)) || 1, s = Math.sign(o) * a.dir * a.dir, side = Math.sqrt(Math.max(0, 196 - q * q)) * (s || 1); px += Math.cos(a.t) * side; pz += Math.sin(a.t) * side; } } const dk = Math.exp(-0.7 * dt); a.sx = Math.max(-10, Math.min(10, a.sx || 0)) * dk; a.sz = Math.max(-10, Math.min(10, a.sz || 0)) * dk; px += a.sx; pz += a.sz; { const mx = px - v.pos.x, mz = pz - v.pos.z, tan = Math.atan2(-Math.sin(a.t) * a.dir, Math.cos(a.t) * a.dir), mh = Math.hypot(mx, mz) > 0.02 && Math.hypot(mx, mz) < 4 ? Math.atan2(mx, mz) : tan; v.pos.set(px, ground(px, pz) + 0.4, pz); v.face = a.fs === undefined ? tan : v.face + angDiff(v.face, mh) * Math.min(1, dt * 10); a.fs = 1; } v.g.position.copy(v.pos); v.g.rotation.y = v.face; for (const w of v.wheels) w.roll.rotation.x += a.v / 0.46 * dt;
       } else if (v.ai && v.ai.ring) { v.g.position.copy(v.pos);   // waiting at a level crossing
       } else if (v.rage) rageDrive(v, dt);
       else if (v.type === 'police' && wanted && (v.ai || v.chasing) && near(v.pos, A.P.pos, 150)) policeChase(v, dt);
@@ -932,7 +935,7 @@
   }
   G.city = {
     boxes, posts, units, cars,
-    audit() { let inside = 0, tot = 0; for (const u of units) { if (u.dead) continue; tot++; if (boxes.some(b => u.pos.y < b.top && Math.abs(u.pos.x - b.x) < b.w && Math.abs(u.pos.z - b.z) < b.d)) inside++; } let overlap = 0; for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) if (cars[i].ai && cars[j].ai && Math.hypot(cars[i].pos.x - cars[j].pos.x, cars[i].pos.z - cars[j].pos.z) < 2.5) overlap++; return { units: tot, insideBuildings: inside, overlappingCars: overlap }; },
+    audit() { let inside = 0, tot = 0, asleep = 0; for (const c of cars) if (c.asleep) asleep++; for (const u of units) { if (u.dead) continue; tot++; if (boxes.some(b => u.pos.y < b.top && Math.abs(u.pos.x - b.x) < b.w && Math.abs(u.pos.z - b.z) < b.d)) inside++; } let overlap = 0; for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) if (cars[i].ai && cars[j].ai && Math.hypot(cars[i].pos.x - cars[j].pos.x, cars[i].pos.z - cars[j].pos.z) < 2.5) overlap++; return { units: tot, insideBuildings: inside, overlappingCars: overlap, asleepCars: asleep, awakeAiCars: cars.filter(c => c.ai && !c.asleep).length }; },
     init(api) {
       A = api; S = G.scene; reflections(); lampMat = M(0xfff1c0, { emissive: 0xffcc66 });
       const base = G.world.collide;
