@@ -98,3 +98,4 @@
 | 2027-01-02 05:05 | acct-0102-0715-c8m4 | Phase 6 | STARTED | base b40a4b6 | Pedestrians and living-world AI |
 | 2027-01-02 05:15 | acct-0102-0515-n7p3 | Phase 6 | TAKEOVER | base b178b7d | user reported previous session stopped |
 | 2027-01-02 05:16 | acct-0102-0515-n7p3 | Phase 6 | HANDOFF | e52aafe city.js | 12 village walkers (cross at zebra, 3 of 4 hidden at night), crash flee. node --check OK; headless: 42 npcs, 0 inside buildings, no page errors. Night hiding and crash flee not exercised. Next: station and ferry waiting/boarding, visits to businesses, downtown sidewalks/crossings, beach and park spawns, vehicles yield to pedestrians, animation LOD tiers, then the Phase 6 gate |
+| 2027-01-02 05:18 | acct-0102-0518-q4s6 | Phase 6 | STARTED |  | lake beach walkers |

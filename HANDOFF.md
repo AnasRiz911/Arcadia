@@ -9,3 +9,4 @@
 - Open: measure frame rate and memory on a real phone.
 - Headless test: serve site/ with python http.server, playwright chromium with swiftshader flags, load games/openworld.html, G.rig.load()+G.packs.load() then G.start('low',true). G.player and G.padIO give test access.
 - Phase 6 HANDOFF (from acct-0102-0515-n7p3): village walkers + crash flee done (night and flee untested). NEXT: station and ferry waiting/boarding, visits to businesses, downtown sidewalks/crossings, beach and park spawns, vehicles yield to pedestrians, animation LOD tiers, then the Phase 6 gate.
+- Phase 6 CLAIMED (acct-0102-0518-q4s6): lake beach walkers
