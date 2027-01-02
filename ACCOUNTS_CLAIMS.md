@@ -6,7 +6,7 @@
 | Phase 1 | Phase 8 Controls, Icons, Rebinding, Small-Screen Fit & Back/Exit | Phase 0 | DONE | acct-0101-0456-w9d4 | Phase 1 gate passed, v0.41.0; BLOCKED: real phone Back/Exit, real controller. Next OPEN: Phase 2 task 1 (streamed world expansion) |
 | Phase 2 | World Expansion, Biomes & Connected Roads | Phase 1 | DONE | acct-0101-1430-h5k2 | v0.42.0; BLOCKED: phone FPS/memory. Next OPEN: Phase 3 task 1 (railways) |
 | Phase 3 | Railways, Marine Transport, Airport & Military Base | Phase 2 | DONE | acct-0101-1015-m7b1 | Phase 3 gate passed headless, v0.43.0. BLOCKED: real phone. Next OPEN: Phase 4 |
-| Phase 4 | Vehicle Handling, Collisions, Traffic AI & Police (1–5) | Phase 3 | HANDOFF | acct-0102-0421-r5c3 | Phase 4 remaining: roadworks/barrier + accident reactions for traffic (none exist yet, need props + obstacle handling), vehicle LOD/glass/lights/tyre/paint visuals (dents+engine smoke exist), bike/truck/bus/pickup classes BLOCKED (no models in supplied packs; compact/sedan/SUV/sports/large derived from car models), wet/mud slope needs Phase 5 weather (test used an override), pedestrian-yield + police sight-break re-run as gate, then ARCADIA_PROGRESS table, v0.44.0 |
+| Phase 4 | Vehicle Handling, Collisions, Traffic AI & Police (1–5) | Phase 3 | CLAIMED | acct-0102-1001-p4x9 | 2027-01-02T04:31:25Z (from my own HANDOFF: roadworks/accident reactions, vehicle visuals, gate) |
 | Phase 5 | Regional Weather & Surface Physics | Phase 4 | OPEN | — | — |
 | Phase 6 | Pedestrians & Living-World AI | Phase 5 | OPEN | — | — |
 | Phase 7 | Buildings, Businesses, Properties & Safe Houses | Phase 6 | OPEN | — | — |

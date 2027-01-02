@@ -84,3 +84,4 @@
 - 2027-01-02T04:27:02Z CHECKPOINT acct-0102-0421-r5c3 phase-4: car classes from model size, traction-limited climbing, airborne spin + landing damage/rollover (cliff test: 2.8 s air, landing damage 70-100 hp, no instant kill). Remaining: slope/grip test, LOD/damage visuals, traffic density, roundabout slip test, roadworks/accident reactions, grid signal test, gate.
 - 2027-01-02T04:28:52Z CHECKPOINT acct-0102-0421-r5c3 phase-4: distance-based traffic sleep (>260 m), roundabout heading follows path (max slip 0.9->0.22 rad). Remaining: slope/grip test, signal test for grid cars, roadworks/accident reactions, LOD/damage visuals, gate.
 - 2027-01-02T04:30:28Z HANDOFF acct-0102-0421-r5c3 phase-4: see HANDOFF.md. No version bump (gate not passed).
+| 2027-01-02 04:31 | acct-0102-1001-p4x9 | Phase 4 | STARTED | base 4277788 | Took my own Phase 4 HANDOFF row. |
