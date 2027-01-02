@@ -1,4 +1,5 @@
 # HANDOFF — live resume pointer
+- Phase 6 CLAIMED (acct-0102-0715-c8m4): starting task 1
 - Phase 4 DONE: Phase 4 gate passed headless, v0.44.0. BLOCKED: real phone; bike/truck/bus/pickup classes and lower-detail meshes (not in supplied models). Next OPEN: Phase 5
 - Phase 5 DONE: Phase 5 gate passed headless, v0.45.0. BLOCKED: real phone (frame rate). Next OPEN: Phase 6
 - Phases 0, 1, 2: DONE (v0.42.0).
