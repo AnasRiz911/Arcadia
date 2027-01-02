@@ -348,6 +348,20 @@
       const u = person('ped', x, z); u.block = [bx, bz]; u.t = t; return u;
     }
   }
+  /* village walkers pace a U-shaped route: one pavement, over the zebra at x-12, the other pavement, and back */
+  const VPATH = [[34, 8.5], [-12, 8.5], [-12, -8.5], [34, -8.5]], VLEN = [46, 17, 46], VSUM = 109;
+  function villagePoint(s, vx, vz) {
+    let d = s % (VSUM * 2); const back = d > VSUM; if (back) d = VSUM * 2 - d;
+    let i = 0; while (i < 2 && d > VLEN[i]) d -= VLEN[i++];
+    const [ax, az] = VPATH[i], [bx, bz] = VPATH[i + 1], k = d / VLEN[i];
+    return [vx + ax + (bx - ax) * k, vz + az + (bz - az) * k, Math.atan2(bx - ax, bz - az) + (back ? Math.PI : 0)];
+  }
+  function villagers() {
+    for (const [vx, vz] of G.VILLAGES) for (let n = 0; n < 4; n++) {
+      const s0 = n * 52 + rand(0, 20), [x, z] = villagePoint(s0, vx, vz), u = person('ped', x, z);
+      u.village = [vx, vz]; u.s = s0; u.late = n === 0;   // one in four stays out at night
+    }
+  }
   let eventT = 12;
   function streetEvent() {
     if (units.filter(u => u.fight && !u.dead).length > 3) return;
@@ -416,6 +430,8 @@
     u.g.visible = d < 100; if (d > 170 && u.kind === 'ped') return;
     if (u.kind === 'ped') {
       if (u.flee > 0) { u.flee -= dt; sp = 6; u.face = Math.atan2(-dx, -dz); u.pos.x += Math.sin(u.face) * sp * dt; u.pos.z += Math.cos(u.face) * sp * dt; }
+      else if (u.village) { u.s += dt * 1.4; const [x, z, f] = villagePoint(u.s, u.village[0], u.village[1]), k = Math.min(1, dt * 2); u.pos.x += (x - u.pos.x) * k; u.pos.z += (z - u.pos.z) * k; u.face = f; sp = 1.4;
+        const h = G.time === undefined ? 12 : G.time; if (!u.late && (h > 21 || h < 6)) u.g.visible = false; }
       else { u.t = (u.t + dt * 0.05) % 4; const [x, z, f] = loopPoint(u.t, u.block[0], u.block[1], 13, 13), k = Math.min(1, dt * 2); u.pos.x += (x - u.pos.x) * k; u.pos.z += (z - u.pos.z) * k; u.face = f; sp = 1.5; }
     } else {
       if (!wanted && !u.post) { u.dead = 0.4; return; }
@@ -668,6 +684,7 @@
     const hit = (o, r) => { const dx = v.pos.x - o.x, dz = v.pos.z - o.z, d = Math.hypot(dx, dz); if (d < r && d > 0.01) { v.pos.x += dx / d * (r - d); v.pos.z += dz / d * (r - d); return true; } return false; };
     let other = null; for (const o of cars) if (o !== v && Math.abs(o.pos.y - v.pos.y) < 2.5 && hit(o.pos, 3.2)) other = o;
     const impact = Math.hypot(v.vx, v.vz);
+    if (other && impact > 8) for (const u of units) if (u.kind === 'ped' && !u.dead && near(u.pos, v.pos, 25)) u.flee = 3;   // bystanders run from a hard crash
     if (other || !near(before, v.pos, 0.05)) {
       const px = v.pos.x - before.x, pz = v.pos.z - before.z, pl = Math.hypot(px, pz) || 1, nx = px / pl, nz = pz / pl;
       const oa = other && other.ai && !other.rage ? other.ai.v || 0 : 0, ovx = other ? Math.sin(other.face) * oa + (other.kx || 0) : 0, ovz = other ? Math.cos(other.face) * oa + (other.kz || 0) : 0;
@@ -949,6 +966,7 @@
       };
       G.IN = A.IN; beam = new THREE.SpotLight(0xfff1d0, 0, 70, 0.55, 0.5, 1.3); S.add(beam, beam.target); buildCity(); details(); dressing(); fleet(); highwayTraffic(); ui(); if (G.districts) G.districts.build(S, boxes);
       for (let i = 0; i < (G.qname === 'low' ? 24 : 70); i++) ped();
+      villagers();
       for (const [x, z] of [[-325, 70], [-325, 165], [-365, 120], [-280, 120]]) person('soldier', x, z).post = true;
     },
     update, drive, use, cycle, toll,
