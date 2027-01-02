@@ -90,12 +90,12 @@
   M.weather = {
     module: 'env.js + cinema.js',
     init() { return !!G.env; },
-    update(dt) { if (G.env) G.env.update(dt); },            // clock, sky colours, fog
+    update(dt) { if (G.env) G.env.update(dt); if (G.regions) G.regions.update(dt); },   // clock, sky, then regional weather over it
     dispose() { return false; },
     /* { wet 0..1, rain 0..1, night 0..1, day 0..1, hour 0..24 } */
     state() { const c = G.cinema || {}; return { wet: c.wet || 0, rain: c.rain || 0, night: G.night || 0, day: G.dayF || 0, hour: G.time || 0 }; },
     /* what the ground is like at (x, z): one answer for handling, audio and shading. Global today, regional in Phase 5. */
-    getSurfaceCondition(x, z) { const s = this.state(); return { wet: s.wet, mud: 0, puddle: 0, grip: 1 - 0.3 * s.wet, rain: s.rain }; },
+    getSurfaceCondition(x, z) { if (G.regions) return G.regions.at(x, z); const s = this.state(); return { wet: s.wet, mud: 0, puddle: 0, grip: 1 - 0.3 * s.wet, rain: s.rain }; },
     grip(x, z) { return this.getSurfaceCondition(x, z).grip; },
     setRain(on) { G.forceRain = on === null || on === undefined ? undefined : on ? 1 : 0; },
     getState() { return this.state(); },

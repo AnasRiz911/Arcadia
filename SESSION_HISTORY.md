@@ -92,3 +92,4 @@
 | 2027-01-02 | acct-0102-0438-n6e2 | Phase 4 | HANDOFF | | Verified headless: pedestrian yield, car-car crash (no spin), police levels 1-5 (2,3 retested fresh; chase cars seen at 1-3). Next: review vehicle visual requirements (LOD/tyre/paint) against prompt, mark done or BLOCKED, then gate and v0.44.0 |
 | 2027-01-02 | acct-0102-0438-n6e2 | Phase 4 | GATE-PASSED | | Phase 4 gate passed headless, v0.44.0. BLOCKED: real phone; bike/truck/bus/pickup classes and lower-detail meshes (not in supplied models). Next OPEN: Phase 5 |
 | 2027-01-02 04:51 | acct-0102-0451-v2h8 | Phase 5 | STARTED | | regional weather |
+| 2027-01-02 | acct-0102-0451-v2h8 | Phase 5 | HANDOFF | | Done (headless): regions.js weather per region with blending, wet/mud memory, grip (1.0 dry, 0.7 wet road, 0.4 mud), traffic slows, snow/dust/rain particles, fog, wind sway, finer grass, fewer forest rocks. Next: visible puddles and mud shading, clouds/light per weather, then gate and v0.45.0 |

@@ -74,8 +74,8 @@
   }
   function sway(mat, strength, id) {
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = G.uTime;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>',
+      sh.uniforms.uTime = G.uTime; sh.uniforms.uWind = G.windU || (G.windU = { value: 1 });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uWind;').replace('#include <begin_vertex>',
         `#include <begin_vertex>
         #ifdef USE_INSTANCING
           vec3 ip = instanceMatrix[3].xyz;
@@ -83,7 +83,7 @@
           vec3 ip = vec3(0.0);
         #endif
         float sw = max(position.y, 0.0) * ${strength.toFixed(3)};
-        transformed.x += sin(uTime * 1.7 + ip.x * 0.31 + ip.z * 0.23 + position.y * 0.5) * sw;
+        transformed.x += sin(uTime * 1.7 + ip.x * 0.31 + ip.z * 0.23 + position.y * 0.5) * sw * uWind;
         transformed.z += cos(uTime * 1.3 + ip.z * 0.29 + ip.x * 0.19 + position.y * 0.5) * sw * 0.7;`);
     };
     mat.customProgramCacheKey = () => 'sway' + id;
@@ -214,7 +214,7 @@
       if (r < dens) {
         const pine = h > 24 || m < 0.38 || r2 < 0.35, s = pine ? 0.85 + r2 * 0.75 : 0.85 + r2 * 0.6;
         { const vl = G.treeVariants[pine ? 'pine' : 'oak']; put(L[vl[Math.floor(rnd() * vl.length)]], x, h - 0.15, z, s, rnd() * 6.28); } cols.push(x, z, 0.55 * s);
-      } else if (r < dens + 0.09) { const s = 0.7 + r2 * 1.8; put(L.rock, x, h - 0.25, z, s, rnd() * 6.28, s * (0.7 + rnd() * 0.5)); cols.push(x, z, s * 0.95); }
+      } else if (r < dens + (forestAt(x, z) > 0.5 ? 0.025 : 0.09)) { const s = 0.7 + r2 * 1.8; put(L.rock, x, h - 0.25, z, s, rnd() * 6.28, s * (0.7 + rnd() * 0.5)); cols.push(x, z, s * 0.95); }
       else if (r < dens + 0.18) put(L.bush, x, h - 0.1, z, 0.7 + r2 * 0.8, rnd() * 6.28);
     }
     // flowers in meadows
@@ -224,7 +224,7 @@
     for (let k = 0; k < gN * 2 && made < gN; k++) {
       const x = ox + rnd() * S, z = oz + rnd() * S, h = terrainH(x, z); if (G.dryAt(x, z) > 0.5 || G.paved(x, z, 3) || h < 2.8 || h > 44 || G.inZone(x, z)) continue;
       if (rnd() < forestAt(x, z) * 0.55) continue; if (slopeAt(x, z) > 0.65) continue; if (G.poiNear && G.poiNear(x, z, 5)) continue;
-      const m = moistAt(x, z); const s = 0.8 + rnd() * 1.1; put(L.grass, x, h - 0.05, z, s, rnd() * 6.28, s * (0.8 + rnd() * 0.7));
+      const m = moistAt(x, z); const s = 0.55 + rnd() * 0.6; put(L.grass, x, h - 0.05, z, s * 0.7, rnd() * 6.28, s * (0.9 + rnd() * 0.6));   /* finer blades */
       gc.push(new C().setRGB(0.55 + (1 - m) * 0.3 + rnd() * 0.12, 0.82 + rnd() * 0.15, 0.3 + rnd() * 0.12)); made++;
     }
     for (const n of ['pine', 'pine2', 'pine3', 'oak', 'oak2', 'oak3', 'palm', 'rock', 'bush']) if (geos[n]) addInst(ch, n, L[n], n.startsWith('pine') || n.startsWith('oak') || n === 'rock' || n === 'palm');

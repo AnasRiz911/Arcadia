@@ -298,6 +298,7 @@ float pbrBump(vec3 p, float d){ float h = pbrN(p * 2.3) * 0.62 + pbrN(p * 7.1) *
         if (G.forceRain !== undefined) rainTarget = G.forceRain;
         cine.rain += (rainTarget - cine.rain) * Math.min(1, dt * 0.25);
         cine.wet += ((rainTarget > 0 ? 1 : 0) * Math.min(1, cine.rain * 2.2) - cine.wet) * Math.min(1, dt * (rainTarget > 0 ? 0.5 : 0.04));
+        if (G.regions) { cine.rain = G.regions.now.rain; cine.wet = G.regions.now.wet; }   // the weather where the player is
         cine.uWet.value = cine.wet; cine.uNight.value = G.night || 0;
         rain.visible = cine.rain > 0.03; rU.uAmt.value = Math.min(1, cine.rain); rU.uTime.value = clock;
         dU.uTime.value = clock; const dayF = G.dayF === undefined ? 1 : G.dayF;
