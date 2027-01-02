@@ -122,3 +122,11 @@ Island radius 3000 m (was 950, about 10x area). Terrain streams in 96 m chunks; 
 | Pedestrian yield | Traffic stops about 12 m short |
 | Police sight-break escape | Level 1 cleared about 40 s after leaving the area (distance, not a wall) |
 BLOCKED: real-phone check (no device); bike, truck, bus, pickup classes and lower-detail meshes (models not supplied). Arrest flow exists, not exercised in this session.
+
+## Phase 5 gate (acct-0102-0451-v2h8)
+| Task | Status (headless only) |
+| :--- | :--- |
+| Regional weather and blending | Done: regions.js; regions measured with different rain at the same time |
+| Wet, puddles, mud, recovery, getSurfaceCondition | Done: grip 1.0 dry, 0.7 wet road, 0.4 mud; puddles on roads are faint |
+| Wind, clouds, fog, light, vegetation | Done: uWind sway, overcast sky, finer grass, fewer forest rocks; path margins from Phase 2 |
+| Real phone frame rate | BLOCKED: no device |

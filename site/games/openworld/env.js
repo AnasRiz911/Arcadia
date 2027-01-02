@@ -111,11 +111,13 @@ G.env = {
     u.uHorizon.value.copy(cNightH).lerp(cDayH, day).lerp(cDuskH, g * 0.75);
     u.uZenith.value.copy(cNightZ).lerp(cDayZ, day).lerp(cDuskZ, g * 0.5);
     u.uSunColor.value.copy(cSunLow).lerp(cSunDay, smooth(0.05, 0.5, e));
-    u.uSunDir.value.copy(G.sunDir); u.uNight.value = G.night; u.uCloud.value = 0.5 - 0.1 * Math.sin(G.uTime.value * 0.01);
+    u.uSunDir.value.copy(G.sunDir); u.uNight.value = G.night; const wx = (G.regions && G.regions.now.rain) || 0;   // showers here: heavier cloud, dimmer sun, greyer haze
+    u.uCloud.value = 0.5 - 0.1 * Math.sin(G.uTime.value * 0.01) - 0.38 * wx;
     u.uCloudColor.value.set(0xffffff).lerp(tmp2.set(0x1b2238), G.night).lerp(tmp.set(0xffb48a), g * 0.5);
-    G.scene.fog.color.copy(u.uHorizon.value).multiplyScalar(0.96); G.watU.uFogColor.value.copy(G.scene.fog.color);
+    u.uCloudColor.value.multiplyScalar(1 - 0.4 * wx); u.uZenith.value.lerp(tmp.set(0x5d6672), 0.7 * wx * day);
+    G.scene.fog.color.copy(u.uHorizon.value).multiplyScalar(0.96 - 0.22 * wx); G.watU.uFogColor.value.copy(G.scene.fog.color);
     const sunI = 3.4 * smooth(-0.04, 0.3, e);
-    G.sun.color.copy(u.uSunColor.value); G.sun.intensity = sunI; G.renderer.toneMappingExposure = 0.92 + 0.1 * G.night;
+    G.sun.color.copy(u.uSunColor.value); G.sun.intensity = sunI * (1 - 0.65 * wx); G.renderer.toneMappingExposure = 0.92 + 0.1 * G.night;
     G.moon.intensity = 1.5 * G.night;
     G.hemi.color.copy(u.uZenith.value).lerp(u.uHorizon.value, 0.45); G.hemi.groundColor.set(0x3a4128).multiplyScalar(0.4 + 0.6 * day);
     G.hemi.intensity = 1.1 + 0.9 * day;

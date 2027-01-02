@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.45.0
+- Weather differs by region and blends: showers, haze, wind, mountain snow, desert dust, overcast skies.
+- Roads stay wet, ground turns muddy, puddles form, grip drops, traffic slows. Finer grass, fewer forest rocks.
+
 ## 0.44.0
 - Walls stop cars instead of spinning them; handling by vehicle size, grip-limited climbing, rollovers.
 - Traffic handles roadworks, crashes, pedestrians and roundabouts; police search, chase and can order you to stop.
