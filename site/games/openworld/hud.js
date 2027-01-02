@@ -24,11 +24,11 @@
   #pedals{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:none;gap:14px}
   .drive #pedals{display:flex}.drive #side{display:grid;grid-template-columns:auto auto}.drive .dv{display:flex}.dv{display:none!important}.drive .dv{display:flex!important}.drive .ft{display:none!important}
   #pedals .fire{display:none}.drive.armed #pedals .fire{display:flex}
-  .drive #dash{bottom:6px}@media (max-height:460px){#side{top:74px;gap:5px}#side button{width:42px;height:42px}}`;
+  .nodoors [data-k=doorsOpen]{display:none!important}.drive #dash{bottom:6px}@media (max-height:460px){#side{top:74px;gap:5px}#side button{width:42px;height:42px}}`;
   document.head.appendChild(css);
   const box = (id, html) => { const e = document.createElement('div'); e.id = id; e.innerHTML = html; document.body.appendChild(e); return e; };
   const btn = (k, icon, cls, label) => `<button data-k="${k}" class="${cls || ''}" aria-label="${label}">${I[icon]}</button>`;
-  const side = box('side', btn('cam', 'cam', '', 'Camera') + btn('horn', 'horn', 'dv', 'Horn') + btn('use', 'car', '', 'Enter or exit vehicle') + btn('gun', 'gun', 'ft', 'Switch weapon') + btn('c', 'hand', 'dv', 'Handbrake') + btn('lightsOn', 'light', 'dv', 'Headlights') + btn('doorsOpen', 'door', 'dv', 'Doors'));
+  const side = box('side', btn('cam', 'cam', '', 'Camera') + btn('horn', 'horn', 'dv', 'Horn') + btn('use', 'car', 'dv', 'Exit vehicle') + btn('gun', 'gun', 'ft', 'Switch weapon') + btn('c', 'hand', 'dv', 'Handbrake') + btn('lightsOn', 'light', 'dv', 'Headlights') + btn('doorsOpen', 'door', 'dv', 'Doors'));
   const pedals = box('pedals', btn('atk', 'gun', 'fire', 'Fire') + btn('b', 'brake', '', 'Brake or down') + btn('a', 'gas', '', 'Accelerate or up'));
   const zooms = [1, 1.5, 0.75]; let z = 0;
   for (const b of [...side.children, ...pedals.children]) {
@@ -42,5 +42,6 @@
     if (k === 'gun') { b.addEventListener('pointerdown', e => { e.preventDefault(); G.wheel.touch.down(); }); for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => G.wheel.touch.up()); continue; }
     b.addEventListener('pointerdown', set(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, set(false));
   }
+  setInterval(() => { const r = G.city && G.city.ride(); document.body.classList.toggle('nodoors', !!r && !!r.cls && /bike|moto|bus|truck/.test(r.cls) || !!r && /tank|heli|plane/.test(r.type)); }, 300);
   setInterval(() => document.body.classList.toggle('armed', /tank|heli|plane/i.test(document.getElementById('vname').textContent)), 150);
 })();

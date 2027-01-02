@@ -213,7 +213,8 @@
   function updCamera(dt) {
     const tgt = new V3(P.pos.x, P.pos.y + 1.7, P.pos.z), cp = Math.cos(cam.pitch); if (!G.city.camDist()) { tgt.x += Math.cos(cam.yaw) * 0.75; tgt.z -= Math.sin(cam.yaw) * 0.75; } const d = (G.city.camDist() || cam.dist * 0.72) * (P.swim ? 1.15 : 1);
     const want = new V3(tgt.x + Math.sin(cam.yaw) * cp * d, tgt.y + Math.sin(cam.pitch) * d, tgt.z + Math.cos(cam.yaw) * cp * d);
-    want.y = Math.max(want.y, terrainH(want.x, want.z) + 1.0, 0.8); cam.pos.x = damp(cam.pos.x, want.x, 18, dt); cam.pos.y = damp(cam.pos.y, want.y, 18, dt); cam.pos.z = damp(cam.pos.z, want.z, 18, dt);
+    want.y = Math.max(want.y, terrainH(want.x, want.z) + 1.0, 0.8); const rd = G.city.ride(), lag = rd && rd.type !== 'heli' && rd.type !== 'plane' ? 10 : 18; cam.pos.x = damp(cam.pos.x, want.x, lag, dt); cam.pos.y = damp(cam.pos.y, want.y, lag, dt); cam.pos.z = damp(cam.pos.z, want.z, lag, dt);   // gentle chase lag on the road
+    { const c0 = G.camera; G.baseFov = G.baseFov || c0.fov; const fast = rd ? Math.min(1, Math.abs(rd.sp) / (rd.type === 'plane' ? 60 : 45)) : 0, fov = damp(c0.fov, G.baseFov + fast * 14, 3, dt); if (Math.abs(fov - c0.fov) > 0.02) { c0.fov = fov; c0.updateProjectionMatrix(); } }   // wider view at speed
     const c = G.camera; c.position.copy(cam.pos); for (let k = 0; k < 12 && G.city.blocked(c.position); k++) c.position.lerp(tgt, 0.2); if (shake > 0) { shake -= dt; c.position.x += (Math.random() - 0.5) * shake; c.position.y += (Math.random() - 0.5) * shake; } c.lookAt(tgt); G.focus = P.pos; const L = G.plights[0]; L.position.set(P.pos.x, P.pos.y + 2.4, P.pos.z); L.intensity = 70 * G.night;
   }
 

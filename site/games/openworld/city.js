@@ -469,7 +469,8 @@
       const can = at === 'repair' ? veh && veh.hp < veh.hp0 && A.P.gold >= FEE : at === 'dealer' ? A.P.gold >= PRICE : at === 'shop' ? A.P.hp < A.P.maxHp && A.P.gold >= SNACK : at === 'store' ? garage().length < SLOTS : !wanted;
       if (verb && can) out.push({ id: 'site', verb, run: useSite, x: p.x, y: p.y, z: p.z });
       const n = at === 'house' ? garage().length : 0; if (n) out.push({ id: 'take', verb: 'Take out car (' + n + ')', run: takeCar, x: p.x + 0.1, y: p.y, z: p.z });
-      const v = !veh && !A.P.dead && A.hero().visible && nearVehicle(); if (v) out.push({ id: 'car', verb: 'Drive ' + v.type, run: use, transport: true, x: v.pos.x, y: v.pos.y, z: v.pos.z });
+      const v = !veh && !A.P.dead && A.hero().visible && nearVehicle(); if (v) out.push({ id: 'car', verb: ({ moto: 'Ride motorcycle', bike: 'Ride bicycle', bus: 'Drive bus', truck: 'Drive truck', heli: 'Fly helicopter', plane: 'Fly plane', police: 'Drive police car', ambulance: 'Drive ambulance', tank: 'Drive tank' })[v.cls || v.type] || 'Drive ' + (v.cls || v.type), run: use, transport: true, x: v.pos.x, y: v.pos.y, z: v.pos.z });
+      if (!veh && !v && !A.P.dead && !wanted && A.hero().visible && taxiCool <= 0 && A.P.gold >= TAXI && !A.P.swim && terrainH(A.P.pos.x, A.P.pos.z) > 1.5) out.push({ id: 'taxi', verb: 'Call taxi: ' + TAXI + ' coins', run: callTaxi, transport: true, x: A.P.pos.x, y: A.P.pos.y, z: A.P.pos.z });
       return out;
     });
     addEventListener('keydown', e => { if (e.code === 'KeyY' && !e.repeat) useSite(); });
@@ -502,7 +503,8 @@
     sports: { top: 52, acc: 24, brake: 40, grip: 15, cap: 36, lock: 0.5 },
     large: { top: 36, acc: 13, brake: 28, grip: 10, cap: 24, lock: 0.48 },
   };
-  const MASS = { car: 1, police: 1.15, ambulance: 1.8, tank: 6, heli: 1.5, plane: 1.5, compact: 0.85, sedan: 1, suv: 1.3, sports: 0.95, large: 1.5 };
+  Object.assign(HANDLING, G.roadVeh.handling);
+  const MASS = { car: 1, police: 1.15, ambulance: 1.8, tank: 6, heli: 1.5, plane: 1.5, compact: 0.85, sedan: 1, suv: 1.3, sports: 0.95, large: 1.5, ...G.roadVeh.mass };
   const carClass = s => !s ? null : s[1] < 1.4 ? 'sports' : s[1] > 1.85 ? 'suv' : s[2] > 5.3 ? 'large' : s[2] < 4 ? 'compact' : 'sedan';
   /* tyre friction by surface: the weather manager adds rain and mud on top */
   const MU = { road: 1, sand: 0.55, grass: 0.72, forest: 0.7, rock: 0.85, water: 0.3 };
@@ -636,8 +638,8 @@
   /* ---------- vehicles ---------- */
   const sphere = new THREE.SphereGeometry(1, 28, 18);
   function oval(g, a, b, c, m, x, y, z) { const o = new THREE.Mesh(sphere, m); o.scale.set(a, b, c); o.position.set(x, y, z); o.castShadow = true; g.add(o); }
-  function vehicle(type, x, z, color, face) {
-    const g = new THREE.Group(), v = { type, color, g, pos: new V3(x, ground(x, z), z), face: face || 0, sp: 0, hp: type === 'tank' ? 600 : 220, spin: [], wheels: [], vx: 0, vz: 0, thr: 0, pitch: 0, steer: 0, ai: null, lights: [] };
+  function vehicle(type, x, z, color, face, kind) {
+    const g = new THREE.Group(), v = { type, color, g, pos: new V3(x, ground(x, z), z), face: face || 0, sp: 0, hp: type === 'tank' ? 600 : kind ? G.roadVeh.hp[kind] : 220, spin: [], wheels: [], vx: 0, vz: 0, thr: 0, pitch: 0, steer: 0, ai: null, lights: [] };
     if (type === 'heli') {
       oval(g, 1.2, 1.05, 2.2, paint(color), 0, 1.6, 0); oval(g, 0.95, 0.8, 1.1, paint(0x1b3348, 1, 0.05), 0, 1.75, 1.35); B(g, 0.5, 0.5, 4.5, color, 0, 1.9, -3.8); B(g, 0.2, 1.6, 0.8, color, 0, 2.5, -5.8);
       for (const s of [-0.9, 0.9]) B(g, 0.2, 0.2, 3.6, 0x22252a, s, 0.25, 0);
@@ -664,7 +666,8 @@
       if (type === 'police') { v.lights = [B(g, 0.6, 0.25, 0.4, M(0xff2222, { emissive: 0xff0000 }), -0.35, 2.15, -0.3), B(g, 0.6, 0.25, 0.4, M(0x2244ff, { emissive: 0x0022ff }), 0.35, 2.15, -0.3)]; }
       if (type === 'ambulance') { B(g, 1.96, 0.8, 2.2, 0xffffff, 0, 1.8, -0.9); B(g, 2, 0.2, 0.8, 0xe03030, 0, 1.9, -0.9); }
     }
-    if (type === 'car' || type === 'police' || type === 'ambulance') { const c = G.makeCar(color, envMap, type === 'ambulance', type); g.clear(); g.add(c.g); v.wheels = c.wheels; v.car = c;
+    if (type === 'car' || type === 'police' || type === 'ambulance') { const c = kind ? G.roadVeh.make(kind, color) : G.makeCar(color, envMap, type === 'ambulance', type); g.clear(); g.add(c.g); v.wheels = c.wheels; v.car = c;
+      if (kind) { v.cls = kind; v.rad = G.roadVeh.radius[kind]; v.wdim = [Math.max(0.6, c.size[2] * 0.3), c.size[0] * 0.38]; if (c.rider) c.rider.visible = false; }
       if (type === 'police') { const ry = c.imported ? c.roofY + 0.06 : 2.18, rz = c.imported ? c.roofZ : -0.4; v.lights = [B(g, 0.5, 0.14, 0.3, M(0xff2222, { emissive: 0xff0000 }), -0.3, ry, rz), B(g, 0.5, 0.14, 0.3, M(0x2244ff, { emissive: 0x0022ff }), 0.3, ry, rz)]; }
       if (type === 'ambulance') B(g, 1.5, 0.45, 1, 0xffffff, 0, 2.3, -0.6); }
     if (type === 'tank' || type === 'heli' || type === 'plane') { const c = G.makeCraft(type, color, envMap); g.clear(); g.add(c.g); v.spin = c.spin; v.turret = c.turret; v.k = c.k || 1; }
@@ -682,6 +685,26 @@
       const x0 = -160 + 40 * ((Math.random() * 6) | 0), z0 = -160 + 40 * ((Math.random() * 6) | 0), w = 80, d = 80;
       v.ai = i % 3 === 1 ? { cx: 0, cz: 30, hw: 58, hd: 48, t: rand(0, 4), sp: rand(8, 12) } : { cx: CITY.x + x0 + w / 2, cz: CITY.z + z0 + d / 2, hw: w / 2 - 2, hd: d / 2 - 2, t: rand(0, 4), sp: rand(9, 14) };
       for (let k = 0; k < 20; k++) { const [px, pz] = loopPoint(v.ai.t, v.ai.cx, v.ai.cz, v.ai.hw, v.ai.hd); if (!slots.some(s => Math.hypot(s[0] - px, s[1] - pz) < 14)) { slots.push([px, pz]); break; } v.ai.t = rand(0, 4); }
+    }
+  }
+  /* call a taxi: pay the fare and a yellow cab pulls up close by, ready to drive */
+  const TAXI = 25; let taxiCool = 0;
+  function callTaxi() {
+    const P = A.P.pos; let x, z, found = false;
+    for (let k = 0; k < 24 && !found; k++) { const a = A.P.face + (k % 2 ? 1 : -1) * Math.floor(k / 2) * 0.4, r = 9 + (k % 3) * 2; x = P.x + Math.sin(a) * r; z = P.z + Math.cos(a) * r; found = terrainH(x, z) > 1.5 && !boxes.some(b => Math.abs(x - b.x) < b.w + 3 && Math.abs(z - b.z) < b.d + 3) && !cars.some(c => near(c.pos, { x, z }, 5)); }
+    if (!found) { A.msg('No room for a taxi here', 1.8); return; }
+    A.P.gold -= TAXI; taxiCool = 45; const v = vehicle('car', x, z, 0xf2c230, Math.atan2(P.x - x, P.z - z)); v.taxi = true; A.msg('Your taxi has arrived (-' + TAXI + ')', 2.2);
+  }
+  /* transport variety: a bus route, a delivery truck and motorcycles in traffic, plus parked bikes and bicycles near the start */
+  function variety() {
+    const lo = G.qname === 'low', clear = (x, z, r) => !boxes.some(b => Math.abs(x - b.x) < b.w + r && Math.abs(z - b.z) < b.d + r) && terrainH(x, z) > 1;
+    const loops = [{ cx: 0, cz: 30, hw: 58, hd: 48 }, ...[[-80, -80], [0, -40], [40, 40], [-40, 80]].map(([x0, z0]) => ({ cx: CITY.x + x0 + 40, cz: CITY.z + z0 + 40, hw: 38, hd: 38 }))];
+    const traffic = [['bus', 0x2d7dd2, 8], ['truck', 0xf2b134, 9], ['moto', 0x1f2430, 14], ['bike', 0x2fae66, 4], ['bus', 0xd9352c, 8], ['moto', 0xd9352c, 13]].slice(0, lo ? 4 : 6);
+    traffic.forEach(([kind, col, sp], i) => { const v = vehicle('car', 0, 0, col, 0, kind), l = loops[i % loops.length]; v.ai = { cx: l.cx, cz: l.cz, hw: l.hw, hd: l.hd, t: rand(0, 4), sp: sp + rand(-1, 1) }; });
+    const parked = [['moto', 0x1f2430, 12, 17], ['moto', 0xd9352c, -9, 21], ['bike', 0x2fae66, 17, 25], ['bike', 0xf2b134, -13, 27], ['truck', 0xe9eaee, 42, 14], ['bus', 0x2d7dd2, 40, 34]];
+    for (const [kind, col, px, pz] of parked) {
+      let x = px, z = pz; for (let k = 0; k < 40 && !clear(x, z, G.roadVeh.radius[kind]); k++) { const a = k * 2.4, r = 3 + k * 1.5; x = px + Math.cos(a) * r; z = pz + Math.sin(a) * r; }
+      vehicle('car', x, z, col, rand(0, TAU), kind);
     }
   }
   function highwayTraffic() { for (let i = 0; i < (G.qname === 'low' ? 8 : 18); i++) { const dir = i % 2 ? 1 : -1, v = vehicle('car', 0, 0, 0xeeeeee); v.ai = { ring: true, dir, r: G.RING.r - dir * (i % 4 < 2 ? 2.6 : 7), t: rand(0, TAU), sp: rand(20, 28) }; } }
@@ -708,7 +731,7 @@
     const P = A.P; P.pos.set(veh.pos.x + Math.cos(veh.face) * 3, 0, veh.pos.z - Math.sin(veh.face) * 3); G.world.collide(P.pos, 0.6); P.pos.y = Math.max(G.groundAt(P.pos.x, P.pos.z, veh.pos.y), 0); P.vx = P.vz = P.vy = 0;
     veh.sp = veh.vx = veh.vz = veh.thr = 0; veh.pos.y = Math.max(G.groundAt(veh.pos.x, veh.pos.z, veh.pos.y), 0); veh.g.position.copy(veh.pos); veh.g.rotation.set(0, veh.face, 0); veh = null; controls(null); A.IN.a = A.IN.b = A.IN.c = false; A.hero().visible = true;
   }
-  function nearVehicle() { return cars.find(v => near(v.pos, A.P.pos, 5.5) && Math.abs(v.pos.y - A.P.pos.y) < 4); }
+  function nearVehicle() { let best = null, bd = 1e9; for (const v of cars) { const reach = 5.5 + (v.car && v.car.halfLen > 3 ? v.car.halfLen - 2.3 : 0), d = Math.hypot(v.pos.x - A.P.pos.x, v.pos.z - A.P.pos.z); if (d < reach && d < bd && Math.abs(v.pos.y - A.P.pos.y) < 4) { best = v; bd = d; } } return best; }   // the closest one, longer vehicles reach further
   let boarding = false;
   function use() {
     if (!A || A.P.dead) return; if (veh) return leave();
@@ -718,11 +741,12 @@
       crime(v.type === 'police' ? 2 : 1); v.ai = null; v.rage = null;
       const u = person('ped', v.pos.x + Math.cos(v.face) * 2.8, v.pos.z - Math.sin(v.face) * 2.8); u.down = 1.6; u.flee = 8; u.block = [v.pos.x, v.pos.z]; A.msg('Get out of the car!', 1.2);
     } else if (v.type === 'tank') crime(3);
-    setTimeout(() => { boarding = false; v.doorsOpen = false; if (A.P.dead || !cars.includes(v) || !near(v.pos, A.P.pos, 7)) return; veh = v; A.hero().visible = false; A.cam.yaw = v.face + Math.PI; controls(v.type); }, v.car ? 650 : 0);
+    setTimeout(() => { boarding = false; v.doorsOpen = false; if (A.P.dead || !cars.includes(v) || !near(v.pos, A.P.pos, 7 + (v.car && v.car.halfLen > 3 ? v.car.halfLen - 2.3 : 0))) return; veh = v; A.hero().visible = false; A.cam.yaw = v.face + Math.PI; controls(v.type); }, v.car ? 650 : 0);
   }
   function drive(dt) {
     if (!veh) return false;
     const v = veh, IN = A.IN, P = A.P, K = A.key, t = v.type, air = t === 'heli' || t === 'plane';
+    if (v.eject) { const k = v.eject, fx0 = Math.sin(v.face), fz0 = Math.cos(v.face); v.eject = 0; leave(true); P.vx = fx0 * k * 0.5; P.vz = fz0 * k * 0.5; P.vy = 4; A.hurtPlayer(Math.round(k * 1.1), 0, 0); A.msg('Thrown from the ' + (v.cls === 'bike' ? 'bicycle' : 'motorcycle') + '!', 2); return true; }   // riders have no cage
     const gas = v.flipT > 0 ? 0 : clamp(IN.my + Number(IN.a || 0) - (air ? 0 : Number(IN.b || 0)), -1, 1), turn = clamp(IN.mx, -1, 1);
     const up = K('Space') || IN.a, down = K('ShiftLeft') || IN.b;
     IN.jump = IN.dodge = false;
@@ -816,8 +840,9 @@
     v.pos.x += v.vx * dt; v.pos.z += v.vz * dt;
     const before = v.pos.clone(); G.world.collide(v.pos, t === 'plane' ? 2 : 1.6);
     const hit = (o, r) => { const dx = v.pos.x - o.x, dz = v.pos.z - o.z, d = Math.hypot(dx, dz); if (d < r && d > 0.01) { v.pos.x += dx / d * (r - d); v.pos.z += dz / d * (r - d); return true; } return false; };
-    let other = null; for (const o of cars) if (o !== v && Math.abs(o.pos.y - v.pos.y) < 2.5 && hit(o.pos, 3.2)) other = o;
+    let other = null; for (const o of cars) if (o !== v && Math.abs(o.pos.y - v.pos.y) < 2.5 && hit(o.pos, (v.rad || 1.6) + (o.rad || 1.6))) other = o;
     const impact = Math.hypot(v.vx, v.vz);
+    if (veh === v && G.roadVeh.twoWheel(v.cls) && (other || !near(before, v.pos, 0.05)) && impact > 9) v.eject = impact;
     if (other && impact > 8) for (const u of units) if (u.kind === 'ped' && !u.dead && near(u.pos, v.pos, 25)) u.flee = 3;   // bystanders run from a hard crash
     if (other || !near(before, v.pos, 0.05)) {
       const px = v.pos.x - before.x, pz = v.pos.z - before.z, pl = Math.hypot(px, pz) || 1, nx = px / pl, nz = pz / pl;
@@ -848,7 +873,9 @@
     if (impact > 6 && v.pos.y - nowY < 2) { for (const u of units) if (!u.dead && inCar(v, u.pos, 0.9)) { hurtUnit(u, impact * 6); launch(u, v.vx, v.vz, impact); if (!u.rag) { u.pos.x += v.vx * 0.12; u.pos.z += v.vz * 0.12; } } for (const e of [...A.ents]) if (near(e.pos, v.pos, 2.4)) A.hurtEnemy(e, impact * 5, 0, 0); }
     for (const w of v.wheels) { w.roll.rotation.x += fwd / (w.r || 0.46) * dt; if (w.front) w.w.rotation.y = -v.steer * 0.5; }
     if (v.turret) v.turret.rotation.y = angDiff(v.face, A.cam.yaw + Math.PI);
-    v.g.position.copy(v.pos); if (v.car) suspend(v, (fwd - f0) / Math.max(dt, 0.001), yaw * fwd, dt); v.g.rotation.set(v.pitch + (v.dp || 0), v.face, roll + (v.dr || 0), 'YXZ');
+    v.g.position.copy(v.pos); if (v.car) suspend(v, (fwd - f0) / Math.max(dt, 0.001), yaw * fwd, dt);
+    if (G.roadVeh.twoWheel(v.cls)) v.lean = damp(v.lean || 0, v.flipT > 0 ? 0 : clamp(-Math.atan(fwd * yaw / 9.81) * 0.9, -0.7, 0.7), 7, dt);   // two-wheelers bank into the turn
+    v.g.rotation.set(v.pitch + (v.dp || 0), v.face, roll + (v.dr || 0) + (v.lean || 0), 'YXZ');
     P.pos.copy(v.pos); P.face = v.face; P.vx = P.vz = P.vy = 0; P.swim = false;
     if (t !== 'tank') A.cam.yaw += angDiff(A.cam.yaw, v.face + Math.PI + (fwd < -3 && !air ? Math.PI : 0)) * Math.min(1, dt * 2.5);
     gauges(v, Math.abs(fwd), v.pos.y - nowY);
@@ -943,7 +970,7 @@
     }
     const T = seen ? P : lastSeen, side = cars.indexOf(v) * 2.4, far = Math.hypot(T.x - v.pos.x, T.z - v.pos.z) > 16, r = veh && far ? 9 : 0;
     G.phys.chase(v, T.x + Math.sin(side) * r, T.z + Math.cos(side) * r, seen ? 24 : 12, veh ? 2.5 : 7, dt);
-    G.world.collide(v.pos, 1.6); v.pos.y = ground(v.pos.x, v.pos.z) + 0.2; v.g.position.copy(v.pos); v.g.rotation.set(0, v.face, 0);
+    G.world.collide(v.pos, v.rad || 1.6); v.pos.y = ground(v.pos.x, v.pos.z) + 0.2; v.g.position.copy(v.pos); v.g.rotation.set(0, v.face, 0);
     for (const w of v.wheels) w.roll.rotation.x += v.cs * dt / (w.r || 0.46);
     v.ramT = Math.max(0, (v.ramT || 0) - dt);
     if (veh && v !== veh && !v.ramT && Math.abs(v.cs) > 6 && near(P, v.pos, 3.6)) { v.ramT = 1.5; damage(10); A.shake(0.3); A.beep(90, 0.15); }
@@ -999,6 +1026,8 @@
     cd -= dt; const night = G.night || 0;
     uNight.value = night; for (const k in paintMats) paintMats[k].envMapIntensity = 1 - night * 0.8;
     lampMat.emissiveIntensity = 0.2 + night * 2.5;
+    taxiCool = Math.max(0, taxiCool - dt);
+    for (const v of cars) if (v.car && v.car.rider) v.car.rider.visible = v === veh || (!!v.ai && !v.rage);
     for (const v of cars) if (v.hp < 90 && v.type === 'car' && v.g.visible && near(v.pos, A.P.pos, 60) && Math.random() < dt * (v.hp < 40 ? 16 : 7)) A.burst(v.pos.clone().setY(v.pos.y + 1.1), 2, 0.3, 0.3, 0.3, 1.6);   // damaged engines smoke
     for (const u of [...units]) updUnit(u, dt);
     for (const v of cars) {
@@ -1035,7 +1064,7 @@
         let [x, z, f] = graph ? G.lanes.step(graph, a.v * dt) : G.phys.turn(a.t, loop, 7); x += Math.cos(f) * a.off; z -= Math.sin(f) * a.off; [x, z] = around(x, z);
         const sm = Math.hypot(a.sx || 0, a.sz || 0); if (sm > 10) { a.sx *= 10 / sm; a.sz *= 10 / sm; } x += a.sx || 0; z += a.sz || 0; const dk = Math.exp(-0.7 * dt); a.sx = (a.sx || 0) * dk; a.sz = (a.sz || 0) * dk;
         const mx = x - v.pos.x, mz = z - v.pos.z, head = Math.hypot(mx, mz) > 0.03 && Math.hypot(mx, mz) < 4 ? Math.atan2(mx, mz) : f;
-        v.pos.set(x, ground(x, z) + 0.15, z); if (sm > 0.3) G.world.collide(v.pos, 1.6); const f0 = v.face; v.face += angDiff(v.face, head) * Math.min(1, dt * 8); v.g.position.copy(v.pos);
+        v.pos.set(x, ground(x, z) + 0.15, z); if (sm > 0.3) G.world.collide(v.pos, v.rad || 1.6); const f0 = v.face; v.face += angDiff(v.face, head) * Math.min(1, dt * 8); v.g.position.copy(v.pos);
         if (v.car) { suspend(v, (a.v - (a.lv === undefined ? a.v : a.lv)) / Math.max(dt, 0.001), -angDiff(f0, v.face) / Math.max(dt, 0.001) * a.v, dt); a.lv = a.v; v.g.rotation.set(v.dp || 0, v.face, v.dr || 0, 'YXZ'); } else v.g.rotation.y = v.face;
       }
       v.g.visible = near(v.pos, A.P.pos, v.type === 'car' ? 180 : 320);
@@ -1102,7 +1131,7 @@
         for (const b of boxes) { if (p.y > b.top || p.y + 1.7 < b.base) continue; const dx = p.x - b.x, dz = p.z - b.z, ox = b.w + r - Math.abs(dx), oz = b.d + r - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) p.x += dx < 0 ? -ox : ox; else p.z += dz < 0 ? -oz : oz; } }
         solid(p, r);
       };
-      G.IN = A.IN; beam = new THREE.SpotLight(0xfff1d0, 0, 70, 0.55, 0.5, 1.3); S.add(beam, beam.target); buildCity(); details(); dressing(); fleet(); highwayTraffic(); ui(); if (G.districts) G.districts.build(S, boxes);
+      G.IN = A.IN; beam = new THREE.SpotLight(0xfff1d0, 0, 70, 0.55, 0.5, 1.3); S.add(beam, beam.target); buildCity(); details(); dressing(); fleet(); variety(); highwayTraffic(); ui(); if (G.districts) G.districts.build(S, boxes);
       for (let i = 0; i < (G.qname === 'low' ? 24 : 70); i++) ped();
       villagers();
       beachgoers();
@@ -1111,7 +1140,7 @@
     },
     update, drive, use, cycle, toll, panic, peds,
     toggle(k) { const v = veh || nearVehicle(); if (!v || !v.car) return; v[k] = !v[k]; if (k === 'doorsOpen' && Math.abs(v.sp) >= 4) A.msg('Stop to open the doors', 1.5); beep(k === 'lightsOn' ? 700 : 240, 0.08); },
-    ride: () => veh && { type: veh.type, sp: veh.sp || 0 },
+    ride: () => veh && { type: veh.type, sp: veh.sp || 0, cls: veh.cls || null },
     /* used by rail.js: move the player (or their vehicle) out of the train's way, and seat them aboard */
     shove(dx, dz, dmg) { const p = veh ? veh.pos : A.P.pos; p.x += dx; p.z += dz; if (veh) { veh.vx *= 0.5; veh.vz *= 0.5; } if (dmg) damage(dmg); },
     seat(on) { A.hero().visible = !on; },
@@ -1124,7 +1153,7 @@
     person, crime, msg: (t, sec) => A.msg(t, sec), env: () => envMap, cars, units, boxes,
     ammo: () => ({ gun: GUNS[weapon].n, mag: ammo[weapon], reserve: reserve[weapon], reloading: reloadT > 0, left: Math.max(0, reloadT) }),
     held() { if ((veh || weapon === 2) && A.IN.hold) shoot(); },
-    camDist() { return !veh ? 0 : (veh.type === 'plane' ? 22 : veh.type === 'heli' ? 17 : 11) * Math.sqrt(veh.k || 1) * (G.zoom || 1); },
+    camDist() { return !veh ? 0 : (veh.type === 'plane' ? 22 : veh.type === 'heli' ? 17 : veh.cls === 'bus' || veh.cls === 'truck' ? 15 : veh.cls === 'moto' ? 8 : veh.cls === 'bike' ? 7 : 11) * Math.sqrt(veh.k || 1) * (G.zoom || 1); },
     blocked(p) { return boxes.some(b => p.y < b.top && Math.abs(p.x - b.x) < b.w + 0.4 && Math.abs(p.z - b.z) < b.d + 0.4); },
     reset() { wanted = 0; leave(true); },
     respawn() { A.P.pos.set(HOSP.x, ground(HOSP.x, HOSP.z + 10), HOSP.z + 10); A.msg('Patched up at City Hospital', 2.4); },

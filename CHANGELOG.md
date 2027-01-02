@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.48.0
+- New road vehicles: buses, trucks, motorcycles and bicycles, in traffic and parked around the start. Motorcycles and bicycles lean into turns and throw the rider in a hard crash.
+- The camera widens its view at speed and trails a little behind on the road; engine sound differs by vehicle.
+- Prompts name the vehicle ("Ride motorcycle", "Drive bus"). "Call taxi" brings a cab for 25 coins.
+- Removed the always-on enter/exit vehicle button; buttons now show only what can be used.
+
 ## 0.47.0
 - New buildings: farmhouse and barn, country house, mansion, hotel, restaurant, shopping centre, apartments, garage, multi-storey car park and lake cafe, with windows that light up at night.
 - Safe houses, repair bays, a service station, food shops and car dealerships with a car on display.

@@ -154,3 +154,19 @@ Open defect outside Phase 6: auditRoads() lists 9 colliders near the military ba
 | 2 Businesses | Done | Headless: food, repair bay, service station, dealer with display car |
 | 3 Safe houses | Done | Headless: rest 8 h, heal, save, store a car, reload, take it out |
 | Real phone | BLOCKED (no device) | Frame rate, touch and buttons untested |
+
+## Phase 8 gate (acct-0102-1925-q4m7; tasks 2 and 3 built by acct-0102-1124-p8d2, checked again here)
+| Task | Status | Evidence / files |
+| :--- | :--- | :--- |
+| 1a Car, SUV, police, emergency, military (tank, helicopter, jet), train, boat, ferry, aircraft | Done (earlier phases) | car classes from model size, `rail.js`, `marine.js`, `airport.js`, `military.js` |
+| 1b Bus, truck, motorcycle, bicycle | Done | `transport.js` (no such models in the supplied packs, so built from primitives in the `G.makeCar` shape); drive test on open ground: top speed bus 23, truck 27, motorcycle 49, bicycle 8.6 m/s |
+| 1c Controls and physics per class | Done | `city.js` HANDLING and MASS from `G.roadVeh`; two-wheelers bank into turns (lean capped 0.7 rad); contact radius follows vehicle size; wheel contact sized per vehicle in `physics.js` |
+| 1d Collision | Done | motorcycle into a building at 25 m/s threw the rider and cost 28 hp; car-to-car contact radius from vehicle size |
+| 1e Audio per class | Done | `audio.js`: motorcycle high pitch, bus and truck low rumble, bicycle silent |
+| 1f Camera | Done | `game.js`: FOV widens up to +14 degrees with speed, chase lag on the road; `camDist` per class |
+| 1g NPC use and spawns | Done | `variety()` in `city.js`: AI bus, truck, motorcycles and a cyclist on the block loops; parked motorcycles, bicycles, truck and bus near the start, placed clear of buildings |
+| 2 Contextual pills | Done | `prompts.js`; verbs per class ("Ride motorcycle", "Drive bus"); pinned "Enter or exit vehicle" button removed (now only "Exit vehicle" while driving); Doors button hidden for vehicles without doors. On foot only Camera and Switch weapon remain |
+| 3 Radial quick-wheel and transport card | Done | `wheel.js`; transport wedges come from the prompt list. New "Call taxi: 25 coins" entry spawns a cab close by |
+| Real phone frame rate, touch feel, controller | BLOCKED | needs a physical phone and pad |
+| Android build | Pending CI on push | see the release run for this commit |
+

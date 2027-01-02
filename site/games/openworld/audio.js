@@ -24,12 +24,12 @@
   setInterval(() => {
     const quiet = !G.player || G.mapOpen || document.hidden || document.getElementById('menu').classList.contains('on');
     const ride = !quiet && G.manager.traffic.ride(), sp = ride ? Math.abs(ride.sp) : 0, flying = ride && (ride.type === 'heli' || ride.type === 'plane');
-    level.engine = ride ? (flying ? 0.05 : 0.025 + Math.min(0.035, sp / 900)) : 0;
+    level.engine = ride ? (flying ? 0.05 : ride.cls === 'bike' ? 0 : 0.025 + Math.min(0.035, sp / 900) * (ride.cls === 'bus' || ride.cls === 'truck' ? 1.3 : 1)) : 0;
     level.siren = !quiet && G.manager.traffic.chased() ? 0.025 : 0;
     level.rain = !quiet && G.cinema ? Math.min(1, G.cinema.rain) * 0.07 : 0;
     if (!ac) return;
     set(engine.gain, level.engine); set(siren.gain, level.siren); set(rain.gain, level.rain);
-    if (ride) set(engine.source.frequency, ride.type === 'heli' ? 38 : 45 + (sp % 14) * 5 + sp * 1.2);   // pitch climbs, then drops like a gear change
+    if (ride) { const k = ride.cls === 'moto' ? [80, 7, 1.8] : ride.cls === 'bus' || ride.cls === 'truck' ? [28, 3, 0.8] : [45, 5, 1.2]; set(engine.source.frequency, ride.type === 'heli' ? 38 : k[0] + (sp % 14) * k[1] + sp * k[2]); }   // bikes scream, heavy diesels rumble   // pitch climbs, then drops like a gear change
     t += 0.1; set(siren.source.frequency, t % 1.2 < 0.6 ? 650 : 900);
   }, 100);
 })();
