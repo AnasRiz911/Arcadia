@@ -15,3 +15,4 @@
 - Phase 6 DONE (v0.46.0). Next OPEN: Phase 7. Fix first or in Phase 13: 9 auditRoads hits near military base and airport; phone FPS unmeasured.
 - Phase 7 HANDOFF (acct-0102-0528-g5j2): safe houses and repair bays done and tested headless. NEXT: safe house vehicle storage, dealership, fuel/service, shops tied to coins, building variety and grounding audit, then the Phase 7 gate. Use [skip ci] until the version is bumped, or Release fails on the existing tag.
 - Phase 7 HANDOFF (acct-0102-0530-d6m9): dealership and car storage done and tested headless. NEXT: fuel/service station, shops tied to coins, building variety and grounding audit (no buildings on roads/rail/water), then the Phase 7 gate and v0.47.0.
+- Phase 7 HANDOFF (acct-0102-0532-m3t8): station and shops done; placement audit run. NEXT: building variety (farmhouses, warehouses, mansions etc), resolve the 9 auditRoads hits near military base and airport, then the Phase 7 gate and v0.47.0.
