@@ -1,4 +1,5 @@
 # HANDOFF — live resume pointer
+- Phase 8 IN PROGRESS (acct-0102-1925-q4m7, takeover): tasks 2+3 done earlier; NOW task 1 transport variety.
 - Phase 8 IN PROGRESS (acct-0102-1132-x7r3, takeover). Tasks 2 (prompts.js) and 3 (wheel.js) done and tested headless by the previous session. NOW: task 1 transport variety (bikes, motorcycle, truck, bus, emergency, military drivable, speed FOV + chase lag, audio), then Call Taxi check, gate, v0.48.0. Commits use [skip ci] until the version bump.
 - Phase 7 DONE (v0.47.0, headless). NEXT OPEN: Phase 8 (transport variety, radial quick selector, contextual prompts). BLOCKED: real phone.
 - Phase 6 DONE (v0.46.0).

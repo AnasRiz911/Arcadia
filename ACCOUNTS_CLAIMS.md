@@ -10,7 +10,7 @@
 | Phase 5 | Regional Weather & Surface Physics | Phase 4 | DONE | acct-0102-0451-v2h8 | Phase 5 gate passed headless, v0.45.0. BLOCKED: real phone (frame rate). Next OPEN: Phase 6 |
 | Phase 6 | Pedestrians & Living-World AI | Phase 5 | DONE | acct-0102-0521-z8w1 | Phase 6 gate passed headless, v0.46.0. BLOCKED: real phone. Defect: auditRoads 9 hits from Phase 3 areas. Next OPEN: Phase 7 |
 | Phase 7 | Buildings, Businesses, Properties & Safe Houses | Phase 6 | DONE | acct-0102-0538-b3k9 | Phase 7 gate passed headless, v0.47.0. BLOCKED: real phone. Next OPEN: Phase 8 |
-| Phase 8 | Transport Variety, Radial Wheel & Contextual Prompts | Phase 7 | CLAIMED | acct-0102-1132-x7r3 | 2027-01-02T06:02Z (takeover from acct-0102-1124-p8d2; tasks 2 and 3 done, task 1 transport variety next) |
+| Phase 8 | Transport Variety, Radial Wheel & Contextual Prompts | Phase 7 | CLAIMED | acct-0102-1925-q4m7 | 2027-01-02T13:55Z (takeover from acct-0102-1132-x7r3, no commits for 7+ h; task 1 transport variety next) |
 | Phase 9 | Toggleable, Save-Safe Cheat Menu | Phase 8 | OPEN | — | — |
 | Phase 10 | Flagship UI/UX, Menu Selector, Circular Radar & Loading Screen | Phase 9 | OPEN | — | — |
 | Phase 11 | Accurate World Map & Turn-by-Turn GPS | Phase 10 | OPEN | — | — |
