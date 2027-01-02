@@ -348,7 +348,7 @@
   }
   G.start = function (q, fresh) {
     if (!running) {
-      const s = G.save; if (fresh) { G.save = {}; store.set('wilds', {}); }
+      const s = G.save; if (fresh) { G.save = {}; store.set('wilds', {}); try { localStorage.removeItem('wildsGarage'); } catch (e) {} }
       G.initGfx($('c'), q); initParts(); buildHero(); buildMini(); bindInput();
       const s2 = G.save; if (s2.lvl) { P.lvl = s2.lvl; P.xp = s2.xp || 0; P.maxHp = 100 + 15 * (P.lvl - 1); P.maxSt = 100 + 6 * (P.lvl - 1); P.gold = s2.gold || 0; P.kills = s2.kills || 0; G.time = s2.time || 8.5; }
       P.hp = P.maxHp; P.st = P.maxSt; P.pos.set(0, terrainH(0, 0), 0); if (s2.x !== undefined) P.pos.set(s2.x, terrainH(s2.x, s2.z), s2.z); cam.pos.set(P.pos.x, P.pos.y + 12, P.pos.z + 8); addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); }); addEventListener('resize', resize); resize();

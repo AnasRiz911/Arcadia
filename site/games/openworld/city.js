@@ -391,19 +391,32 @@
   function panic(p) { let n = 0; for (const u of units) if (u.kind === 'ped' && near(u.pos, p, 25)) { if (n++ % 3 === 0) { u.duck = 4; u.flee = 0; } else u.flee = 5; } }
   const peds = () => units.filter(u => u.kind === 'ped' && !u.dead).map(u => ({ x: u.pos.x, z: u.pos.z, flee: u.flee > 0, duck: u.duck > 0, pause: u.pause > 0, cross: u.cross, park: !!u.park, shown: u.g.visible }));
   /* village safe houses (rest, heal, save) and repair bays (20 coins). One button, shown only where it works */
-  const FEE = 20;
-  let siteBtn = null;
+  const FEE = 20, PRICE = 200, SLOTS = 4;
+  let siteBtn = null, takeBtn = null;
+  /* owned cars: stored as paint colours, kept apart from the main save */
+  const garage = () => { try { return JSON.parse(localStorage.getItem('wildsGarage')) || []; } catch (e) { return []; } };
+  const keep = list => { try { localStorage.setItem('wildsGarage', JSON.stringify(list)); return true; } catch (e) { return false; } };
   const siteAt = () => {
     if (!A || A.P.dead) return null;
     for (const [vx, vz] of G.VILLAGES) {
       if (!veh && Math.hypot(A.P.pos.x - (vx - 36), A.P.pos.z - (vz - 9)) < 4) return 'house';
+      if (!veh && Math.hypot(A.P.pos.x - (vx - 14), A.P.pos.z - (vz + 27)) < 4) return 'dealer';
+      if (veh && veh.type === 'car' && Math.abs(veh.pos.x - (vx - 36)) < 7 && Math.abs(veh.pos.z - vz) < 6) return 'store';
       if (veh && veh.type !== 'heli' && veh.type !== 'plane' && Math.hypot(veh.pos.x - (vx + 14), veh.pos.z - (vz + 27)) < 7) return 'repair';
     }
     return null;
   };
   function useSite() {
     const at = siteAt(); if (!at) return;
-    if (at === 'house') {
+    if (at === 'store') {
+      const list = garage(), v = veh; if (list.length >= SLOTS) return A.msg('Garage full', 2);
+      if (!keep([...list, v.color])) return A.msg('Could not save the car', 2);
+      leave(true); S.remove(v.g); cars.splice(cars.indexOf(v), 1); A.msg('Car stored (' + (list.length + 1) + '/' + SLOTS + ')', 2);
+    } else if (at === 'dealer') {
+      if (A.P.gold < PRICE) return A.msg('Not enough coins', 2);
+      const [vx, vz] = G.VILLAGES.find(([x]) => Math.abs(A.P.pos.x - x) < 60);
+      A.P.gold -= PRICE; vehicle('car', vx - 8, vz + 27, [0xd9352c, 0x2d7dd2, 0x2fae66][Math.floor(Math.random() * 3)], 0); G.saveNow(); A.msg('Car bought. Store it at the safe house to keep it.', 3);
+    } else if (at === 'house') {
       if (wanted) return A.msg('Not while the police are after you', 2);
       G.time = ((G.time || 0) + 8) % 24; A.P.hp = A.P.maxHp; G.saveNow(); A.msg('Rested 8 hours. Health restored, progress saved.', 3);
     } else {
@@ -411,6 +424,12 @@
       if (A.P.gold < FEE) return A.msg('Not enough coins', 2);
       A.P.gold -= FEE; veh.hp = veh.hp0; G.saveNow(); A.msg('Vehicle repaired: ' + FEE + ' coins', 2);
     }
+  }
+  function takeCar() {
+    if (siteAt() !== 'house') return;
+    const list = garage(); if (!list.length) return;
+    const [vx, vz] = G.VILLAGES.find(([x]) => Math.abs(A.P.pos.x - (x - 36)) < 6), color = list.pop();
+    if (!keep(list)) return; vehicle('car', vx - 36, vz, color, Math.PI / 2); A.msg('Your car is on the street', 2);
   }
   function sites() {
     const board = (text, color, x, z) => {
@@ -420,10 +439,12 @@
     };
     for (const [vx, vz] of G.VILLAGES) {
       board('SAFE HOUSE', '#14603a', vx - 36, vz - 10.2); board('REPAIRS ' + FEE, '#8a4b12', vx + 14, vz + 32);
+      board('CARS ' + PRICE, '#1d4f8a', vx - 14, vz + 32);
       for (const o of [-2.2, 2.2]) B(S, 0.2, 3, 0.2, 0x555b66, vx + 14 + o, ground(vx, vz) + 1.5, vz + 32);
     }
     siteBtn = document.createElement('button'); siteBtn.id = 'sitebtn'; siteBtn.style.cssText = 'position:absolute;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;z-index:3;padding:12px 22px;border-radius:999px;border:2px solid #fffa;background:#0a0e16cc;color:#fff;font:800 14px system-ui';
     siteBtn.onclick = useSite; document.body.appendChild(siteBtn);
+    takeBtn = siteBtn.cloneNode(); takeBtn.id = 'takebtn'; takeBtn.style.bottom = 'calc(194px + env(safe-area-inset-bottom))'; takeBtn.onclick = takeCar; document.body.appendChild(takeBtn);
     addEventListener('keydown', e => { if (e.code === 'KeyY' && !e.repeat) useSite(); });
   }
   let eventT = 12;
@@ -589,7 +610,7 @@
   const sphere = new THREE.SphereGeometry(1, 28, 18);
   function oval(g, a, b, c, m, x, y, z) { const o = new THREE.Mesh(sphere, m); o.scale.set(a, b, c); o.position.set(x, y, z); o.castShadow = true; g.add(o); }
   function vehicle(type, x, z, color, face) {
-    const g = new THREE.Group(), v = { type, g, pos: new V3(x, ground(x, z), z), face: face || 0, sp: 0, hp: type === 'tank' ? 600 : 220, spin: [], wheels: [], vx: 0, vz: 0, thr: 0, pitch: 0, steer: 0, ai: null, lights: [] };
+    const g = new THREE.Group(), v = { type, color, g, pos: new V3(x, ground(x, z), z), face: face || 0, sp: 0, hp: type === 'tank' ? 600 : 220, spin: [], wheels: [], vx: 0, vz: 0, thr: 0, pitch: 0, steer: 0, ai: null, lights: [] };
     if (type === 'heli') {
       oval(g, 1.2, 1.05, 2.2, paint(color), 0, 1.6, 0); oval(g, 0.95, 0.8, 1.1, paint(0x1b3348, 1, 0.05), 0, 1.75, 1.35); B(g, 0.5, 0.5, 4.5, color, 0, 1.9, -3.8); B(g, 0.2, 1.6, 0.8, color, 0, 2.5, -5.8);
       for (const s of [-0.9, 0.9]) B(g, 0.2, 0.2, 3.6, 0x22252a, s, 0.25, 0);
@@ -942,7 +963,8 @@
   }
   function update(dt) {
     for (const v of cars) if (v.hp0 === undefined) v.hp0 = v.hp;
-    if (siteBtn) { const at = siteAt(), text = at === 'house' ? 'Rest and save' : at ? 'Repair: ' + FEE + ' coins' : ''; if (siteBtn.textContent !== text) siteBtn.textContent = text; siteBtn.style.display = text ? 'block' : 'none'; }
+    if (siteBtn) { const at = siteAt(), text = { house: 'Rest and save', repair: 'Repair: ' + FEE + ' coins', store: 'Store car', dealer: 'Buy car: ' + PRICE + ' coins' }[at] || ''; if (siteBtn.textContent !== text) siteBtn.textContent = text; siteBtn.style.display = text ? 'block' : 'none'; }
+    if (takeBtn) { const n = siteAt() === 'house' ? garage().length : 0, t = n ? 'Take out car (' + n + ')' : ''; if (takeBtn.textContent !== t) takeBtn.textContent = t; takeBtn.style.display = t ? 'block' : 'none'; }
     toll(veh);
     if (G.military) G.military.update(dt, S);
     if (G.works) G.works.update(S);
