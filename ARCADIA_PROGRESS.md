@@ -130,3 +130,17 @@ BLOCKED: real-phone check (no device); bike, truck, bus, pickup classes and lowe
 | Wet, puddles, mud, recovery, getSurfaceCondition | Done: grip 1.0 dry, 0.7 wet road, 0.4 mud; puddles on roads are faint |
 | Wind, clouds, fog, light, vegetation | Done: uWind sway, overcast sky, finer grass, fewer forest rocks; path margins from Phase 2 |
 | Real phone frame rate | BLOCKED: no device |
+
+## Phase 6 — Pedestrians & Living-World AI (v0.46.0)
+| Item | Status | Evidence |
+|---|---|---|
+| Spawn on pavements, parks, beaches; none in buildings or military area | Done | audit insideBuildings 0, military 0 |
+| Zebra waiting and crossing | Done | 6 of 6 crossed, 0 off the zebra |
+| Station and ferry waiting and boarding | Done | 1 passenger boarded train, 3 boarded ferry |
+| Business visits, appearance variety, speed-matched walk, day/night | Done (visits are a pause facing the building) | night 8 of 18 nearby shown, day 18 of 18; visits not observed |
+| Reactions: flee, duck, look, disperse | Done | gunfire via G.city.panic(): 2 duck, 2 flee; crash and police reactions not exercised |
+| Pedestrians on road make traffic brake | Done (existing) | read in code, not tested |
+| Population caps and LOD | Done | 24 low / 70 high downtown cap plus fixed groups (about 58 on Low); every 4th frame beyond 45 m |
+| Real phone frame rate | BLOCKED | no device |
+
+Open defect outside Phase 6: auditRoads() lists 9 colliders near the military base (x about -240) and airport (x 295); same result on b40a4b6.

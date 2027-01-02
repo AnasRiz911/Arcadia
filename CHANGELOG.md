@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.46.0
+- Pedestrians in the three villages and on two lake shores, and walkers in the downtown parks.
+- Downtown walkers cross at zebras when traffic has red, and stop at shopfronts.
+- Gunfire makes some people duck and others run; nearby police action draws onlookers; hard crashes scatter people.
+- Fewer people out at night; distant pedestrians update less often.
+
 ## 0.45.0
 - Weather differs by region and blends: showers, haze, wind, mountain snow, desert dust, overcast skies.
 - Roads stay wet, ground turns muddy, puddles form, grip drops, traffic slows. Finer grass, fewer forest rocks.

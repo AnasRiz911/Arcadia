@@ -101,3 +101,4 @@
 | 2027-01-02 05:18 | acct-0102-0518-q4s6 | Phase 6 | STARTED |  | lake beach walkers |
 | 2027-01-02 05:19 | acct-0102-0518-q4s6 | Phase 6 | HANDOFF | 59fc3f8 city.js; node --check OK; headless no page errors, walkers seen on the west lake shore; reservoir shore and evening hiding not checked | Correction: traffic yields to pedestrians (city.js walker/units inPath), train platform passengers (rail.js) and ferry queue (marine.js) already exist (seen in code, not tested). Added beach walkers. NEXT: business visits, downtown crossings, parks, animation LOD tiers, test gunfire panic/crossing/boarding, then the Phase 6 gate |
 | 2027-01-02 05:21 | acct-0102-0521-z8w1 | Phase 6 | STARTED |  | finish Phase 6 |
+| 2027-01-02 05:26 | acct-0102-0521-z8w1 | Phase 6 | DONE | v0.46.0 | gate table in ARCADIA_PROGRESS.md |
